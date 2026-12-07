@@ -100,8 +100,25 @@ def facts(items: list) -> dict:
               and i["velocity"]["days_since_release"] <= 60]
     funded = [i for i in top if (i.get("funding") or {}).get("total_usd") is not None]
     inv = Counter(x for i in funded for x in i["funding"]["key_investors"])
+    # Lead investors of verified rounds (config/funding.yaml, with sources) across target publishers
+    # (M&A / Publishing / Social, chart items), whatever their place in the top 10.
+    tgt = {}
+    for i in items:
+        f = i.get("funding") or {}
+        if f.get("status") == "verified" and i.get("relevant") and i.get("voodoo_lever") in ("M&A", "Publishing", "Social"):
+            tgt.setdefault(i["publisher"], f)
+    leads = {}
+    for pub, f in tgt.items():
+        for r in f.get("rounds", []):
+            for lead in r.get("lead") or []:
+                amt = r["amount_usd"] / 1e6
+                leads.setdefault(lead, []).append({
+                    "publisher": pub, "date": r["date"], "round": r["type"],
+                    "amount_usd_m": int(amt) if amt == int(amt) else round(amt, 2)})
+    multi_leads = {k: sorted(v, key=lambda x: x["date"]) for k, v in leads.items() if len({x["publisher"] for x in v}) > 1}
     return {
         "date": datetime.now(timezone.utc).date().isoformat(),
+        "lead_investors_in_several_target_publishers (verified rounds, config/funding.yaml)": multi_leads,
         "scope": "App Store top-25 free charts (overall + games) in US, FR, GB (scored) and TR, VN, KR (discovery only), plus Show HN / Product Hunt / BetaList",
         "chart_games_relevant": len(chart_games),
         "chart_game_publishers": a_n,
@@ -132,7 +149,8 @@ SYSTEM = """You write the "Trend of the week" box of a weekly market radar for V
 From the JSON facts only, write 2 or 3 sentences (max 70 words) on ONE pattern worth noticing (for example where the
 target publishers come from, which game categories dominate or are launching, or the funding tickets and investors).
 Rules: use exact figures from the facts, never round, never add a number that is not in the facts, never add outside
-knowledge. If you mention publisher countries, say they come from legal forms. Do not call a one-day snapshot a trend
+knowledge. If you mention publisher countries, say they come from legal forms. If the facts list a lead investor
+in several target publishers, that is a strong pattern: mention it with the exact rounds, dates and amounts given. Do not call a one-day snapshot a trend
 over time. Plain English, no bullet points."""
 
 

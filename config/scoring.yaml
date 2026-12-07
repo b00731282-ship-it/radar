@@ -131,6 +131,11 @@ chart_levers:
     max_apps: 6                # Pickcel / Cheer Games (4 apps, ~240 ratings) and Combo (6 apps) must qualify
     max_ratings_total: 35970   # was 30,000 (× 1.199, chart games)
   # neither → "No clear Voodoo lever"
+  # General rule, any publisher: an established NON-GAME app is a market benchmark, not a target.
+  established_app:
+    min_age_days: 1095          # > 3 years since release
+    min_ratings: 100000         # > 100,000 ratings on US+GB+FR
+
 
 # Deal size from verified total funding (config/funding.yaml). Funding never removes a studio from the targets
 # (BeReal had raised ~90M$ before Voodoo bought it).

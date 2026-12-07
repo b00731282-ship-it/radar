@@ -304,9 +304,16 @@ def enrich_publishers(items: List[dict]) -> dict:
         it["funding"] = f
         if f["total_usd"] is not None:
             it["metrics"]["total_funding_usd"] = f["total_usd"]
-        s["lever_rule"] = chart_lever(it, s, scoring["chart_levers"], tcfg)
         rel = app.get("release_date")
         days_out = (datetime.now(timezone.utc).date() - datetime.fromisoformat(rel).date()).days if rel else None
+        s["lever_rule"] = chart_lever(it, s, scoring["chart_levers"], tcfg)
+        ea = scoring["chart_levers"]["established_app"]
+        if s["lever_rule"] and s["lever_rule"]["lever"] != "Market signal" and not is_game(it) \
+                and days_out is not None and days_out > ea["min_age_days"] and app["app_ratings"] > ea["min_ratings"]:
+            s["lever_rule"] = {"lever": "Market signal",
+                               "why": (f"Established non-game app: {days_out:,} days since release (> {ea['min_age_days']:,}) "
+                                       f"and {app['app_ratings']:,} ratings on US+GB+FR (> {ea['min_ratings']:,}): a market "
+                                       f"benchmark, not a target, whatever the publisher.")}
         it["velocity"] = {
             "app_ratings": app.get("app_ratings"), "release_date": rel, "days_since_release": days_out,
             "ratings_per_day": round(app["app_ratings"] / max(days_out, 1), 1) if days_out is not None else None,

@@ -50,3 +50,10 @@ groups:
   - {name: Kakao Games, aliases: [kakao games corp, kakao games corporation, kakao games]}
   - {name: Smilegate, aliases: [smilegate megaport, smilegate holdings, smilegate entertainment inc, smilegate]}
   - {name: VNG, aliases: [vng corporation, vnggames co ltd, vng games, vng corp]}
+  # Added 7 Dec 2026 (user decision): global consumer platforms whose small App Store catalogue looks "mid".
+  - {name: Telegram, aliases: [telegram fz llc, telegram messenger inc, telegram messenger llp, telegram]}
+  - {name: Discord, aliases: [discord inc, discord]}
+  - {name: Snap, aliases: [snap inc, snapchat inc, snap]}
+  - {name: Reddit, aliases: [reddit inc, reddit]}
+  - {name: Pinterest, aliases: [pinterest inc, pinterest]}
+  - {name: X (Twitter), aliases: [x corp, x corp paid features, twitter inc, twitter]}
