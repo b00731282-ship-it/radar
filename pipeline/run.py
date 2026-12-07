@@ -117,6 +117,10 @@ def print_top(items: list, n: int) -> None:
         print(f"      {fund}")
         if v:
             dp = v.get("chart_rank_delta_prev")
+            rc = v.get("recent")
+            print(f"      age: {v['days_since_release']} days (released {v['release_date']})"
+                  + (f" · recent velocity: {rc['ratings_per_day']:,}/day over {rc['interval_days']} days" if rc else
+                     " · recent velocity: n/a (needs ratings snapshots ≥ 1 day apart)"))
             print(f"      velocity: {v['app_ratings']:,} ratings in {v['days_since_release']} days = "
                   f"{v['ratings_per_day']:,} /day ({v['country']}) · chart since previous run: "
                   f"{('+' if dp and dp > 0 else '') + str(dp) if dp is not None else ('new entry' if v.get('chart_new_entry_prev') else 'n/a')}")

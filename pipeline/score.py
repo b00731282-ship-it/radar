@@ -53,11 +53,22 @@ def momentum(item: dict, c: dict) -> dict:
     dc = m.get("discovery_charts") or {}
     if dc and not charts:
         k, best = min(dc.items(), key=lambda kv: kv[1]["rank"])
-        rpd = (item.get("velocity") or {}).get("ratings_per_day")
-        if rpd is not None:   # discovery-only: momentum from US+GB+FR velocity, never from the local rank
-            v = c["velocity_momentum_base"] + c["velocity_momentum_log_mult"] * math.log10(max(rpd, 1))
-            why = (f"{rpd:,} ratings/day since release on US+GB+FR (found via #{best['rank']} on {k}, "
-                   f"local rank not scored)")
+        vel = item.get("velocity") or {}
+        rec, rpd, age = vel.get("recent"), vel.get("ratings_per_day"), vel.get("days_since_release")
+        if rec or rpd is not None:   # discovery-only: momentum from US+GB+FR velocity, never from the local rank
+            f = lambda x: c["velocity_momentum_base"] + c["velocity_momentum_log_mult"] * math.log10(max(x, 1))
+            found = f"found via #{best['rank']} on {k}, local rank not scored"
+            if rec:      # recent velocity available: used for every app, whatever its age
+                v = f(rec["ratings_per_day"])
+                why = f"{rec['ratings_per_day']:,} ratings/day over the last {rec['interval_days']} days on US+GB+FR ({found})"
+            else:
+                v = f(rpd)
+                why = f"{rpd:,} ratings/day since release on US+GB+FR, app {age} days old ({found})"
+                if age is None or age > c["discovery_lifetime_velocity_max_days"]:
+                    if v > c["discovery_old_app_momentum_cap"]:
+                        v = c["discovery_old_app_momentum_cap"]
+                        why += (f"; capped at {c['discovery_old_app_momentum_cap']}: lifetime velocity of an app "
+                                f"older than {c['discovery_lifetime_velocity_max_days']} days")
             fr = fast_riser(item, c)
             if fr:
                 v += c["velocity_bonus"]

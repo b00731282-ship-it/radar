@@ -50,12 +50,40 @@ publishers:
       - "User, verified by hand (3 Dec 2026): same company as the App Store seller of Find The Cat; the agave.games record 6a12554deee82c15c3a6a493 is a duplicate without rounds"
     checked_at: 2026-12-03
 
+  - name: Flow Games
+    aliases: [flow games bilisim yazilim ve pazarlama anonim sirketi]
+    total_usd: 48500000          # Specter sum; Flow Games itself announced ~49M$ in total (PocketGamer.biz)
+    rounds:
+      - {date: 2026-10-13, type: Seed (funding package), amount_usd: 46000000, lead: [Tencent], others: [Makers Fund, Arcadia Gaming Partners, Ludus Ventures]}
+      - {date: 2025-07-01, type: Seed, amount_usd: 2500000, lead: [Ludus Ventures], others: []}
+    key_investors: [Tencent, Makers Fund, Arcadia Gaming Partners]
+    sources:
+      - Specter https://app.tryspecter.com/companies/all/6ad067439273513ecaa700ef/overview
+      - PocketGamer.biz https://www.pocketgamer.biz/exclusive-turkish-developer-flow-games-raises-46m-in-funding-package-led-by-tencent/
+      - PocketGamer.biz https://www.pocketgamer.biz/flow-games-confirms-49m-in-total-funding-from-tencent-and-vc-investors/
+    checked_at: 2026-12-07
+  - name: Locket Labs
+    aliases: [locket labs inc]
+    total_usd: 12500000
+    rounds:
+      - {date: 2022-04-21, type: Seed, amount_usd: 10000000, lead: [Sam Altman], others: [Costanoa Ventures, Sugar Capital, Adam D'Angelo, Mike Krieger]}
+      - {date: 2022-01-01, type: Pre Seed, amount_usd: 2500000, lead: [], others: [Nikita Bier]}
+    key_investors: [Sam Altman, Costanoa Ventures, Sugar Capital]
+    sources:
+      - Specter https://app.tryspecter.com/companies/all/67fd986f1e773f17d55126e2/overview
+      - TechCrunch https://techcrunch.com/2022/08/02/locket-app-that-lets-yor-post-photos-to-your-loved-ones-homescreens-raises-12-5m
+      - "Caplight lists 25M$ in total (unexplained): not used"
+    checked_at: 2026-12-07
+
 # Checked in Specter (by App Store seller domain) and trade press on 2026-12-03, nothing found → funding unknown.
 checked_not_found:
   - {seller: Combo Yazilim Anonim Sirketi, note: "combo-games.net not in Specter; no trade-press article"}
   - {seller: Faith Mobile Limited, note: "faithmobile.online not in Specter; no trade-press article"}
   - {seller: Fire Apps Ltd, note: "yap.app not in Specter; no article"}
   - {seller: "Fanatee, Inc.", note: "fanatee.com in Specter (5fae621ab4cdd835549f7525): founded 2013, São Paulo, 145 employees, no funding round, no acquisition. Only a 250k$ debt line (Braavo Capital, Sep 2017) on Caplight, not equity: privately held (checked 7 Dec 2026)"}
+  - {seller: HAPPENY TECHNOLOGY PTE. LTD., note: "widgetable.net and 'Widgetable' not in Specter; no trade-press article (7 Dec 2026)"}
+  - {seller: VoyagerOne Distribution Limited, note: "no seller domain on the App Store; not in Specter; press only lists its games (7 Dec 2026)"}
+  - {seller: GAME SPARK PTE. LTD., note: "no seller domain; Specter name search returns a homonym (Iconic Spark Game Studio), not used; no article (7 Dec 2026)"}
   - {seller: Variko Inc, note: "golazoapp.io not in Specter; no article"}
   - {seller: MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI, note: "Specter profile with no recorded round"}
   - {seller: PICKCEL GAMES OYUN VE YAZILIM ANONIM SIRKETI, note: "Specter profile with no recorded round"}

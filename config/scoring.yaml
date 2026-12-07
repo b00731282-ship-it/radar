@@ -67,6 +67,12 @@ momentum:
   # No velocity (not on US/GB/FR) → n/a.
   velocity_momentum_base: 20
   velocity_momentum_log_mult: 30
+  # Lifetime ratings/day favours old established apps, so it is used as-is only for apps released ≤ 180 days ago;
+  # older apps are capped at 70. Once two ratings snapshots ≥ recent_velocity_min_interval_days apart exist, the
+  # RECENT velocity (ratings gained between them, per day) replaces the lifetime one for every discovery app.
+  discovery_lifetime_velocity_max_days: 180
+  discovery_old_app_momentum_cap: 70
+  recent_velocity_min_interval_days: 1
   # Hacker News: 20 + 30*log10(points), capped at 100 (5 pts ≈ 41, 50 ≈ 71, 300 ≈ 94)
   hn_base: 20
   hn_log_mult: 30

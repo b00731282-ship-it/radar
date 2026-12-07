@@ -22,6 +22,7 @@ from common import DATA, http_json, load_config, now_iso, parse_iso
 
 LOOKUP = "https://itunes.apple.com/lookup"
 CACHE_PATH = DATA / "cache" / "publishers.json"
+RATINGS_SNAP_DIR = DATA / "snapshots" / "ratings"   # US+GB+FR ratings count per app, one file per run
 PAUSE_S = 3.2          # iTunes allows ~20 calls/minute
 APP_BATCH = 100
 ARTIST_BATCH = 10
@@ -241,6 +242,7 @@ def enrich_publishers(items: List[dict]) -> dict:
         return ok(e, d) and "rating_weighted" in e
 
     store = [i for i in items if i["_extra"].get("app_id")]
+    prev_snaps = sorted(RATINGS_SNAP_DIR.glob("*.json")) if RATINGS_SNAP_DIR.exists() else []
     ids = sorted({str(i["_extra"]["app_id"]) for i in store if not ok_app(cache["apps"].get(str(i["_extra"]["app_id"])),
                                                                          cfg.get("app_cache_days", 0))})
     if ids:
@@ -262,6 +264,26 @@ def enrich_publishers(items: List[dict]) -> dict:
         except Exception as exc:
             stats["errors"].append(f"artists: {exc}")
     _save(cache)
+    # Ratings snapshot of this run (only apps refreshed now), for recent velocity in later runs
+    now_dt = datetime.now(timezone.utc)
+    if ids:
+        RATINGS_SNAP_DIR.mkdir(parents=True, exist_ok=True)
+        (RATINGS_SNAP_DIR / f"{now_dt:%Y-%m-%dT%H%M}.json").write_text(json.dumps(
+            {a: cache["apps"][a]["app_ratings"] for a in ids if a in cache["apps"]}, indent=0))
+    min_gap = load_config("scoring.yaml")["momentum"]["recent_velocity_min_interval_days"]
+
+    def recent(aid: str, now_n: int) -> Optional[dict]:
+        """Ratings gained per day vs the latest snapshot at least `min_gap` days old that has this app."""
+        for p in reversed(prev_snaps):
+            t = datetime.strptime(p.stem, "%Y-%m-%dT%H%M").replace(tzinfo=timezone.utc)
+            gap = (now_dt - t).total_seconds() / 86400
+            if gap < min_gap:
+                continue
+            old = json.loads(p.read_text()).get(aid)
+            if old is not None:
+                return {"ratings_per_day": round(max(now_n - old, 0) / gap, 1), "interval_days": round(gap, 1),
+                        "since": p.stem}
+        return None
 
     for it in store:
         app = cache["apps"].get(str(it["_extra"]["app_id"]))
@@ -289,6 +311,7 @@ def enrich_publishers(items: List[dict]) -> dict:
             "app_ratings": app.get("app_ratings"), "release_date": rel, "days_since_release": days_out,
             "ratings_per_day": round(app["app_ratings"] / max(days_out, 1), 1) if days_out is not None else None,
             "ratings_by_storefront": app["ratings_by_cc"], "country": base, "measured_at": app["fetched_at"],
+            "recent": recent(str(it["_extra"]["app_id"]), app["app_ratings"]),
             "chart_rank_delta_prev": it["metrics"].get("chart_rank_delta_prev"),
             "chart_new_entry_prev": it["metrics"].get("chart_new_entry_prev"),
         }
