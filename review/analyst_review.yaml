@@ -39,27 +39,37 @@ priorities:
 - '**Cheer Games (Merge Bubbles!)**: a Publishing conversation with an experienced ex-Lion Studios team, possibly with an option.'
 items:
   6825053673:
-    studio: Mobsmile Games (Izmir), games offshoot of the Mobsmile app-development agency; founders Barış Sarıkaya and Serhat Aydın.
-    country: Türkiye (Izmir)
-    size: Headcount not found ("small but highly productive team" per Mobidictum). 2 iOS apps under this seller.
-    other_games: 'Trap Master: Squish Enemies, 10M+ downloads (not under this iOS seller: probably another account or publisher, not
-      verified).'
-    funding: None found (Specter, Turkish press, Mobidictum's list of funded Turkish studios).
-    publisher: 'None on iOS. Flag: BlueStacks lists the Android publisher of Coin Bounce as "VENTURESIS TEKNOLOJI A.S." on one page
-      and Mobsmile on others; check Google Play before outreach.'
-    lever_judgement: 'Credible. Unfunded Izmir team, a fresh chart hit (#7 GB top free games, 13 days old) and an earlier 10M-download
-      title: the classic profile for Voodoo to sign the game. Rule out an existing Android publishing deal first.'
-    wording_issues: '"tiny studio without a hit yet" is half wrong: the studio already had a 10M-download game (Trap Master). "Voodoo
-      could … scale it" is generic.'
-    rewrite: 'Publishing: unfunded Izmir studio (Mobsmile Games, earlier 10M-download Trap Master); Coin Bounce! reached #7 in GB top
-      free games 13 days after launch. Check for an existing Android publisher first.'
+    studio: Mobsmile Games (MOBSMILE GAMES BILISIM TEKNOLOJILERI A.S.; on Play 'Mobsmile Games AS'), offshoot of the Mobsmile app agency;
+      co-founders Baris Sarikaya and Serhat Aydin.
+    country: Türkiye (Izmir, Konak; address on the Play listing)
+    size: Headcount not found ('small but highly efficient' per Mobidictum).
+    other_games: '~18 com.mobsmile.* titles on Play (Coin Crusher, Coin Merge, Blob Merge, Hungry Hole…); earlier hits Trap Master:
+      Squish Enemies (10M+ downloads, press) and Paint the Flag (5M players).'
+    funding: not found
+    publisher: self-published (iOS seller and Play developer are both Mobsmile)
+    play_check: 'Same game: com.mobsmile.coinbounce by Mobsmile Games AS, same description, 1M+ installs, 9.72K reviews (radar match:
+      developer name + similar title).'
+    global_ready_check: 'Correct: text-light coin-bounce/merge arcade, universal mechanic.'
+    lever_judgement: 'Credible but not ''indie'': an experienced self-publishing hybrid-casual studio with a past 10M+ hit and an IAP
+      economy already in place; the pitch must show what Voodoo UA adds. Also worth a studio-level look.'
+    wording_issues: '''indie'' undersells the studio; ''early traction'' omits 1M+ Play installs; ''ready for Voodoo''s scale-up'' assumes
+      they want a publisher.'
+    rewrite: 'Publishing: Izmir hybrid-casual studio Mobsmile Games (self-published, past 10M+ hit Trap Master) has a fast iOS start
+      with 1,515 ratings on US+GB+FR (116.5/day) as of 2026-12-07, and 1M+ installs on Google Play.'
     verdict: à reformuler
-    justification: The lever holds; the sentence misses the studio's track record.
+    justification: Real traction and a good fit, but an experienced self-publishing studio, not a small indie; the Play scale should
+      be stated.
+    exclude_from_section: false
+    reviewed_by: 'Analyst review (Ghita Targhi), 7 Dec 2026 (5th pass: App Store, Google Play, studio sites, press)'
     sources:
-    - Mobsmile Games https://www.mobsmilegames.com
-    - Mobidictum https://mobidictum.com/tr/trap-master-squish-enemies-10-milyon-indirildi/
-    - iTunes lookup https://itunes.apple.com/lookup?id=1777824221&entity=software&country=us
-    - BlueStacks https://www.bluestacks.com/apps/arcade/coin-bounce-on-pc.html
+    - https://apps.apple.com/us/app/id6825053673
+    - https://play.google.com/store/apps/details?id=com.mobsmile.coinbounce&hl=en&gl=US
+    - https://play.google.com/store/apps/developer?id=Mobsmile+Games+AS&hl=en&gl=US
+    - https://mobidictum.com/trap-master-squish-enemies-surpasses-10m-downloads/
+    - https://www.gamelight.io/news/trap-master%3A-squish-enemies-surpasses-10-million-downloads
+    previous_review:
+      verdict: à reformuler
+      justification: The lever holds; the sentence misses the studio's track record.
   6753807741:
     studio: 'The Lapse team (Ben and Dan Silvertown), now branded Science Fiction. App site yap.app; its privacy policy names Lapse
       Ltd. Fire Apps Ltd: UK company 16619762, incorporated 2025-07-31, sole director and 75%+ owner Daniel Silvertown.'
@@ -541,3 +551,156 @@ items:
     - Google Play https://play.google.com/store/apps/details?id=com.fosterlab.choichu&hl=en&gl=vn
     - Catalogue VN https://itunes.apple.com/lookup?id=1359829457&entity=software&country=vn
     - Foster Lab https://foster-lab.cloud/index.html
+  6812995025:
+    studio: 'Unknown: seller ''Albert Pelzberger'', copyright ''© Wealth Roll''; developer site cts0929.com names no company, contact
+      on outlook.com.'
+    country: not found
+    size: not found (single-app account)
+    other_games: none
+    funding: not found
+    publisher: self-published (identity not verifiable)
+    play_check: No Play listing found (radar agrees).
+    global_ready_check: 'Mechanic universal, but US reviews describe promised real-money cash-outs that never pay (''$13,000 minimum
+      before I could withdraw'', 12k payout ''pending'', 40 to 100 ads required): the ratings velocity likely comes from misleading
+      cash-reward ads.'
+    lever_judgement: 'Not credible: a ''fake cash-out'' ad-arbitrage app with an anonymous owner; reputational and App Store compliance
+      risk.'
+    wording_issues: '''solo self-publishing developer'' cannot be verified; ''traction'' is driven by cash-reward bait.'
+    verdict: KO
+    justification: 'Reviews describe deceptive cash-withdrawal promises and the owner is anonymous: not a game Voodoo can sign.'
+    exclude_from_section: true
+    reviewed_by: 'Analyst review (Ghita Targhi), 7 Dec 2026 (5th pass: App Store, Google Play, studio sites, press)'
+    sources:
+    - https://apps.apple.com/us/app/id6812995025
+    - https://apps.apple.com/us/app/wealth-roll/id6812995025?see-all=reviews
+    - https://cts0929.com
+  6836499974:
+    studio: 'Beek Game Studio (App Store copyright, Play developer name and beekgamestudio.com agree); Play ''About the developer''
+      lists Emre Beyoğlu, the iOS seller: an individual account under a studio brand.'
+    country: Türkiye (Yıldırım, Bursa; address on the Play listing)
+    size: not found (solo or very small team)
+    other_games: 'Bloom Days, Latte Days, Deli Days: Ramen Sushi Shop, Deli Days: Cozy Cooking Game, Geode Pop.'
+    funding: not found
+    publisher: self-published
+    play_check: 'Same game: com.beekgames.freshtoday by Beek Game Studio, 500K+ installs, 12.1K reviews, 4.9 stars.'
+    global_ready_check: 'Correct: cozy supermarket sim with no Turkish-specific content; already has Vietnamese traction.'
+    lever_judgement: 'Credible: small self-publishing team with a repeatable ''cozy days'' formula, strong ratings on both stores and
+      an IAP economy; good fit for Voodoo publishing (or a studio deal).'
+    wording_issues: None material; the company attribution (Beek Game Studio) is right.
+    verdict: OK
+    justification: Verified small self-published studio; Play listing is the same game at 500K+; global-ready is right.
+    exclude_from_section: false
+    reviewed_by: 'Analyst review (Ghita Targhi), 7 Dec 2026 (5th pass: App Store, Google Play, studio sites, press)'
+    sources:
+    - https://apps.apple.com/us/app/id6836499974
+    - https://play.google.com/store/apps/details?id=com.beekgames.freshtoday&hl=en&gl=US
+    - https://www.beekgamestudio.com
+  6836331107:
+    studio: Caner Altuntaş (individual; © 2026 Caner Altuntaş); muteahhit.app gives a gmail contact and no company.
+    country: 'Türkiye (inferred: Turkish store name, ₺ prices, Turkish-only site; no address found)'
+    size: not found (solo developer)
+    other_games: 'Taksi Online: Durak Patronu, Armatör: Deniz İmparatorluğu and other Turkish-market apps.'
+    funding: not found
+    publisher: self-published
+    play_check: 'No public Play listing: muteahhit.app says Android is in closed testing (radar agrees).'
+    global_ready_check: 'Wrong: a live player-to-player economy built for Turkey (₺ currency and IAPs, land marketplace ''Parselim'',
+      public tenders, EFT/IBAN terms, Turkish-only community); not a re-skinnable loop.'
+    lever_judgement: Not a Publishing target (mid-core online sim, TR-only traction); at most a studio to watch.
+    wording_issues: '''Turkish-named marketplace can be re-skinned'' understates how Turkey-specific it is.'
+    verdict: KO
+    justification: 'Turkey-only online economy game: the global-ready call is wrong; moved to Studios to watch, not Publishing.'
+    exclude_from_section: false
+    move_to_section: studios_to_watch
+    global_ready_override: 'no'
+    reviewed_by: 'Analyst review (Ghita Targhi), 7 Dec 2026 (5th pass: App Store, Google Play, studio sites, press)'
+    sources:
+    - https://apps.apple.com/tr/app/id6836331107
+    - https://muteahhit.app
+  6831095082:
+    studio: Kapı Stüdyo (App Store copyright line and kapistudyo.com); 'Ahmet Öztürk Software' is the Play account name, Ahmet Öztürk
+      the iOS seller.
+    country: Türkiye (Ümraniye, Istanbul; address on the Play listing)
+    size: not found
+    other_games: Lovent, AI Ustam, Dördüncü Nerede; 'Başkan Sensin' announced.
+    funding: not found
+    publisher: self-published
+    play_check: 'Same game: com.kapistudyo.hangikapi, contact [email removed], 10K+ installs.'
+    global_ready_check: 'Correct that it is not global-ready: Turkish-only weekly story episodes, ₺ subscriptions.'
+    lever_judgement: 'Plausible as a studio to watch (fast-growing Turkish interactive-story studio); narrative, not hybrid-casual:
+      watch only.'
+    wording_issues: 'Company named wrongly as ''Ahmet Öztürk Software (copyright line)'': the copyright says Kapı Stüdyo (radar bug,
+      fixed 8 Dec: ''Stüdyo'' was not recognised as a company word).'
+    rewrite: 'Studios to watch: Istanbul studio Kapı Stüdyo (Ahmet Öztürk) is growing fast in Turkey with Hangi Kapı, a Turkish-language
+      interactive story series (43.7 ratings/day in TR, 10K+ Play installs); not global-ready as is.'
+    verdict: à reformuler
+    justification: Lever and global-ready 'no' are right; the company is Kapı Stüdyo, not the Play account name.
+    exclude_from_section: false
+    reviewed_by: 'Analyst review (Ghita Targhi), 7 Dec 2026 (5th pass: App Store, Google Play, studio sites, press)'
+    sources:
+    - https://apps.apple.com/tr/app/id6831095082
+    - https://play.google.com/store/apps/details?id=com.kapistudyo.hangikapi&hl=en&gl=US
+    - https://kapistudyo.com
+  6825025047:
+    studio: 'Sidewrks Bilişim Teknolojileri A.Ş. (privacy policy: ''publisher and data controller''); App Store seller is the founder
+      Yigit Oguzhan Atmaca (contact on sidewrks.co).'
+    country: Türkiye (Teknokent incubator building, Çankaya/Ankara)
+    size: '''small team'' (self-described); headcount not found'
+    other_games: None; Sidewrks also offers to publish games for independent developers.
+    funding: not found
+    publisher: self-published by Sidewrks
+    play_check: 'No Google Play listing (radar agrees); the privacy policy lists Google Play Billing: Android build planned.'
+    global_ready_check: 'Confirmed: one-thumb racer in English + 43 languages; caveat: 478 MB build, heavy for hybrid-casual.'
+    lever_judgement: 'Credible but not a clean pépite: incorporated studio already running paid Meta UA (Tenjin in the privacy policy,
+      a review says it came from an ad), so velocity is partly bought; monetization more mid-core ($9.99 passes). Ratings verified:
+      US 147 + GB 36 + FR 9 = 192. No review red flags.'
+    wording_issues: The 'why' hides a self-publishing studio with paid UA, and iOS-only.
+    rewrite: 'Publishing: Sidewrks (Ankara-based studio, self-publishing with its own Meta UA) racer gets 192 ratings on US+GB+FR (6.6/day
+      as of 2026-12-07) in 29 days; iOS-only so far, Voodoo could add Android and scale.'
+    verdict: à reformuler
+    justification: Game, owner and numbers verified, a credible signing target; the 'why' hides paid UA and iOS-only.
+    exclude_from_section: false
+    reviewed_by: 'Analyst review (Ghita Targhi), 7 Dec 2026 (5th pass, entrants after re-run: App Store, Google Play, studio sites,
+      press)'
+    sources:
+    - https://apps.apple.com/us/app/id6825025047
+    - https://apps.apple.com/gb/app/id6825025047
+    - https://rising-racer.github.io/privacy/
+    - https://sidewrks.co
+  6815222000:
+    studio: 'Rayan Adamczak (App Store seller, Brest) with Louis Genestier: two creators per the press kit (''Deux personnes, en France'').
+      Not solo.'
+    country: France
+    size: 2 people
+    other_games: 'WikiRush : Wiki Race (game), jaquette.app (not a game)'
+    funding: not found
+    publisher: self-published
+    play_check: 'There IS a Play listing (com.wikicards.app); the radar missed it: the Play search skipped the FR storefront (bug fixed
+      7 Dec).'
+    global_ready_check: 'Wrong: cards built from French Wikipedia, French only, sold in FR/CH/LU/CA only (US and GB App Store pages
+      404): all ''2,194 US+GB+FR ratings'' are French.'
+    lever_judgement: 'Strong FR traction for a 2-person team (#3 Cards top free FR), but a CCG/gacha in a crowded 2026 ''Wikipedia TCG''
+      trend, easy to clone (CC BY-SA content): a studio to watch or partner, not a classic signing. No review red flags.'
+    wording_issues: '''solo developer'' false; ''US+GB+FR ratings'' misleading (France only); global-ready ''yes'' wrong; Play listing
+      exists.'
+    rewrite: 'Studios to watch: two-person French team''s Wikipedia card-collecting game gains 2,194 ratings in France alone (34.3/day)
+      as of 2026-12-07; French-only today (FR/CH/LU/CA), would need localisation.'
+    verdict: à reformuler
+    justification: Real traction, but team size, geography and global-readiness are wrong in the 'why'; French-only → Studios to watch
+      until localised.
+    exclude_from_section: false
+    move_to_section: studios_to_watch
+    global_ready_override: 'no'
+    reviewed_by: 'Analyst review (Ghita Targhi), 7 Dec 2026 (5th pass, entrants after re-run: App Store, Google Play, studio sites,
+      press)'
+    sources:
+    - https://apps.apple.com/fr/app/id6815222000
+    - https://apps.apple.com/us/app/id6815222000
+    - https://wikicards.app/
+    - https://wikicards.app/presse
+    - https://play.google.com/store/apps/details?id=com.wikicards.app
+    - https://next.ink/258293/wikimasters-le-jeu-qui-voulait-changer-wikipedia-en-cartes-a-collectionner/
+fifth_pass: '7 Dec 2026 (night): review of the Publishing entrants after local velocity in the LLM input, the global-ready judgement
+  and Google Play installs. 1 OK (Fresh Today), 2 à reformuler (Coin Bounce, Hangi Kapı), 2 KO (Wealth Roll: fake cash-out ad-arbitrage,
+  excluded; Contractor Online: not global-ready, moved to Studios to watch). Re-run entrants: Rising Racer à reformuler (Sidewrks, Ankara,
+  self-publishing with paid UA, iOS-only); Wikicards à reformuler, moved to Studios to watch (2-person French team, French-only, sold
+  in FR/CH/LU/CA; global-ready was wrong; its Play listing was missed by the radar).'

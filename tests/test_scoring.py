@@ -467,6 +467,70 @@ class TestOwnerRules(unittest.TestCase):
         f = funding_for("Fire Apps Ltd", fc, TCFG, owner="Lapse (Science Fiction)")
         self.assertEqual(f["funded_entity"], "Lapse")
 
+    def _pub(self, name, gr=None, play=None):
+        pd = pdata(apps=2, total=3000, best=2500, seller=name)
+        pd["lever_rule"] = {"lever": "Publishing", "why": "t"}
+        lm = llm(lever="Publishing", category="casual/puzzle game")
+        if gr:
+            lm["global_ready"] = {"level": gr, "why": "t"}
+        it = item(name=name, publisher=name, pd=pd, llm_=lm,
+                  velocity={"days_since_release": 30, "ratings_per_day": 300, "app_ratings": 9000})
+        it["owner"] = {"status": "resolved", "owner": name, "type": "independent"}
+        it["play"] = play
+        score_all([it])
+        return it
+
+    def test_not_global_ready_goes_to_studios_to_watch(self):
+        from sections import build
+        items = [self._pub("G", "yes"), self._pub("L", "no"), self._pub("U")]
+        secs = build(items, CFG, analyst={})
+        self.assertEqual(sorted(i["name"] for i in secs["publishing"]), ["G", "U"])   # not judged: stays
+        self.assertEqual([i["name"] for i in secs["studios_to_watch"]], ["L"])
+        self.assertIn("not global-ready", items[1]["section"]["why"])
+        items = [self._pub("G", "yes")]
+        secs = build(items, CFG, analyst={}, moves={items[0]["_extra"].get("app_id") or items[0]["id"]:
+                                                    {"section": "studios_to_watch", "why": "analyst: TR-only"}})
+        self.assertEqual([i["name"] for i in secs["studios_to_watch"]], ["G"])     # analyst verdict moves it
+
+    def test_play_installs_rule_only_on_matched_listing(self):
+        from sections import build
+        big = {"status": "matched", "installs": "10,000,000+", "min_installs": 10_000_000}
+        items = [self._pub("Big", "yes", big), self._pub("Near", "yes", {**big, "status": "title_match_only"})]
+        secs = build(items, CFG, analyst={})
+        self.assertEqual([i["name"] for i in secs["publishing"]], ["Near"])     # an unmatched listing is never used
+        self.assertIn("Google Play", items[0]["section"]["reason"])
+
+    def test_company_in_copyright_line(self):
+        from owners import company_in_copyright
+        self.assertEqual(company_in_copyright("© 2026 RyuAtelier", "Batn Yuksel"), "RyuAtelier")
+        self.assertEqual(company_in_copyright("© 2025 Foster Lab. All rights reserved.", "Thien Nguyen"), "Foster Lab")
+        self.assertIsNone(company_in_copyright("© Emrecan Yardımcı", "Emrecan Yardımcı"))    # the person himself
+        self.assertIsNone(company_in_copyright("© Yuksel", "Batn Yuksel"))
+        self.assertIsNone(company_in_copyright("© 2026 John Smith", "Batn Yuksel"))          # another person
+        self.assertEqual(company_in_copyright("© 2026 Kapı Stüdyo", "Ahmet Ozturk"), "Kapı Stüdyo")
+        self.assertIsNone(company_in_copyright("© Wealth Roll", "Albert Pelzberger", "Wealth Roll"))   # the app
+
+    def test_play_match_needs_developer_link(self):
+        from play import match
+        it = item(name="Coin Bounce!", pd=pdata(seller="Mobsmile Games AS"),
+                  velocity={"release_date": "2026-11-01", "days_since_release": 30})
+        it["owner"] = {"evidence": {"developer_site": "https://mobsmile.com", "emails": []}}
+        ok = {"title": "Coin Bounce", "developer": "Mobsmile Games AS", "released": "Nov 2, 2026"}
+        self.assertEqual(match(it, ok)["status"], "matched")
+        same_title_other_dev = {"title": "Coin Bounce", "developer": "Someone Else", "released": "Nov 2, 2026"}
+        self.assertEqual(match(it, same_title_other_dev)["status"], "title_match_only")
+        companion = {"title": "Skins Coin Bounce Pro Pack", "developer": "Mobsmile Games AS", "released": "Jan 2, 2025"}
+        self.assertEqual(match(it, companion)["status"], "developer_match_title_differs")
+
+    def test_why_cannot_cite_unmeasured_ratings(self):
+        from score import unverified_rating_numbers
+        it = self._pub("W", "yes")
+        it["llm"]["traction_sent"] = {"ratings_us_gb_fr": 9000, "local": {"KR": {"ratings": 2227}}}
+        it["why_voodoo"] = "Local hit: 2,227 KR ratings in 46 days; Voodoo would sign it."
+        self.assertEqual(unverified_rating_numbers(it), [])
+        it["why_voodoo"] = "Only 10 ratings so far, Publishing could scale it."
+        self.assertEqual(len(unverified_rating_numbers(it)), 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

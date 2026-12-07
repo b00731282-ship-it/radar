@@ -37,7 +37,7 @@ items, fcfg = data["items"], load_config("funding.yaml")
 weights = load_config("scoring.yaml")["weights"]
 cfg = load_config("scoring.yaml")
 secs = build(items, cfg)
-ORDER = ("publishing", "ma", "social", "relationships")
+ORDER = ("publishing", "ma", "social", "studios_to_watch", "relationships")
 top = [i for k in ORDER for i in secs[k]]
 SEC = {i["id"]: k for k in ORDER for i in secs[k]}
 
@@ -50,7 +50,8 @@ rv_path = ROOT / "review" / "analyst_review.yaml"
 rv = yaml.safe_load(rv_path.read_text()) if rv_path.exists() else {}
 reviews = {str(k): v for k, v in (rv.get("items") or {}).items()}
 n_t = sum(len(secs[k]) for k in ORDER[:3])
-out = [f"# Voodoo Radar — {n_t} targets this week, in 3 sections, + {len(secs['relationships'])} relationships to build",
+out = [f"# Voodoo Radar — {n_t} targets this week, in 3 sections, + {len(secs['studios_to_watch'])} studios to watch "
+       f"and {len(secs['relationships'])} relationships to build",
        "",
        "Each section has its own logic (config/scoring.yaml → sections); an item is in one section only and no "
        "section is padded: it shows only the candidates above its threshold. "
@@ -82,6 +83,8 @@ for key in ORDER:
                   f"score ≥ {sec.get('min_score')}; ticket shown",
             "social": f"social / dating apps < {sec.get('max_age_days')} days old, identified owner; ranked on velocity "
                       f"and BeReal/Wizz fit; score ≥ {sec.get('min_score')}",
+            "studios_to_watch": "Publishing candidates (same score and bar) whose game the LLM judges NOT global-ready "
+                                "(local language, culture or theme): real local execution, a studio to follow",
             "relationships": "studios with a real hit but a round > $50M, or led by a strategic, in the last 12 months: "
                              "not acquirable now, worth a relationship"}[key]
     out += [f"## {sec['title']} — {len(rows)}", "", f"*{rule}. Max {sec['max']}.*", ""]
@@ -112,7 +115,20 @@ for i in top:
     for name, part in (se.get("parts") or {}).items():
         if part and part.get("value") is not None:
             out.append(f"  - {name.replace('_', ' ')}: {part['value']} — {part['why']}")
-    out.append(f"- **Owner:** {owner_identified(i)}")
+    out.append(f"- **Owner:** {owner_identified(i)}" + (f" — basis: {i['owner']['company_basis']}"
+                                                         if (i.get("owner") or {}).get("company_basis") else ""))
+    gr = (i.get("llm") or {}).get("global_ready")
+    if gr:
+        out.append(f"- **Global-ready** *(AI judgement)*: **{gr['level']}** — {gr['why']}")
+    pl = i.get("play") or {}
+    if pl.get("status") == "matched":
+        out.append(f"- **Google Play:** {pl['installs']} installs — [{esc(pl['title'])}]({pl['url']}) by {pl['developer']} "
+                   f"(matched: {pl['basis']})")
+    elif pl:
+        out.append(f"- **Google Play:** no matched listing ({pl.get('status')}" + (f": {esc(pl.get('title'))} by "
+                   f"{pl.get('developer')}, not used" if pl.get("title") else "") + ")")
+    if i.get("why_unverified_numbers"):
+        out.append(f"- ⚠ The AI summary cites ratings not in its input: {', '.join(i['why_unverified_numbers'])}")
     out.append(f"- **Lever:** {i['voodoo_lever']} · **Ticket:** {f.get('ticket', 'unknown')} · "
                f"**Voodoo Fit score:** {sc['total']} (coverage {sc['coverage']})")
     out.append(f"- **Category:** {i['category']} · **Feed:** {i['feed']} · **Tags:** {', '.join(i.get('tags') or []) or '—'}")

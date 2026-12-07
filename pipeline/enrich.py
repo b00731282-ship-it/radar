@@ -16,16 +16,24 @@ from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel
 
-from common import DATA, now_iso
+from common import DATA, load_config, now_iso, parse_iso
 
 MODEL = "claude-opus-5-5"
-PROMPT_VERSION = "v12"
+PROMPT_VERSION = "v13"
 # Irrelevant items from these versions are carried over unchanged: v4 and v5 only changed the lever list,
 # the lever rules and the game taxonomy rules, none of which can make an out-of-scope item relevant.
 CARRY_OVER_IRRELEVANT_FROM = ("v3", "v4", "v5")
 # Any item (relevant or not) whose exact input is unchanged is carried over: v7-v9 only changed the rules for
 # App Store chart items (and v9 adds verified funding), so the items they affect always get a different input.
-CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9", "v10", "v11")
+CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9", "v10", "v11", "v12")
+# v13 adds measured traction (US+GB+FR and local) and the global_ready judgement for young games on the Publishing
+# path: those items get a new input and are re-classified; the others keep their v12 result (unchanged input).
+# Cached results with lever "Publishing" but no global_ready are never carried over (they must be judged).
+CARRY_OVER_ANY_CATEGORY_FROM = ("v12",)
+# Measured traction changes every run: a cached result whose only difference is the traction block is reused while
+# that block is younger than this, so daily runs do not re-bill every young game (the why then cites the counts
+# "as of" the date sent, which is in the block).
+TRACTION_REFRESH_DAYS = 7
 # v11 adds owner / top-grossing fields and their rules: only items carrying them get a new input.
 # v10 only changed the lever of social apps (Social instead of M&A): those are never carried over.
 # v12 changed the category of game-companion utilities and the lever of dating apps: games and dating apps are
@@ -58,6 +66,11 @@ class OwnerJudgement(BaseModel):
     why: str
 
 
+class GlobalReady(BaseModel):
+    level: Literal["yes", "no", "unknown"]
+    why: str
+
+
 class ItemEnrichment(BaseModel):
     id: str
     relevant: bool
@@ -68,6 +81,7 @@ class ItemEnrichment(BaseModel):
     owner_scale: OwnerJudgement
     voodoo_lever: Lever
     why_voodoo: str
+    global_ready: Optional[GlobalReady] = None
 
 
 class BatchResult(BaseModel):
@@ -141,9 +155,20 @@ the studio; "M&A" means the studio already has a real hit and a small catalogue.
 generic one by default. Irrelevant items always get "No clear Voodoo lever".
 - why_voodoo: ONE sentence (max 30 words) on why this matters for Voodoo, naming that lever; if the lever is \
 "No clear Voodoo lever", say briefly why nothing applies.
+- global_ready: ONLY for a relevant game whose voodoo_lever is "Publishing" (null for every other item). Can the \
+game be published worldwide as it is, or with a re-skin? level "yes" when ALL three hold: a universal core \
+mechanic (no rules tied to one language), an adaptable theme (a local setting can be re-skinned), and no dependency \
+on a local language, culture, humour, celebrities or real-world local knowledge for the gameplay itself (e.g. a \
+word or trivia game in one language, a game about one country's daily life, slang or politics is "no"). "unknown" \
+when the input does not tell (e.g. only a title). why: ONE line (max 20 words) naming the deciding element, from \
+the input only.
 
 Hard rules:
 - Never invent facts: no download counts, revenue, funding, team size, ratings or dates that are not in the input.
+- Ratings: cite a number of ratings or a ratings/day ONLY if that exact number is in the input, with its \
+storefronts ("US+GB+FR" or the country of traction_measured.local). Never cite publisher_measured.best_app_ratings \
+or ratings_total as the game's own ratings. When traction_measured.local beats the US+GB+FR velocity, the game is a \
+local hit: say so with the local numbers and the country, "as of" traction_measured.measured_on.
 - Funding: only "funding_verified" may be cited (amount, ticket, investors). When it is absent, say nothing about funding.
 - "owner" (researched by hand) names who really owns the App Store account. When owner.type is "label", "group" or "publisher", name the owner in why_voodoo (e.g. "Combo, a label of Spyke Games"); funding_verified then belongs to that owner, say so. Never present such an account as a small independent studio.
 - "top_grossing" (measured) means the game is in a top-grossing Games chart: never describe it, or its publisher, as having "no hit" or "no real hit yet"; cite its best rank and country.
@@ -185,6 +210,9 @@ def _llm_input(item: dict) -> dict:
     if pd and pd.get("grossing_apps"):
         payload.setdefault("publisher_measured", {})["apps_in_top_grossing"] = \
             [{"name": a["name"], "best_rank": a["best_rank"], "country": a["country"]} for a in pd["grossing_apps"][:3]]
+    t = traction(item)
+    if t:
+        payload["traction_measured"] = t
     f = item.get("funding") or {}
     if f.get("status") == "verified":  # only verified funding is ever sent; unknown funding is simply absent
         payload["funding_verified"] = {"total_usd": f["total_usd"], "ticket": f["ticket"],
@@ -192,6 +220,30 @@ def _llm_input(item: dict) -> dict:
         if f.get("matched_via") == "owner":
             payload["funding_verified"]["funded_entity"] = f["funded_entity"]
     return {k: v for k, v in payload.items() if v not in (None, [], "")}
+
+
+def traction(item: dict) -> Optional[dict]:
+    """Measured ratings of a young game on the Publishing path (publisher_measured.lever "Publishing", released less
+    than sections.publishing.max_age_days ago): US+GB+FR and, where the game is charted outside that base, local."""
+    v, pd = item.get("velocity") or {}, item.get("publisher_data") or {}
+    age = v.get("days_since_release")
+    max_age = load_config("scoring.yaml")["sections"]["publishing"]["max_age_days"]
+    if age is None or age > max_age or (pd.get("lever_rule") or {}).get("lever") != "Publishing":
+        return None
+    out = {"measured_on": (v.get("measured_at") or "")[:10] or None, "days_since_release": age,
+           "ratings_us_gb_fr": v.get("app_ratings"), "ratings_per_day_us_gb_fr": v.get("ratings_per_day")}
+    if v.get("recent"):
+        out["recent_ratings_per_day_us_gb_fr"] = v["recent"]["ratings_per_day"]
+    loc = {cc.upper(): {"ratings": r["ratings"], "ratings_per_day": r["ratings_per_day"],
+                        **({"recent_ratings_per_day": r["recent"]["ratings_per_day"]} if r.get("recent") else {})}
+           for cc, r in (v.get("local") or {}).items()}
+    if loc:
+        out["local"] = loc
+    return out
+
+
+def _without_traction(payload: dict) -> dict:
+    return {k: v for k, v in payload.items() if k != "traction_measured"}
 
 
 def _key(payload: dict, version: str = PROMPT_VERSION) -> str:
@@ -262,11 +314,20 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
         payload = _llm_input(it)
         k = _key(payload)
         hit = cache.get(it["id"])
+        needs_gr = bool(hit) and hit["data"].get("voodoo_lever") == "Publishing" and not hit["data"].get("global_ready")
+        older = [v for v in CARRY_OVER_ANY_FROM if v not in CARRY_OVER_ANY_CATEGORY_FROM]
         if hit and hit.get("key") == k:
             it["llm"] = hit["data"]
             stats["cached"] += 1
-        elif hit and hit["data"].get("category") not in NO_CARRY_CATEGORIES \
-                and any(hit.get("key") == _key(payload, v) for v in CARRY_OVER_ANY_FROM):
+        elif hit and "traction_measured" in payload and hit.get("traction_key") == _key(_without_traction(payload)) \
+                and hit.get("traction_sent_on") and (parse_iso(now_iso()) - parse_iso(hit["traction_sent_on"])).days \
+                < TRACTION_REFRESH_DAYS:
+            it["llm"] = dict(hit["data"], traction_as_of=hit["traction_sent_on"][:10])
+            stats["cached_traction_as_of"] = stats.get("cached_traction_as_of", 0) + 1
+        elif hit and not needs_gr and (
+                any(hit.get("key") == _key(payload, v) for v in CARRY_OVER_ANY_CATEGORY_FROM)
+                or (hit["data"].get("category") not in NO_CARRY_CATEGORIES
+                    and any(hit.get("key") == _key(payload, v) for v in older))):
             data = dict(hit["data"])
             data["carried_over_from"] = next(v for v in CARRY_OVER_ANY_FROM if hit["key"] == _key(payload, v))
             it["llm"] = data
@@ -321,6 +382,10 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
                 data["generated_at"] = now_iso()
                 it["llm"] = data
                 cache[it["id"]] = {"key": k, "data": data}
+                p = next(p for i2, p, _ in batch if i2 is it)
+                if "traction_measured" in p:
+                    data["traction_sent"] = p["traction_measured"]
+                    cache[it["id"]].update(traction_key=_key(_without_traction(p)), traction_sent_on=now_iso())
                 stats["called"] += 1
             _save_cache(cache)
     if stats.get("usage"):

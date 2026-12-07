@@ -358,6 +358,42 @@ def ma_block(it: dict, cfg: dict) -> Optional[str]:
     return None
 
 
+RATING_NUM = re.compile(r"(\d[\d,.]*)\s*(k\b)?\s*(?:[A-Z+]{2,8}\s+)?(?:\w+\s+)?(ratings?|reviews?|avis|/day|per day)", re.I)
+
+
+def _all_numbers(d) -> set:
+    out = set()
+    if isinstance(d, dict):
+        for v in d.values():
+            out |= _all_numbers(v)
+    elif isinstance(d, list):
+        for v in d:
+            out |= _all_numbers(v)
+    elif isinstance(d, (int, float)) and not isinstance(d, bool):
+        out.add(float(d))
+    return out
+
+
+def unverified_rating_numbers(it: dict) -> list:
+    """Numbers of ratings (or ratings/day) cited in why_voodoo that are in neither the input sent to the LLM nor the
+    traction block it was given: the "why" must never cite a count it was not given (e.g. "10 ratings" for a game
+    with 2,227 local ratings). Rounding of ±6% is tolerated ("~2.2k")."""
+    why = it.get("why_voodoo") or ""
+    if not why or not it.get("llm"):
+        return []
+    from enrich import _llm_input
+    known = _all_numbers(_llm_input(it)) | _all_numbers((it.get("llm") or {}).get("traction_sent"))
+    bad = []
+    for m in RATING_NUM.finditer(why):
+        try:
+            v = float(m.group(1).replace(",", "").rstrip(".")) * (1000 if m.group(2) else 1)
+        except ValueError:
+            continue
+        if not any(k == v or (k and abs(k - v) / abs(k) <= 0.06) for k in known):
+            bad.append(m.group(0))
+    return bad
+
+
 def score_all(items: list) -> None:
     cfg = load_config("scoring.yaml")
     portfolio = load_config("voodoo_portfolio.yaml")
@@ -420,6 +456,10 @@ def score_all(items: list) -> None:
         if g and re.search(r"\b(no|without (a|any)) (real )?hit|no hit yet|not yet a hit", it.get("why_voodoo") or "", re.I):
             it["lever_rule_violation"] = it.get("lever_rule_violation") or \
                 f"why_voodoo says 'no hit' but the game is #{g['best_rank']} top-grossing {g['country']}"
+        bad = unverified_rating_numbers(it)
+        it["why_unverified_numbers"] = bad or None
+        if bad:
+            it["tags"].append("why cites unmeasured ratings")
         it["exclusion"] = exclusion(it, rk, orules)
         it["top_eligible"] = it["exclusion"] is None
         ft = funding_tag(it, cfg["funding_tags"])

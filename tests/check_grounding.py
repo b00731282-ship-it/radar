@@ -19,7 +19,7 @@ from enrich import MODEL, SYSTEM, _key, _llm_input  # noqa: E402
 import enrich  # noqa: E402
 
 DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
-NUM = re.compile(r"(?<![\w.])\$?(\d[\d,]*(?:\.\d+)?)\s*([kKmMbB](?![a-z]))?")
+NUM = re.compile(r"(?<![\w.])\$?(\d[\d,]*(?:\.\d+)?)\s*([kKmMbB](?![A-Za-z]))?")   # "#61 KR" is not 61k
 NAME = re.compile(r"\b[A-Z][\w'’&.-]*(?:\s+[A-Z0-9][\w'’&.-]*)*")
 STOP = {"A", "An", "The", "This", "That", "Its", "It", "Their", "Both", "Two", "One", "No", "Strong", "Thin", "Input",
         "Indie", "Small", "Tiny", "Studio", "Publisher", "Note", "While", "With", "As", "But", "Based", "All", "Despite"}
@@ -112,8 +112,13 @@ for i in sample:
     p = _llm_input(it)
     hit = cache.get(i["id"])
     keys = [_key(p)] + [_key(p, v) for v in enrich.CARRY_OVER_ANY_FROM]
-    is_sent = bool(hit) and hit.get("key") in keys
+    sent_t = (i.get("llm") or {}).get("traction_sent")
+    # traction reused "as of" its date: the input sent = today's payload with the traction block sent that day
+    is_sent = bool(hit) and (hit.get("key") in keys or (sent_t is not None and
+                                                         hit.get("traction_key") == _key(enrich._without_traction(p))))
     proven += is_sent
+    if sent_t is not None:
+        p = {**p, "traction_measured": sent_t}
     fields = list(flat(p))
     unsourced += check(i["why_voodoo"], fields, SYSTEM, f"{i['name'][:40]} [{i['source']}] "
                        f"(input = cached payload: {'yes' if is_sent else 'NO'})")

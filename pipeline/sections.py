@@ -9,6 +9,9 @@
   social      — young social apps (< 3 years, identified owner, solo developers count). Ranked on velocity and
                 BeReal/Wizz fit (category fit).
 
+  studios_to_watch — Publishing candidates the LLM judges NOT global-ready (local language / culture / theme):
+                a studio showing real local execution, to follow rather than sign now (8 Dec 2026).
+
 An item lands in one section at most (its lever decides which); a section shows only the items above its
 min_score, at most `max`: never padded. All thresholds: config/scoring.yaml → sections.
 """
@@ -138,32 +141,16 @@ def analyst_exclusions() -> Dict[str, str]:
             for k, v in (rv.get("items") or {}).items() if v.get("exclude_from_section")}
 
 
-def review_key(it: dict) -> str:
-    return str((it.get("_extra") or {}).get("app_id") or it["id"])
-
-
-STORE_HOSTS = ("apps.apple.com", "itunes.apple.com", "play.google.com")
-
-
-def has_mobile_app(it: dict) -> bool:
-    """An App Store item, or a maker post that links to an App Store / Google Play listing."""
-    if it["source"] == "appstore":
-        return True
-    ex = it.get("_extra") or {}
-    links = [it.get("source_url") or "", ex.get("product_url") or "", ex.get("website") or ""]
-    return any(h in (l or "") for l in links for h in STORE_HOSTS)
-
-
-def analyst_exclusions() -> Dict[str, str]:
-    """Items an analyst reviewed online and marked KO with exclude_from_section (review/analyst_review.yaml),
-    applied by key (App Store id or item id). The verdict and its sources live in that file."""
+def analyst_moves() -> Dict[str, dict]:
+    """Analyst verdicts that move an item to another section (review/analyst_review.yaml → move_to_section), e.g. a
+    game judged NOT global-ready by the analyst although the LLM said yes → Studios to watch."""
     import yaml
     p = Path(__file__).resolve().parent.parent / "review" / "analyst_review.yaml"
     if not p.exists():
         return {}
     rv = yaml.safe_load(p.read_text()) or {}
-    return {str(k): f"analyst verdict {v.get('verdict')}: {v.get('justification')}"
-            for k, v in (rv.get("items") or {}).items() if v.get("exclude_from_section")}
+    return {str(k): {"section": v["move_to_section"], "why": f"analyst: {v.get('global_ready_check') or v.get('justification')}"}
+            for k, v in (rv.get("items") or {}).items() if v.get("move_to_section")}
 
 
 def review_key(it: dict) -> str:
@@ -198,8 +185,16 @@ def candidate(it: dict, cfg: dict) -> Optional[dict]:
         scale = (it.get("publisher_data") or {}).get("scale")
         if scale and scale not in c["scales"] and not is_person(it):
             return {"section": None, "reason": f"publisher scale {scale}"}
+        pl = it.get("play") or {}
+        if c.get("max_play_installs") and pl.get("status") == "matched" and pl["min_installs"] >= c["max_play_installs"]:
+            return {"section": None, "reason": f"already scaled on Google Play ({pl['installs']} installs ≥ "
+                                               f"{c['max_play_installs']:,}): not a pépite"}
         ps = publishing_score(it, c, cfg)
-        return {"section": "publishing", "score": ps["value"], "parts": ps["parts"]}
+        gr = (it.get("llm") or {}).get("global_ready") or {}
+        if gr.get("level") == "no":
+            return {"section": "studios_to_watch", "score": ps["value"], "parts": ps["parts"],
+                    "why": f"not global-ready: {gr.get('why')}", "global_ready": gr}
+        return {"section": "publishing", "score": ps["value"], "parts": ps["parts"], "global_ready": gr or None}
     if lever == "Social":
         c = sc["social"]
         if cat not in SOCIAL_CATS:
@@ -213,17 +208,19 @@ def candidate(it: dict, cfg: dict) -> Optional[dict]:
     return {"section": None, "reason": f"lever {lever}"}
 
 
-def build(items: List[dict], cfg: Optional[dict] = None, analyst: Optional[Dict[str, str]] = None) -> Dict[str, List[dict]]:
+def build(items: List[dict], cfg: Optional[dict] = None, analyst: Optional[Dict[str, str]] = None,
+          moves: Optional[Dict[str, dict]] = None) -> Dict[str, List[dict]]:
     """Fill the sections. Sets it["section"] on every item (dict, or None with the reason)."""
     cfg = cfg or load_config("scoring.yaml")
     sc, src_cap = cfg["sections"], cfg["ranking"]["diversity"].get("max_per_source", {})
-    pools: Dict[str, List[dict]] = {"publishing": [], "ma": [], "social": [], "relationships": []}
+    pools: Dict[str, List[dict]] = {"publishing": [], "ma": [], "social": [], "relationships": [], "studios_to_watch": []}
     ko = analyst_exclusions() if analyst is None else analyst
-    ko = analyst_exclusions() if analyst is None else analyst
+    mv = (analyst_moves() if analyst is None else {}) if moves is None else moves
     for it in items:
         c = candidate(it, cfg) if not it.get("voodoo_portfolio") else {"section": None, "reason": "Voodoo portfolio"}
-        if c and c.get("section") and review_key(it) in ko:
-            c = {"section": None, "reason": ko[review_key(it)], "would_be": c["section"]}
+        m = mv.get(review_key(it))
+        if c and c.get("section") in ("publishing", "studios_to_watch") and m and m["section"] != c["section"]:
+            c = {**c, "section": m["section"], "why": m["why"], "moved_by_analyst_from": c["section"]}
         if c and c.get("section") and review_key(it) in ko:
             c = {"section": None, "reason": ko[review_key(it)], "would_be": c["section"], "score": c.get("score")}
         it["section"] = c
@@ -269,6 +266,12 @@ def row(it: dict) -> dict:
         "age_days": age_days(it), "ratings_per_day": v.get("ratings_per_day"),
         "recent_ratings_per_day": (v.get("recent") or {}).get("ratings_per_day"),
         "local_velocity": v.get("local_best"),        # Publishing only: storefront where the game is charted
+        "local_ratings": {cc.upper(): r["ratings"] for cc, r in (v.get("local") or {}).items()} or None,
+        "global_ready": s.get("global_ready"),
+        "play": ({k: (it.get("play") or {}).get(k) for k in ("installs", "min_installs", "url", "developer")}
+                 if (it.get("play") or {}).get("status") == "matched" else None),
+        "owner_basis": (it.get("owner") or {}).get("company_basis"),
+        "why_flag": it.get("why_unverified_numbers"),
         "ratings_us_gb_fr": v.get("app_ratings"),
         "top_grossing": f"#{g['best_rank']} {g['country']}" if g else None,
         "publisher_scale": pd.get("scale"),

@@ -157,6 +157,9 @@ def facts(items: list) -> dict:
             {"name": i["name"], "category": i["category"], "days": i["velocity"]["days_since_release"],
              "ratings_per_day": i["velocity"]["ratings_per_day"], "lever": i["voodoo_lever"]} for i in recent],
         "targets_per_section": {secs[k]["title"]: len(secs[k]["items"]) for k in ("publishing", "ma", "social")},
+        "studios_to_watch (real local traction, game not global-ready)": [
+            {"studio": r["owner"], "game": r["name"], "local_velocity": r["local_velocity"], "reason": r["reason"]}
+            for r in secs["studios_to_watch"]["items"]],
         "relationships_to_build (not M&A: fresh large or strategic-led round)": [
             {"owner": r["owner"], "reason": r["reason"]} for r in secs["relationships"]["items"]],
         "section_targets_tickets_verified": [{"publisher": display_name(i["publisher"], fcfg), "total_usd_m": round(i["funding"]["total_usd"] / 1e6, 2),
@@ -230,13 +233,14 @@ def main() -> int:
     p = DATA / "digest" / f"trend-{week}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, indent=1, ensure_ascii=False))
-    for key in ("publishing", "ma", "social", "relationships"):
+    for key in ("publishing", "studios_to_watch", "ma", "social", "relationships"):
         sec = secs[key]
         print(f"\n{sec['title']} ({len(sec['items'])}):")
         for k, r in enumerate(sec["items"], 1):
             print(f"  {k}. [{r['section_score']}] {r['name']} — {r['owner']}"
                   + (f" · {r['ticket']}" if key in ("ma", "relationships") else "")
-                  + (f"\n     why not M&A: {r['reason']}" if key == "relationships" else f"\n     {r['why_voodoo']}"))
+                  + (f"\n     why not M&A: {r['reason']}" if key == "relationships" else
+                     f"\n     {r['reason']}" if key == "studios_to_watch" else f"\n     {r['why_voodoo']}"))
     print(f"\nDiscovery picks (TR/VN/KR games, < 1,000 ratings on US+GB+FR, no score):")
     for k, r in enumerate(picks, 1):
         print(f"  {k}. {r['name']} — {r['country']} #{r['local_rank']} {r['local_charts']} · {r['publisher']} · "

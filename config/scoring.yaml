@@ -205,6 +205,7 @@ sections:
     local_velocity:              # Publishing ONLY: velocity = max(US+GB+FR, storefront where the game is charted)
       enabled: true              # M&A, Social and the Voodoo Fit score keep the US+GB+FR base
       max_age_days: 180
+    max_play_installs: 10000000  # Google Play installs (public bucket, matched listing only) ≥ this → already scaled
     rank_points_per_place: 3     # chart_climb = 100 - 3 × (best rank - 1) + 2 × places climbed (prev run / 7 days)
     climb_points_per_place: 2
   ma:
@@ -221,6 +222,10 @@ sections:
     min_score: 50
     require_mobile_app: true     # an App Store item, or a maker post linking to an App Store / Google Play listing
     weights: {velocity: 0.6, fit: 0.4}   # fit = category fit (social app 85, dating/friendship 70)
+  studios_to_watch:              # Publishing candidates judged NOT global-ready (LLM global_ready "no"): real local
+    title: "Studios to watch"    # execution, but the game depends on a local language / culture / theme
+    max: 10
+    min_score: 50                # the Publishing score (local velocity counts): same bar as the Publishing section
   relationships:
     title: "Relationships to build"
     max: 10

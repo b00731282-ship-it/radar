@@ -76,18 +76,73 @@ COMPANY_WORDS = LEGAL_WORDS | {"labs", "lab", "technology", "technologies", "tec
                                "interactive", "entertainment", "group", "holdings", "sarl", "bv", "ab", "oy", "srl",
                                "spa", "kk", "soft", "network", "networks", "solutions", "systems", "ventures",
                                "fzco", "fze", "llp", "plc", "ug", "kft", "sro", "doo", "jsc", "ooo", "corporation",
-                               "incorporated", "team", "dev", "developers", "agency", "online", "global", "ai"}
+                               "incorporated", "team", "dev", "developers", "agency", "online", "global", "ai",
+                               "stüdyo", "stüdyosu", "studyo", "studyosu", "atelier", "works", "factory", "lab",
+                               "labs", "play", "playground", "pixel", "pixels", "fun", "arts", "craft", "forge"}
 
 
 def looks_like_person(seller: Optional[str]) -> bool:
     """A seller name of 2-4 alphabetic words and no company word ("Dai Nguyen", "IBRAHIM OZCAN")."""
     if not seller or re.search(r"[^\w\s'’-]", seller):
         return False
-    words = _norm(seller).split()
+    words = re.sub(r"[^\w]+", " ", seller.lower()).split()      # Unicode-aware: "Kapı Stüdyo" keeps "stüdyo"
     return 2 <= len(words) <= 4 and all(w.isalpha() for w in words) and not (set(words) & COMPANY_WORDS)
 
 
+def apply_play_company(items: List[dict]) -> int:
+    """Same for the developer name of a MATCHED Google Play listing (play.py): "Foster Lab" behind "Thien Nguyen"."""
+    n = 0
+    for it in items:
+        o, pl = it.get("owner") or {}, it.get("play") or {}
+        dev = pl.get("developer")
+        if pl.get("status") != "matched" or o.get("type") != "individual" or not o.get("inferred") or not dev:
+            continue
+        seller = o["owner"].replace(" (self-publishing developer)", "")
+        comp = company_in_copyright(dev, seller)
+        if comp:
+            set_company(o, comp, f"the matched Google Play developer name (“{dev}”, {pl['basis']})", pl["url"])
+            n += 1
+    return n
+
+
 # ── 2. evidence ────────────────────────────────────────────────────────────────────────────────────────────────
+COPYRIGHT = re.compile(r'"title":"Copyright","summary":"((?:[^"\\]|\\.)*)"')
+
+
+def copyright_line(html: str) -> Optional[str]:
+    m = COPYRIGHT.search(html)
+    return json.loads(f'"{m.group(1)}"').strip() if m else None
+
+
+def company_in_copyright(line: Optional[str], seller: Optional[str], app_name: Optional[str] = None) -> Optional[str]:
+    """The holder named in an App Store copyright line, when it is NOT the seller (a person) and does not look like
+    a person either: "© 2026 RyuAtelier" for the seller "Batn Yuksel" → "RyuAtelier". Pure function (tested)."""
+    if not line:
+        return None
+    h = re.sub(r"(?i)\b(copyright|all rights reserved\.?|tüm hakları saklıdır\.?)\b|[©®™]|\(c\)", " ", line)
+    h = re.sub(r"\b(19|20)\d{2}\s*(-|–)?\s*((19|20)\d{2})?\b", " ", h)
+    h = re.sub(r"\s+", " ", h).strip(" ,.-–")
+    if not h or _norm(h) == _norm(seller) or looks_like_person(h) or len(h) > 60:
+        return None
+    if app_name and _norm(h) and _norm(h) in _norm(app_name):      # "© Wealth Roll": the app, not a company
+        return None
+    sw = set(_norm(seller).split())
+    if sw and set(_norm(h).split()) <= sw:         # "Yuksel" for "Batn Yuksel": still the person
+        return None
+    return h
+
+
+def set_company(o: dict, company: str, basis: str, source: str) -> None:
+    """A person-named seller account published under a company or brand found in public listings. Recorded as
+    inferred with its basis and source; owners.yaml research always wins (only inferred individuals change)."""
+    seller = o["owner"].replace(" (self-publishing developer)", "")
+    o.update(owner=f"{company} (seller account: {seller})", type="studio", inferred=True, company=company,
+             seller_person=seller, company_basis=basis,
+             note=f"The App Store seller is a person ({seller}); {basis} names {company}: the game is published under "
+                  f"that company or brand. Inferred from public listings, not checked in a company registry.",
+             sources=list(dict.fromkeys((o.get("sources") or []) + [source])))
+
+
 def _links(html: str) -> dict:
     out = {}
     m = re.search(r'aria-label="Developer.{1,8}s Privacy Policy"[^>]*?href="([^"]+)"', html)
@@ -124,11 +179,14 @@ def collect_evidence(items: List[dict], days: int = 30, pause_s: float = 0.6) ->
         if not aid:
             continue
         e = cache.get(aid)
-        if e and parse_iso(e["fetched_at"]) > limit:
+        person = (it.get("owner") or {}).get("type") == "individual"
+        if e and parse_iso(e["fetched_at"]) > limit and not (person and "copyright" not in e and not e.get("error")):
             stats["cached"] += 1
             continue
         try:
-            links = _links(_text(APP_PAGE.format(id=aid), timeout=20))
+            page = _text(APP_PAGE.format(id=aid), timeout=20)
+            links = _links(page)
+            links["copyright"] = copyright_line(page)
         except Exception as exc:
             cache[aid] = {"fetched_at": now_iso(), "error": str(exc)[:120]}
             stats["errors"] += 1
@@ -183,6 +241,12 @@ def apply_evidence(items: List[dict], ocfg: Optional[dict] = None) -> None:
                                                for e in p.get("emails", [])}),
                              "mentions": mentions, "fetched_at": ev["fetched_at"]}
             o["foreign_contact_domains"] = foreign_contact_domains(seller, ev, ocfg, it.get("name"))
+            o["evidence"]["copyright"] = ev.get("copyright")
+            comp = company_in_copyright(ev.get("copyright"), seller, it.get("name")) if o.get("type") == "individual" \
+                and o.get("inferred") else None
+            if comp:
+                o["copyright_company"] = comp
+                set_company(o, comp, f"the App Store copyright line (“{ev['copyright']}”)", ev["app_page"])
             if not country and re.search(r"\b(ltd|limited)\b", _norm(seller)) and len(mentions) == 1:
                 country = mentions[0] + " (mentioned on the seller's own pages)"
         o["entity_country"] = country

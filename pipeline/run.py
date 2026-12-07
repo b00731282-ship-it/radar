@@ -99,9 +99,12 @@ def assign_publisher(items: list) -> None:
 
 def print_sections(items: list) -> None:
     secs = build_rows(items)
-    (DATA / "sections.json").write_text(json.dumps({"generated_at": now_iso(), "sections": secs}, indent=1,
-                                                   ensure_ascii=False))
-    for key in ("publishing", "ma", "social", "relationships"):
+    doc = json.dumps({"generated_at": now_iso(), "sections": secs}, indent=1, ensure_ascii=False)
+    (DATA / "sections.json").write_text(doc)
+    hist = DATA / "history"                     # one file per run, for tests/check_stability.py
+    hist.mkdir(exist_ok=True)
+    (hist / f"sections-{now_iso()[:16].replace(':', '')}.json").write_text(doc)
+    for key in ("publishing", "studios_to_watch", "ma", "social", "relationships"):
         sec = secs[key]
         thr = f", score ≥ {sec['min_score']}" if key != "relationships" else ""
         print(f"\n■ {sec['title']}: {len(sec['items'])} (max {sec['max']}{thr})")
@@ -112,13 +115,18 @@ def print_sections(items: list) -> None:
             bits = [f"{r['age_days']} days old" if r["age_days"] is not None else None,
                     f"{r['recent_ratings_per_day'] or r['ratings_per_day']}/day US+GB+FR" if r["ratings_per_day"] is not None else None,
                     (f"{r['local_velocity']['ratings_per_day']}/day in {r['local_velocity']['country']}"
-                     if key == "publishing" and r.get("local_velocity") else None),
+                     if key in ("publishing", "studios_to_watch") and r.get("local_velocity") else None),
+                    f"Google Play {r['play']['installs']}" if r.get("play") else None,
+                    (f"global-ready {r['global_ready']['level']}: {r['global_ready']['why']}"
+                     if key == "publishing" and r.get("global_ready") else None),
                     f"top-grossing {r['top_grossing']}" if r["top_grossing"] else None,
                     f"${r['raised_usd']/1e6:.1f}M raised" if r["raised_usd"] else "no funding found",
                     ", ".join(r["tags"]) or None]
             print("     " + " · ".join(b for b in bits if b))
             if key == "relationships":
                 print(f"     → why not M&A: {r['reason']}")
+            elif key == "studios_to_watch":
+                print(f"     → {r['reason']}")
             else:
                 print(f"     → {r['why_voodoo']}")
 
@@ -323,6 +331,24 @@ def main() -> int:
         status["llm_enrichment"]["usage"] = u
         print(f"  tokens: in {u['input_tokens']:,} / out {u['output_tokens']:,} / cache read {u['cache_read_tokens']:,}"
               f"  → cost ${u.get('cost_usd', 0):.2f} ({', '.join(u['models'])})")
+    score_all(items)
+    # Google Play installs of the Publishing candidates (matched listings only), then the company behind a
+    # person-named seller when the matched Play developer names one; re-score (owner type may change)
+    import copy
+    import play
+    from sections import build
+    scfg = copy.deepcopy(load_config("scoring.yaml"))
+    scfg["sections"]["publishing"].pop("max_play_installs", None)     # find candidates before the Play rule
+    build(items, scfg)
+    floor = scfg["sections"]["publishing"]["min_score"]
+    cands = [i for i in items if ((i.get("section") or {}).get("section") or (i.get("section") or {}).get("would_be"))
+             in ("publishing", "studios_to_watch") and ((i.get("section") or {}).get("score") or 0) >= floor]
+    t0 = time.time()
+    plst = play.annotate(cands, offline=args.offline)
+    n_pc = owners.apply_play_company(items)
+    status["google_play"] = {"ok": not plst["errors"], **plst, "owners_from_play": n_pc, "candidates": len(cands),
+                             "seconds": round(time.time() - t0, 1)}
+    print(f"  google play: {status['google_play']}")
     score_all(items)
 
     DATA.mkdir(exist_ok=True)
