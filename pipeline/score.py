@@ -52,7 +52,8 @@ def momentum(item: dict, c: dict) -> dict:
         parts.append(c["hn_base"] + c["hn_log_mult"] * math.log10(max(pts, 1)))
         reasons.append(f"{pts} points / {m.get('hn_comments') or 0} comments on Show HN")
 
-    dc = m.get("discovery_charts") or m.get("publishing_charts") or {}   # never the local / deep rank itself
+    dc = (m.get("discovery_charts") or m.get("publishing_charts") or m.get("social_charts")
+          or m.get("play_charts") or {})   # never the local / deep rank itself
     if dc and not charts:
         k, best = min(dc.items(), key=lambda kv: kv[1]["rank"])
         vel = item.get("velocity") or {}

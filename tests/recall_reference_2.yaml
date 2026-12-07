@@ -1,0 +1,494 @@
+built_at: 2026-12-07
+built_by: "background research agent, analytics sources only, independent of the radar's data"
+sources_allowed: "Sensor Tower, AppMagic, Deconstructor of Fun, Naavik, GameRefinery, Appfigures, Apptopia, FoxData, Udonis, Liftoff"
+window: "mobile games launched or breaking out 2026-06-01..2026-12-07; consumer social apps rising in 2026"
+method: >-
+  Claims come only from Sensor Tower monthly "top 10 worldwide" blog posts (Jun-Nov 2026), FoxData monthly
+  "Global Mobile Game Rankings" (Jul-Oct 2026), GameRefinery Analyst Bulletins (Jun-Oct 2026), AppMagic blog
+  (first-million 2026, Hybridcasual Puzzles Q3 2026), Deconstructor of Fun (Cube Land) and Appfigures insights.
+  No general trade press used. Store URLs were checked on Google Play (title + developer) and Apple's iTunes
+  Search/Lookup API (trackViewUrl, sellerName, releaseDate); a same-name listing from a different developer is
+  left null. "launched" is the date stated by the source, else the App Store releaseDate (noted), else null.
+# Notes:
+# - Analytics outlets barely cover new consumer social apps in 2026 (Appfigures/Apptopia/Sensor Tower posts are
+#   about TikTok, Instagram, ChatGPT, AI apps, short-drama apps): only one social item could be sourced.
+# - Items flagged "OUTSIDE WINDOW" launched before 2026-06-01 but broke out inside the window.
+items:
+  # ---------------- publishing: new games / fast risers from indie or small studios ----------------
+  - name: "Rotate Rings"
+    developer: "Nebula Studio"
+    kind: game
+    expected_section: publishing
+    launched: 2026-08-05                # US App Store releaseDate; Sensor Tower: "Since its August launch"
+    app_store_url: "https://apps.apple.com/us/app/rotate-rings/id6793924927"
+    play_url: "https://play.google.com/store/apps/details?id=com.nebula.rotaterings"
+    also_in_list_1: true
+    claim: "Sensor Tower Oct 2026: No. 2 by worldwide download growth and No. 7 by downloads, 18.7M downloads since its August launch; FoxData Oct 2026: new entry at #12 on Google Play downloads with 8.12M installs."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-october-2026"
+      - "https://foxdata.com/en/blogs/global-mobile-game-rankings-october-2026-top-15-downloads-revenue/"
+
+  - name: "MemeMix Challenge: Funny Party"
+    developer: "Amobear VN Game Global"
+    kind: game
+    expected_section: publishing
+    launched: 2026-09-28                # FoxData: reached Google Play on September 28
+    app_store_url: null                 # no App Store listing found
+    play_url: "https://play.google.com/store/apps/details?id=com.mimik.challenge.fun"
+    also_in_list_1: true
+    claim: "Sensor Tower Oct 2026: No. 3 by worldwide download growth; FoxData Oct 2026: new entry at #15 on Google Play downloads about a month after its Sept 28 release."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-october-2026"
+      - "https://foxdata.com/en/blogs/global-mobile-game-rankings-october-2026-top-15-downloads-revenue/"
+
+  - name: "Mystery Dumpling: Unbox ASMR"
+    developer: "Brocker Bus Studio"
+    kind: game
+    expected_section: publishing
+    launched: null                      # Sensor Tower: "launched in August" (no day)
+    app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.mystery.dumplings.asmr.unboxing.squishy"
+    also_in_list_1: true
+    claim: "Sensor Tower Aug 2026: No. 2 by worldwide download growth and No. 12 by downloads, over 11M downloads in its August launch month."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-august-2026"
+
+  - name: "Surprise Dumpling: ASMR Box"
+    developer: "NAMIGAME"               # Google Play developer; Sensor Tower names no publisher
+    kind: game
+    expected_section: publishing
+    launched: null
+    app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.RC67.surprise.dumpling.ASMR.box"
+    also_in_list_1: false
+    claim: "Sensor Tower Oct 2026: No. 4 by worldwide download growth."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-october-2026"
+
+  - name: "Sheru Bhai Life Simulator Game"
+    developer: "Skorax"                 # Google Play developer; Sensor Tower names no publisher
+    kind: game
+    expected_section: publishing
+    launched: null
+    app_store_url: null                 # same-name iOS app is from another seller
+    play_url: "https://play.google.com/store/apps/details?id=com.Skorax.SheruBhaiGame"
+    also_in_list_1: true
+    claim: "Sensor Tower Nov 2026: No. 2 by worldwide download growth."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-november-2026"
+
+  - name: "Clicker DIY: ASMR Charm Master"
+    developer: "HIGAME (HIGAME JOINT STOCK COMPANY)"
+    kind: game
+    expected_section: publishing
+    launched: 2026-11-14                # US App Store releaseDate
+    app_store_url: "https://apps.apple.com/us/app/clicker-diy-asmr-charm-master/id6831102344"
+    play_url: "https://play.google.com/store/apps/details?id=com.hp.clicker.diy.asmr.charm.master"
+    also_in_list_1: true
+    claim: "Sensor Tower Nov 2026: No. 6 by worldwide download growth, strong adoption in South and Southeast Asia."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-november-2026"
+
+  - name: "Drag Bike 201m Sunmori"
+    developer: "Mari Berkembang"        # Google Play developer; Sensor Tower names no publisher
+    kind: game
+    expected_section: publishing
+    launched: null
+    app_store_url: null                 # "Drag Bike 201M Sunmori" on iOS is from another seller
+    play_url: "https://play.google.com/store/apps/details?id=com.MariBerkembang.DragBike201mSunmori"
+    also_in_list_1: false
+    claim: "Sensor Tower Nov 2026: No. 4 by worldwide download growth, strong adoption in South and Southeast Asia."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-november-2026"
+
+  - name: "Joshi ji - Open World Car Game"
+    developer: "Code Se Khel"           # Google Play developer
+    kind: game
+    expected_section: publishing
+    launched: null
+    app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.joshi.openworld.game"
+    also_in_list_1: false
+    claim: "Sensor Tower Nov 2026: ranked 7th by worldwide download growth."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-november-2026"
+
+  - name: "Amochiroom Puzzle: Room Sort"
+    developer: "ABF ALPENHOF"           # Google Play developer; iOS same-name app is from seller "红霞 李" (not matched)
+    kind: game
+    expected_section: publishing
+    launched: null
+    app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.gamefactory.roomsort"
+    also_in_list_1: false
+    claim: "Sensor Tower Nov 2026: ranked 8th by worldwide download growth."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-november-2026"
+
+  - name: "Steal Eggs: Monster Escape"
+    developer: "H2T GLOBAL PTE. LTD."   # Google Play developer
+    kind: game
+    expected_section: publishing
+    launched: null
+    app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.Steal.Eggs.Monster.Escape"
+    also_in_list_1: false
+    claim: "Sensor Tower Nov 2026: ranked 10th by worldwide download growth."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-november-2026"
+
+  - name: "Indian Bike Gangster City 3D"
+    developer: "WIRESTORM INNOVATIONS (PRIVATE) LIMITED"   # Google Play developer
+    kind: game
+    expected_section: publishing
+    launched: null
+    app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.wi.wildbear.adventure.openworld"
+    also_in_list_1: false
+    claim: "Sensor Tower Oct 2026: No. 10 by worldwide download growth."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-october-2026"
+
+  - name: "Keyboard Escape: +1 Speed ASMR"
+    developer: "Goldoint"               # Google Play developer; iOS "Keyboard Escape: +1 Speed" is another seller
+    kind: game
+    expected_section: publishing
+    launched: null
+    app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.metax.obby.escape.run"
+    also_in_list_1: false
+    claim: "Sensor Tower Sept 2026: ranked fourth by worldwide download growth."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-september-2026"
+
+  - name: "MiniMuse"
+    developer: null                     # not named by Sensor Tower
+    kind: game
+    expected_section: publishing
+    launched: null                      # Sensor Tower: September launch
+    app_store_url: null                 # candidates by Studio Sirenia exist ("MiniMuse" on Play, "MiniMuses" on iOS) but the source names no developer
+    play_url: null
+    also_in_list_1: true
+    claim: "Sensor Tower Sept 2026: ranked eighth by worldwide download growth following its September launch (dress-up / character design game)."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-september-2026"
+
+  - name: "Gangster Miami RP: Grand City"
+    developer: "Universe Game Labs"     # Google Play developer
+    kind: game
+    expected_section: publishing
+    launched: null
+    app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.bf8.car.street.racing.game3d"
+    also_in_list_1: false
+    claim: "Sensor Tower Aug 2026: No. 6 by worldwide download growth."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-august-2026"
+
+  - name: "Wheelie Master: Moto Ride 3D"
+    developer: "Wayfu Game Studio"      # Google Play developer
+    kind: game
+    expected_section: publishing
+    launched: null
+    app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=wheelie.master.street.elite.bikegame"
+    also_in_list_1: false
+    claim: "Sensor Tower Aug 2026: named in the top 10 by worldwide download growth (position not specified)."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-august-2026"
+
+  - name: "Painty Hide n Seek"
+    developer: "CDT Games Limited"
+    kind: game
+    expected_section: publishing
+    launched: null                      # US App Store releaseDate 2026-08-05, but it already ranked in July (likely Android first)
+    app_store_url: "https://apps.apple.com/us/app/painty-hide-n-seek/id6785166719"
+    play_url: "https://play.google.com/store/apps/details?id=com.cdt.mega.mechagame"
+    also_in_list_1: true
+    claim: "Sensor Tower July 2026: No. 2 by worldwide download growth, most traction in Indonesia, India, Vietnam, Brazil and Turkey."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-july-2026"
+
+  - name: "Zoo Prank: Crazy Animals"
+    developer: "Unicorn Studio Official"   # Google Play developer; iOS "Zoo Prank: Animal Simulator" is another seller
+    kind: game
+    expected_section: publishing
+    launched: null                      # Sensor Tower: "New June 2026 launch" (no day)
+    app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.h.zoo.prank"
+    also_in_list_1: false
+    claim: "Sensor Tower June 2026: named among the download-growth leaders as a new June 2026 hypercasual launch."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-june-2026"
+
+  - name: "Cube Land"
+    developer: "Rotatelab (Gaziantep, Turkey)"
+    kind: game
+    expected_section: publishing
+    launched: 2026-07-02                # Deconstructor of Fun: global release July 2; US App Store listing dated 2026-01-18 (pre-global)
+    app_store_url: "https://apps.apple.com/us/app/cube-land-puzzle-game/id6757154335"
+    play_url: "https://play.google.com/store/apps/details?id=com.rotatelab.cubeblast"
+    also_in_list_1: false
+    claim: "Deconstructor of Fun (Nov 2026): 'one of the most talked-about puzzle launches of the summer', US top 50 free within weeks, $5.5M IAP in October (Sensor Tower), seed round in August; AppMagic: passed $10M lifetime revenue."
+    sources:
+      - "https://www.deconstructoroffun.com/blog/cube-land-how-rotatelab-built-a-hit-from-gaziantep"
+      - "https://appmagic.rocks/blog/mobile-games-first-million-2026"
+
+  - name: "Colony Flow!"
+    developer: "ABI Games"
+    kind: game
+    expected_section: publishing
+    launched: 2026-06-13                # US App Store releaseDate
+    app_store_url: "https://apps.apple.com/us/app/colony-flow/id6779167923"
+    play_url: "https://play.google.com/store/apps/details?id=com.abi.colony.flow"
+    also_in_list_1: true
+    claim: "AppMagic Q3 2026: jumped 434 spots to #7 among hybridcasual puzzles and became the highest-grossing one in October; GameRefinery Oct 2026: 'the leading hybrid casual puzzle title by IAP revenue'."
+    sources:
+      - "https://appmagic.rocks/blog/Hybridcasual-Puzzles-Q32026"
+      - "https://www.gamerefinery.com/mobile-game-market-review-october-2026/"
+      - "https://www.gamerefinery.com/mobile-game-market-review-july-august-2026/"
+
+  - name: "Top Lords"
+    developer: "GAME SPARK PTE. LTD."
+    kind: game
+    expected_section: publishing
+    launched: 2026-05-31                # US App Store releaseDate (one day before the window)
+    app_store_url: "https://apps.apple.com/us/app/top-lords/id6767834940"
+    play_url: "https://play.google.com/store/apps/details?id=com.gamespark.topking.gp"
+    also_in_list_1: true
+    claim: "AppMagic: took 78 days to reach its first $1M and made $6.9M over the last 30 days; GameRefinery Jul-Aug 2026: reached #187 in US Top Grossing."
+    sources:
+      - "https://appmagic.rocks/blog/mobile-games-first-million-2026"
+      - "https://www.gamerefinery.com/mobile-game-market-review-july-august-2026/"
+
+  - name: "Invokers: Titan Legacy"
+    developer: "HitZone Games Inc."
+    kind: game
+    expected_section: publishing
+    launched: 2026-07-13                # US App Store releaseDate; GameRefinery: "quiet July launch"
+    app_store_url: "https://apps.apple.com/us/app/invokers-titan-legacy/id6755186220"
+    play_url: "https://play.google.com/store/apps/details?id=hitzone.anima.spirit.guardians"
+    also_in_list_1: false
+    claim: "GameRefinery Oct 2026: grew steadily after a July launch, entering US top 200 grossing on Sept 24 and peaking at #154 on Oct 1."
+    sources:
+      - "https://www.gamerefinery.com/mobile-game-market-review-october-2026/"
+
+  - name: "Bus Traffic Fever!"           # OUTSIDE WINDOW: US App Store releaseDate 2026-03-13, breakout Aug 2026
+    developer: "GOODROID, Inc."
+    kind: game
+    expected_section: publishing
+    launched: 2026-03-13                # US App Store releaseDate
+    app_store_url: "https://apps.apple.com/us/app/bus-traffic-fever/id6759763476"
+    play_url: "https://play.google.com/store/apps/details?id=jp.co.goodroid.hyper.busflow"
+    also_in_list_1: false
+    claim: "FoxData Aug 2026: fast riser from #15 to #8 on App Store game downloads (+27% M/M); Appfigures: #4 most downloaded game worldwide in Aug 2026; AppMagic: passed $10M lifetime revenue."
+    sources:
+      - "https://foxdata.com/en/blogs/global-mobile-game-rankings-august-2026-top-15-downloads-revenue/"
+      - "https://appfigures.com/resources/insights/most-downloaded-highest-earning-games-august-2026"
+      - "https://appmagic.rocks/blog/mobile-games-first-million-2026"
+
+  - name: "CubeAway - 3DPuzzle"          # OUTSIDE WINDOW: US App Store releaseDate 2026-03-13, scaling from Aug 2026
+    developer: "GOODROID, Inc."
+    kind: game
+    expected_section: publishing
+    launched: 2026-03-13                # US App Store releaseDate
+    app_store_url: "https://apps.apple.com/us/app/cubeaway-3dpuzzle/id6760325543"
+    play_url: "https://play.google.com/store/apps/details?id=jp.co.goodroid.hyper.puzzle.arrows3dcubepuzzle"
+    also_in_list_1: false
+    claim: "GameRefinery Sept 2026: 'steadily scaling since August', #4 in US top downloads and #140 top grossing on Sept 22."
+    sources:
+      - "https://www.gamerefinery.com/mobile-game-market-review-september-2026/"
+
+  - name: "Smash Fest!"                  # OUTSIDE WINDOW: US App Store releaseDate 2025-12-16; FoxData: global launch May 2026; #1 in July
+    developer: "Flow Games (Turkey)"
+    kind: game
+    expected_section: publishing
+    launched: 2025-12-16                # US App Store releaseDate
+    app_store_url: "https://apps.apple.com/us/app/smash-fest/id6748084174"
+    play_url: null                      # FoxData: removed from Google Play in late July 2026; no Flow Games listing found
+    also_in_list_1: true
+    claim: "FoxData July 2026: rose from #6 to #1 on App Store game downloads with ~6.41M; Sensor Tower July 2026: No. 1 by worldwide download growth; FoxData: hit #1 on the US App Store with zero paid UA."
+    sources:
+      - "https://foxdata.com/en/blogs/global-mobile-game-rankings-july-2026-top-15-downloads-revenue/"
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-july-2026"
+      - "https://foxdata.com/en/blogs/how-smash-fest-hit-1-on-the-us-app-store-with-zero-paid-uaand-what-it-means-for-hybrid-casual/"
+
+  - name: "Brain Puzzle 3: Crazy Mind"   # OUTSIDE WINDOW: US App Store releaseDate 2025-12-20, riser Sep-Oct 2026
+    developer: "SmallStep Dev Team (Guangzhou SmallStep Information Technology)"
+    kind: game
+    expected_section: publishing
+    launched: 2025-12-20                # US App Store releaseDate
+    app_store_url: "https://apps.apple.com/us/app/brain-puzzle-3-crazy-mind/id6756482832"
+    play_url: null                      # same-name Play listing is by "JoyGame Studio": developer not matched
+    also_in_list_1: true
+    claim: "Sensor Tower Sept 2026: No. 3 by worldwide download growth (SmallStep Dev Team); Oct 2026: No. 4 by downloads, up three places."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-september-2026"
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-october-2026"
+
+  # ---------------- ma: established / mid-size studios with a new hit ----------------
+  - name: "Meowdoku!"                    # launched 2026-05-19, breakout June 2026
+    developer: "Oakever Games"
+    kind: game
+    expected_section: ma
+    launched: 2026-05-19                # US App Store releaseDate
+    app_store_url: "https://apps.apple.com/us/app/meowdoku/id6761760135"
+    play_url: "https://play.google.com/store/apps/details?id=com.oakever.meowdoku"
+    also_in_list_1: true
+    claim: "Sensor Tower June 2026: ranked No. 1 worldwide by download growth; Oct 2026: No. 5 by downloads; FoxData Oct 2026: up 5 to #7 on App Store downloads with 3.16M."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-june-2026"
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-october-2026"
+      - "https://foxdata.com/en/blogs/global-mobile-game-rankings-october-2026-top-15-downloads-revenue/"
+
+  - name: "Lordrush"
+    developer: "Century Games"
+    kind: game
+    expected_section: ma
+    launched: 2026-07-19                # US App Store releaseDate; GameRefinery: launched in July
+    app_store_url: "https://apps.apple.com/us/app/lordrush/id6759788962"
+    play_url: "https://play.google.com/store/apps/details?id=com.s01.global"
+    also_in_list_1: false
+    claim: "GameRefinery Oct 2026: July launch that 'has rapidly scaled to reach #47 in the top-grossing chart' (US)."
+    sources:
+      - "https://www.gamerefinery.com/mobile-game-market-review-october-2026/"
+
+  - name: "Top Force: Commander"
+    developer: "Century Games"
+    kind: game
+    expected_section: ma
+    launched: 2026-06-08                # US App Store releaseDate (GameRefinery says July launch)
+    app_store_url: "https://apps.apple.com/us/app/top-force-commander/id6761893238"
+    play_url: "https://play.google.com/store/apps/details?id=com.project.idle.cd"   # Play title "Top Force", same developer
+    also_in_list_1: false
+    claim: "GameRefinery Oct 2026: revenue peaked at #70 US top grossing on Oct 27; Jul-Aug 2026: reached #186 among Century Games' 2026 launches."
+    sources:
+      - "https://www.gamerefinery.com/mobile-game-market-review-october-2026/"
+      - "https://www.gamerefinery.com/mobile-game-market-review-july-august-2026/"
+
+  - name: "Jelly Busters: Puzzle Game"   # OUTSIDE WINDOW: US App Store releaseDate 2026-01-26, grossing riser over summer 2026
+    developer: "Moon Active"
+    kind: game
+    expected_section: ma
+    launched: 2026-01-26                # US App Store releaseDate
+    app_store_url: "https://apps.apple.com/us/app/jelly-busters-puzzle-game/id6756058501"
+    play_url: "https://play.google.com/store/apps/details?id=com.moonactive.jellybusters"
+    also_in_list_1: false
+    claim: "GameRefinery Jul-Aug 2026: 'steadily improved its grossing rank throughout the summer' to #26 (US) by end of August; AppMagic: passed $10M lifetime, $5.8M over the last 30 days."
+    sources:
+      - "https://www.gamerefinery.com/mobile-game-market-review-july-august-2026/"
+      - "https://appmagic.rocks/blog/mobile-games-first-million-2026"
+
+  - name: "Zeus: The God of Arrogance"
+    developer: "Com2uS"
+    kind: game
+    expected_section: ma
+    launched: 2026-08-26                # Sensor Tower: August 26 release (KR App Store releaseDate 2026-08-24)
+    app_store_url: "https://apps.apple.com/kr/app/%EC%A0%9C%EC%9A%B0%EC%8A%A4-%EC%98%A4%EB%A7%8C%EC%9D%98-%EC%8B%A0/id6504389641"
+    play_url: "https://play.google.com/store/apps/details?id=com.com2us.es.android.google.kr.normal"
+    also_in_list_1: true
+    claim: "Sensor Tower Aug 2026: newcomer, No. 10 by worldwide revenue growth and No. 1 by revenue in South Korea since its late-August launch."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-august-2026"
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-september-2026"
+
+  # ---------------- market_signal: big publishers' launches ----------------
+  - name: "hololive Dreams"
+    developer: "QualiArts (CyberAgent)"
+    kind: game
+    expected_section: market_signal
+    launched: 2026-07-23                # Sensor Tower: July 23 (US App Store releaseDate 2026-07-22)
+    app_store_url: "https://apps.apple.com/us/app/hololive-dreams/id6756641249"
+    play_url: "https://play.google.com/store/apps/details?id=game.qualiarts.hololive.dreams.com"
+    also_in_list_1: true
+    claim: "AppMagic: reached $1M in 15 days, $46.4M since its July release; GameRefinery: #4 top grossing and #8 downloads in the US, briefly #1 grossing in Japan."
+    sources:
+      - "https://appmagic.rocks/blog/mobile-games-first-million-2026"
+      - "https://www.gamerefinery.com/mobile-game-market-review-july-august-2026/"
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-july-2026"
+
+  - name: "Monster Hunter Outlanders"
+    developer: "Level Infinite / Garena (Capcom licence)"
+    kind: game
+    expected_section: market_signal
+    launched: 2026-10-28
+    app_store_url: "https://apps.apple.com/us/app/monster-hunter-outlanders/id6444520814"
+    play_url: "https://play.google.com/store/apps/details?id=com.tencent.mhadv"
+    also_in_list_1: true
+    claim: "Sensor Tower Nov 2026: No. 3 by worldwide revenue growth in its first full month after the Oct 28 launch; GameRefinery: debuted #1 on iOS downloads and grossing in Japan."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-november-2026"
+      - "https://www.gamerefinery.com/mobile-game-market-review-october-2026/"
+
+  - name: "Gangstar Mirage City"
+    developer: "Level Infinite with Gameloft"
+    kind: game
+    expected_section: market_signal
+    launched: 2026-08-20                # Sensor Tower: multi-region rollout on August 20
+    app_store_url: "https://apps.apple.com/ph/app/gangstar-mirage-city-online/id6472700792"   # not in US store
+    play_url: "https://play.google.com/store/apps/details?id=com.levelinfinite.gst"
+    also_in_list_1: true
+    claim: "Sensor Tower Aug 2026: No. 1 by worldwide download growth and No. 7 by downloads after its Aug 20 multi-region rollout."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-august-2026"
+
+  - name: "Honor of Kings Chess"
+    developer: "Tencent"
+    kind: game
+    expected_section: market_signal
+    launched: 2026-09-08                # CN App Store releaseDate of 王者万象棋; Sensor Tower: September debut
+    app_store_url: "https://apps.apple.com/cn/app/%E7%8E%8B%E8%80%85%E4%B8%87%E8%B1%A1%E6%A3%8B/id1614798032"
+    play_url: null                      # China title, no Google Play listing found
+    also_in_list_1: true
+    claim: "Sensor Tower Sept 2026: strong debut, No. 2 worldwide by download growth and seventh by revenue growth, driven by China."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-september-2026"
+
+  - name: "SOL: enchant"
+    developer: "Netmarble"
+    kind: game
+    expected_section: market_signal
+    launched: 2026-06-18                # Sensor Tower: official launch in Korea June 18 (KR App Store releaseDate 2026-06-16)
+    app_store_url: "https://apps.apple.com/kr/app/sol-enchant/id6748004690"
+    play_url: "https://play.google.com/store/apps/details?id=com.netmarble.sol"
+    also_in_list_1: false
+    claim: "Sensor Tower June 2026: No. 2 by worldwide revenue growth, driven by its official Korean launch on June 18."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-june-2026"
+
+  - name: "World of Goblins"
+    developer: "Kakao Games"
+    kind: game
+    expected_section: market_signal
+    launched: null
+    app_store_url: null                 # Korean store listing not found by name search
+    play_url: null
+    also_in_list_1: false
+    claim: "Sensor Tower Oct 2026: No. 2 by worldwide revenue growth and No. 1 by downloads and revenue in South Korea."
+    sources:
+      - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-october-2026"
+
+  - name: "Lumi Master"
+    developer: "Bilibili (BILIBILI HK LIMITED)"
+    kind: game
+    expected_section: market_signal
+    launched: 2026-09-17                # US App Store releaseDate; GameRefinery: September launch
+    app_store_url: "https://apps.apple.com/us/app/lumi-master/id6754979232"
+    play_url: "https://play.google.com/store/apps/details?id=com.bilibili.lumi"
+    also_in_list_1: false
+    claim: "GameRefinery Sept 2026: September newcomer, #20-#50 grossing in China, #50-#100 in Japan, #100-#200 in the US."
+    sources:
+      - "https://www.gamerefinery.com/mobile-game-market-review-september-2026/"
+
+  # ---------------- social: consumer social apps rising in 2026 ----------------
+  - name: "Instants, an Instagram app"
+    developer: "Instagram (Meta)"
+    kind: social
+    expected_section: social
+    launched: 2026-05-12                # US App Store releaseDate; Appfigures data starts May 13
+    app_store_url: "https://apps.apple.com/us/app/instants-an-instagram-app/id6756442328"
+    play_url: "https://play.google.com/store/apps/details?id=com.instagram.moonshot"
+    also_in_list_1: false
+    claim: "Appfigures (June 2026): standalone disappearing-photo camera app had ~4M downloads from May 13 to May 31 across App Store and Google Play (US largest, then Brazil and India), with downloads sloping down after launch."
+    sources:
+      - "https://appfigures.com/resources/insights/can-instagram-beat-snapchat-at-its-own-game-with-this-new-app"

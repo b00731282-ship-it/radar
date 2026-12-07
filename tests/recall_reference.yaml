@@ -7,6 +7,7 @@ method: >-
   hybridcasual puzzles), AppMagic blog, Apple Newsroom / App Store Awards coverage; TechCrunch, The National and
   Journal du Coin for social apps. App Store URLs and some launch dates were checked against Apple's iTunes
   Search/Lookup API (apps.apple.com trackViewUrl and releaseDate); otherwise null.
+# play_url checked 2026-12-07 (Google Play listing title + developer, or link from the official site)
 # Notes:
 # - Items flagged "OUTSIDE WINDOW" launched before 2026-06-01 but were press-covered breakouts/risers in Jun-Dec 2026;
 #   filter them out if you want a strict launch-window recall.
@@ -19,6 +20,7 @@ items:
     expected_section: publishing
     launched: null                      # Sensor Tower: "launched in August"; mobilegamer.biz: mid-September; US App Store releaseDate 2026-08-05
     app_store_url: "https://apps.apple.com/us/app/rotate-rings/id6793924927"
+    play_url: "https://play.google.com/store/apps/details?id=com.nebula.rotaterings"  # Play dev Nebula Studio, 10M+
     claim: "PocketGamer.biz Oct 2026 charts: rose from 199th to 8th in downloads with almost 12.6m installs (+404%); Sensor Tower: No. 2 in download growth in Oct 2026, 18.7m downloads; PG.biz: surpassed 11.1m installs (Nebula Studio, Singapore, founded 2024)."
     sources:
       - "https://www.pocketgamer.biz/october-2026-mobile-game-charts-top-lords-takes-off-tencent-falls-11-and-ai-listens-in/"
@@ -32,6 +34,7 @@ items:
     expected_section: publishing
     launched: null                      # PG.biz: "arrived on the scene this September" (Android-only per mobilegamer.biz)
     app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.mimik.challenge.fun"  # Play dev Amobear VN Game Global, 10M+
     claim: "PocketGamer.biz: arrived in September 2026, installs rose to 7.8m in October with daily installs peaking at 393,000; Sensor Tower: No. 3 in download growth in Oct 2026, broke into the top 10 for the first time."
     sources:
       - "https://www.pocketgamer.biz/october-2026-mobile-game-charts-top-lords-takes-off-tencent-falls-11-and-ai-listens-in/"
@@ -43,6 +46,7 @@ items:
     expected_section: publishing
     launched: null                      # Sensor Tower: "August launch" (no day); Android-only per PG.biz
     app_store_url: null
+    play_url: "https://play.google.com/store/apps/details?id=com.mystery.dumplings.asmr.unboxing.squishy"  # Play dev Brocker Bus Studio, 10M+
     claim: "Sensor Tower Aug 2026: newcomer ranked No. 2 by worldwide download growth and No. 12 by total downloads after its August launch, topping 11 million downloads in its launch month; PG.biz: 'soared into the downloads charts this August'."
     sources:
       - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-august-2026"
@@ -55,6 +59,7 @@ items:
     expected_section: publishing
     launched: 2026-05-31                # US App Store releaseDate; PG.biz: "released quietly during the summer months"
     app_store_url: "https://apps.apple.com/us/app/top-lords/id6767834940"
+    play_url: "https://play.google.com/store/apps/details?id=com.gamespark.topking.gp"  # Play dev GAME SPARK PTE. LTD., 5M+
     claim: "PocketGamer.biz Oct 2026 charts ('Top Lords takes off'): up 80 places to 56th grossing with a record $9m month; released quietly in summer, first $1m in August; installs grew from ~1.5m in August to nearly 10m by October."
     sources:
       - "https://www.pocketgamer.biz/october-2026-mobile-game-charts-top-lords-takes-off-tencent-falls-11-and-ai-listens-in/"
@@ -66,6 +71,7 @@ items:
     expected_section: publishing
     launched: null                      # PG.biz: "released in mid-November" 2026
     app_store_url: null                 # an iOS app with this name exists from a different seller; not matched
+    play_url: "https://play.google.com/store/apps/details?id=com.Skorax.SheruBhaiGame"  # Play dev Skorax, 10M+ (several same-name clones by other devs)
     claim: "PocketGamer.biz Nov 2026 charts: released mid-November, popular in India and Pakistan, passed 10m downloads by month end and debuted at 11th; Sensor Tower: No. 2 by download growth in Nov 2026."
     sources:
       - "https://www.pocketgamer.biz/november-2026-mobile-game-charts/"
@@ -77,6 +83,7 @@ items:
     expected_section: publishing
     launched: 2026-06-13                # US App Store releaseDate; Mobidictum: "June 2026"
     app_store_url: "https://apps.apple.com/us/app/colony-flow/id6779167923"
+    play_url: "https://play.google.com/store/apps/details?id=com.abi.colony.flow"  # Play dev ABI GAMES PTE. LTD., 5M+
     claim: "AppMagic Q3 2026 Top 10 Hybridcasual Puzzles: 'jumped 434 spots to #7' with $13.7M IAP in Q3, and overtook Pixel Flow! in October to become the highest-grossing hybridcasual puzzle that month."
     sources:
       - "https://mobidictum.com/?p=410614"
@@ -88,6 +95,7 @@ items:
     expected_section: publishing
     launched: 2026-06-30                # US App Store releaseDate; PG.biz Aug: in its third month on stores
     app_store_url: "https://apps.apple.com/us/app/royal-smash-physics-puzzle/id6780891673"
+    play_url: "https://play.google.com/store/apps/details?id=com.cyphergames.royalsmash"  # Play dev Cypher Games, 10M+
     claim: "PocketGamer.biz Aug 2026 charts: Royal Smash (Cypher Games) 'saw the second-biggest increase up the charts', from 82nd to 41st with 6.6m installs (+36%)."
     sources:
       - "http://www.pocketgamer.biz/august-2026-mobile-game-charts/"
@@ -98,6 +106,7 @@ items:
     expected_section: publishing
     launched: null                      # US App Store releaseDate is 2026-08-05 but it ranked in Sensor Tower's July growth chart (likely Android first)
     app_store_url: "https://apps.apple.com/us/app/painty-hide-n-seek/id6785166719"
+    play_url: "https://play.google.com/store/apps/details?id=com.cdt.mega.mechagame"  # Play dev CDT Games Limited, 5M+
     claim: "Sensor Tower July 2026: ranked No. 2 worldwide by download growth, with most traction in Indonesia, India, Vietnam, Brazil and Turkey."
     sources:
       - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-july-2026"
@@ -108,6 +117,7 @@ items:
     expected_section: publishing
     launched: 2026-11-14                # US App Store releaseDate
     app_store_url: "https://apps.apple.com/us/app/clicker-diy-asmr-charm-master/id6831102344"
+    play_url: "https://play.google.com/store/apps/details?id=com.hp.clicker.diy.asmr.charm.master"  # Play dev 'HIGAME Studio', listing website higame.com.vn (HIGAME JSC's site), 1M+
     claim: "Sensor Tower Nov 2026: ranked sixth by worldwide download growth, with strong adoption across South and Southeast Asia."
     sources:
       - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-november-2026"
@@ -118,6 +128,7 @@ items:
     expected_section: publishing
     launched: null                      # Sensor Tower: "after a September launch"
     app_store_url: null                 # possible match "MiniMuses" (Studio Sirenia) on the App Store, name differs: not filled
+    play_url: null                        # Play has 'MiniMuse' by Studio Sirenia (com.studiosirenia.minimuse, 1M+) but source names no developer: not filled
     claim: "Sensor Tower Sept 2026: ranked No. 8 by worldwide download growth after a September launch."
     sources:
       - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-september-2026"
@@ -128,6 +139,7 @@ items:
     expected_section: publishing
     launched: null                      # Apple Newsroom 2026-10-12 lists it as available for Indie Games Week
     app_store_url: "https://apps.apple.com/us/app/9-kings/id6757860952"
+    play_url: "https://play.google.com/store/apps/details?id=com.playdigious.ninekings"  # Play dev Playdigious, 500K+
     claim: "Mobilegamer.biz (Nov 2026): mobile port passed 1m+ downloads, Playdigious' most-downloaded free-to-try release, #1 in App Store strategy charts in six countries, top 10 of all games in Germany and South Korea, Game of the Day in 170+ territories."
     sources:
       - "https://mobilegamer.biz/data-digest-q3s-top-earners-2026s-biggest-new-launches-apple-and-google-fined-47-6m-more/"
@@ -139,6 +151,7 @@ items:
     expected_section: publishing
     launched: 2025-12-16                # US App Store releaseDate; PG.biz: "a quiet one last December"
     app_store_url: "https://apps.apple.com/us/app/smash-fest/id6748084174"
+    play_url: null                        # no Flow Games listing on Play (Flow Games A.S. dev page shows only Smash Land); same-name apps are other devs
     claim: "PocketGamer.biz July 2026: rose 248 places to 16th with 10.2m downloads (+343% M/M); Sensor Tower: No. 1 worldwide by download growth in July 2026; FoxData: reached #1 on the US iOS Game Free chart in June 2026."
     sources:
       - "https://www.pocketgamer.biz/july-2026-mobile-game-charts/"
@@ -151,6 +164,7 @@ items:
     expected_section: publishing
     launched: 2025-12-20                # US App Store releaseDate
     app_store_url: "https://apps.apple.com/us/app/brain-puzzle-3-crazy-mind/id6756482832"
+    play_url: null                        # Play has same name by 'JoyGame Studio' (com.brain.crazy.joygame, links infiniplay-game.com), not SmallStep: not verified
     claim: "Mobilegamer.biz Oct 2026: 'Here's a new name in the top installs chart', #5 with 15.7m downloads; Sensor Tower Sept 2026: No. 3 by download growth, up 16 places to No. 7."
     sources:
       - "https://mobilegamer.biz/octobers-mobile-game-download-chart-roblox-free-fire-block-blast-meowdoku-brain-puzzle-more/"
@@ -163,6 +177,7 @@ items:
     expected_section: ma
     launched: 2026-05-19                # US App Store releaseDate; PG.biz June: May 2026 launch month
     app_store_url: "https://apps.apple.com/us/app/meowdoku/id6761760135"
+    play_url: "https://play.google.com/store/apps/details?id=com.oakever.meowdoku"  # Play dev Oakever Games, 10M+
     claim: "PocketGamer.biz June 2026 ('Meowdoku sweeps global installs'): 10.1m June installs, up 1,197% M/M; Oct 2026: 'Learnings' 2026 hit' with 17.3m downloads, #4 worldwide."
     sources:
       - "https://www.pocketgamer.biz/june-2026-mobile-game-charts/"
@@ -174,6 +189,7 @@ items:
     expected_section: ma
     launched: 2026-05-21
     app_store_url: "https://apps.apple.com/us/app/clash-of-critters/id6741567125"
+    play_url: "https://play.google.com/store/apps/details?id=com.farlightgames.pgame.gp"  # Play dev FARLIGHT, 5M+
     claim: "PocketGamer.biz June 2026: 'one of June's biggest success stories', $7.9m June player spending; PG.biz Hot Five: surpassed $50m gross player spending in under five months (AppMagic)."
     sources:
       - "https://www.pocketgamer.biz/june-2026-mobile-game-charts/"
@@ -185,6 +201,7 @@ items:
     expected_section: ma
     launched: 2026-09-17                # Inven Global: global mobile release Sept 17 (US App Store shows 2026-09-16)
     app_store_url: "https://apps.apple.com/us/app/dave-the-diver/id6759962259"
+    play_url: "https://play.google.com/store/apps/details?id=com.mintrocket.drmobile"  # Play dev MINTROCKET
     claim: "Mintrocket released the mobile version globally on Sept 17, 2026 (Inven Global); Apple named it a 2026 App Store Awards iPhone Game of the Year finalist (Mobilegamer.biz)."
     sources:
       - "https://www.invenglobal.com/articles/26112/mintrocket-launches-dave-the-diver-mobile-globally"
@@ -196,6 +213,7 @@ items:
     expected_section: ma
     launched: 2026-09-16                # Mobilegamer.biz: global launch 16 September 2026
     app_store_url: "https://apps.apple.com/us/app/aniimo/id6759098797"
+    play_url: "https://play.google.com/store/apps/details?id=com.x.aniimos"  # Play dev Pawprint Studio, 1M+
     claim: "Mobilegamer.biz: global launch 16 Sept 2026, passed 15m+ players across mobile, PC and console; App Store Awards 2026 iPad Game of the Year finalist."
     sources:
       - "https://mobilegamer.biz/data-digest-q3s-top-earners-2026s-biggest-new-launches-apple-and-google-fined-47-6m-more/"
@@ -206,7 +224,8 @@ items:
     kind: game
     expected_section: ma
     launched: 2026-08-26                # Sensor Tower Sept 2026 blog
-    app_store_url: null
+    app_store_url: "https://apps.apple.com/kr/app/%EC%A0%9C%EC%9A%B0%EC%8A%A4-%EC%98%A4%EB%A7%8C%EC%9D%98-%EC%8B%A0/id6504389641"   # KR App Store, seller Com2uS Corp.
+    play_url: "https://play.google.com/store/apps/details?id=com.com2us.es.android.google.kr.normal"  # Korean title '제우스: 오만의 신', Play dev Com2uS
     claim: "Sensor Tower Aug 2026: newcomer ranked No. 10 on worldwide revenue growth and 'has held the No. 1 position by mobile game revenue in South Korea since its late-August launch'."
     sources:
       - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-august-2026"
@@ -219,6 +238,7 @@ items:
     expected_section: market_signal
     launched: 2026-07-23                # PG.biz and Sensor Tower: July 23 release
     app_store_url: "https://apps.apple.com/us/app/hololive-dreams/id6756641249"
+    play_url: "https://play.google.com/store/apps/details?id=game.qualiarts.hololive.dreams.com"  # Play dev QualiArts, Inc.
     claim: "PocketGamer.biz July 2026: CyberAgent's new release made $26m in just over a week; Mobilegamer.biz/AppMagic: $48.8m lifetime, $1m in 2 days, among 2026's biggest new launches."
     sources:
       - "https://www.pocketgamer.biz/july-2026-mobile-game-charts/"
@@ -230,6 +250,7 @@ items:
     expected_section: market_signal
     launched: 2026-10-28                # Sensor Tower Nov 2026
     app_store_url: "https://apps.apple.com/us/app/monster-hunter-outlanders/id6444520814"
+    play_url: "https://play.google.com/store/apps/details?id=com.tencent.mhadv"  # Play dev Level Infinite
     claim: "PocketGamer.biz Nov 2026: launched at the tail end of October, earned about $20m in its first month and rose from 264th to 33rd grossing; Sensor Tower: No. 3 by revenue growth in Nov 2026."
     sources:
       - "https://www.pocketgamer.biz/november-2026-mobile-game-charts/"
@@ -241,6 +262,7 @@ items:
     expected_section: market_signal
     launched: 2026-11-13                # PG.biz
     app_store_url: "https://apps.apple.com/us/app/pubg-mobile-flash/id6740521489"
+    play_url: "https://play.google.com/store/apps/details?id=com.tencent.igfit"  # Play dev Level Infinite, 10M+
     claim: "PocketGamer.biz Nov 2026: 'rocketed onto the scene on November 13th' with 11.3m downloads, fourth in the top free charts."
     sources:
       - "https://www.pocketgamer.biz/november-2026-mobile-game-charts/"
@@ -250,7 +272,8 @@ items:
     kind: game
     expected_section: market_signal
     launched: 2026-08-20                # multi-region rollout (Philippines release earlier in spring 2026)
-    app_store_url: null
+    app_store_url: "https://apps.apple.com/ph/app/gangstar-mirage-city-online/id6472700792"   # PH App Store, seller PROXIMA BETA (Level Infinite); not in US store
+    play_url: "https://play.google.com/store/apps/details?id=com.levelinfinite.gst"  # 'Gangstar Mirage City: Online', Play dev Level Infinite
     claim: "Sensor Tower Aug 2026: ranked No. 1 by worldwide download growth and No. 7 by total downloads after its August 20 multi-region rollout; PG.biz: 7th with 12.2m installs."
     sources:
       - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-august-2026"
@@ -263,6 +286,7 @@ items:
     expected_section: market_signal
     launched: 2026-06-02
     app_store_url: "https://apps.apple.com/us/app/game-of-thrones-dragonfire/id1642607669"
+    play_url: "https://play.google.com/store/apps/details?id=com.wb.goog.hotd.socialstrategy"  # Play dev Warner Bros. International Enterprises
     claim: "PocketGamer.biz June 2026: released on June 2nd, $3.5m in June (up 657% vs final soft-launch month), 1.6m downloads."
     sources:
       - "https://www.pocketgamer.biz/june-2026-mobile-game-charts/"
@@ -273,6 +297,7 @@ items:
     expected_section: market_signal
     launched: 2026-06-17
     app_store_url: "https://apps.apple.com/us/app/pok%C3%A9mon-champions/id6741503079"
+    play_url: "https://play.google.com/store/apps/details?id=jp.pokemon.pokemonchampions"  # Play dev The Pokémon Company
     claim: "PocketGamer.biz June 2026: launched on mobile on June 17th, $5.1m and 3.8m downloads by end of June."
     sources:
       - "https://www.pocketgamer.biz/june-2026-mobile-game-charts/"
@@ -282,7 +307,8 @@ items:
     kind: game
     expected_section: market_signal
     launched: null                      # Sensor Tower: September 2026 debut, no day given
-    app_store_url: null
+    app_store_url: "https://apps.apple.com/cn/app/%E7%8E%8B%E8%80%85%E4%B8%87%E8%B1%A1%E6%A3%8B/id1614798032"   # CN App Store '王者万象棋', seller Shenzhen Tencent Tianyou, releaseDate 2026-09-08
+    play_url: null                        # no Play listing found (China title, not on Google Play)
     claim: "Sensor Tower Sept 2026: ranked seventh by revenue growth (driven by China) and No. 2 by download growth, a 'strong' debut."
     sources:
       - "https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-september-2026"
@@ -294,6 +320,7 @@ items:
     expected_section: social
     launched: null                      # The National: went live June 2025
     app_store_url: "https://apps.apple.com/app/upscrolled/id6746533451"
+    play_url: "https://play.google.com/store/apps/details?id=com.upscrolled.app"  # linked from upscrolled.com
     claim: "TechCrunch (Jan 2026): 2,850% jump in daily downloads after TikTok's US takeover, 12th overall in the App Store and second in Social Networking; The National: reached No. 1 in US App Store social downloads."
     sources:
       - "https://techcrunch.com/2026/01/26/social-network-upscrolled-sees-surge-in-downloads-following-tiktoks-us-takeover/"
@@ -305,6 +332,7 @@ items:
     expected_section: social
     launched: null                      # TechCrunch: "launched last year" (2025)
     app_store_url: "https://apps.apple.com/us/app/skylight-social/id6740706006"
+    play_url: "https://play.google.com/store/apps/details?id=social.skylight"  # Play dev rcharmeyer (Reed Harmeyer), listing links about.skylight.social
     claim: "TechCrunch (Jan 2026): TikTok alternative Skylight 'soars to 380K users' after the TikTok US deal, ~95,000 MAU in January."
     sources:
       - "https://techcrunch.com/2026/01/26/tiktok-alternative-skylight-soars-to-380k-users-after-tiktok-u-s-deal-finalized"
@@ -315,6 +343,7 @@ items:
     expected_section: social
     launched: null                      # app relaunched/pivoted; no launch date in source
     app_store_url: "https://apps.apple.com/us/app/yope-friends-only-social-game/id1600195477"
+    play_url: "https://play.google.com/store/apps/details?id=app.salo"  # linked from yope.tv next to the same App Store id; Play dev Salo App, Inc. = App Store seller
     claim: "TechCrunch (July 2026): Yope raises $12.3M led by Northzone for a private social network; nearly 15 million registered users (company-reported)."
     sources:
       - "https://techcrunch.com/2026/07/22/yope-raises-12-3m-to-build-a-private-social-network-without-algorithms-or-ads/"
@@ -325,6 +354,7 @@ items:
     expected_section: social
     launched: null                      # Journal du Coin: July 2025
     app_store_url: "https://apps.apple.com/us/app/bitchat-mesh/id6748219622"
+    play_url: "https://play.google.com/store/apps/details?id=com.bitchat.droid"  # linked from bitchat.free (App Store sellerUrl); Play title 'bitchat'
     claim: "Journal du Coin (23 Oct 2026): bitchat mesh was 2nd among free apps overall on the French App Store and 1st in Social Networking, ahead of Telegram, Signal, Threads and Discord."
     sources:
       - "https://journalducoin.com/technologies/bitchat-jack-dorsey-app-store-france-emeutes/"
@@ -335,6 +365,7 @@ items:
     expected_section: social
     launched: 2026-04-29                # TechCrunch: launches to public
     app_store_url: "https://apps.apple.com/us/app/divine-video/id6747959501"
+    play_url: "https://play.google.com/store/apps/details?id=co.openvine.app"  # Play dev Verse Communication PBC
     claim: "TechCrunch (Apr 2026): Jack Dorsey-backed Vine reboot Divine launches to public with ~500,000 videos from nearly 100,000 original Vine creators (no chart rank reported)."
     sources:
       - "https://techcrunch.com/2026/04/29/jack-dorsey-backed-vine-reboot-divine-launches-to-public/"

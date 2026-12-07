@@ -70,6 +70,18 @@ items:
     previous_review:
       verdict: à reformuler
       justification: The lever holds; the sentence misses the studio's track record.
+    track_record:
+      hit: Trap Master - Squish Enemies (App Store id 6476067896, released 2024-01-24, 48,259 US ratings on 8 Dec 2026)
+      hit_installs_min: 10000000
+      self_publishing_since: '2023-07-27'
+      basis: Sister seller account 'Mobsmile Yazilim Hizmetleri Limited Sirketi' (App Store artist 1719697226) self-published Paint
+        the Flag (2023-07-27, 5M players per the studio) and Trap Master (10M+ downloads announced by the studio end of 2024, self-reported).
+        Not under the Coin Bounce Play account, which only has 2026 apps (measured 8 Dec).
+      sources:
+      - https://itunes.apple.com/lookup?id=6476067896
+      - https://itunes.apple.com/lookup?id=1719697226&entity=software
+      - https://mobidictum.com/trap-master-squish-enemies-surpasses-10m-downloads/
+      - https://play.google.com/store/apps/developer?id=Mobsmile+Games+AS
   6753807741:
     studio: 'The Lapse team (Ben and Dan Silvertown), now branded Science Fiction. App site yap.app; its privacy policy names Lapse
       Ltd. Fire Apps Ltd: UK company 16619762, incorporated 2025-07-31, sole director and 75%+ owner Daniel Silvertown.'
@@ -666,6 +678,8 @@ items:
     - https://apps.apple.com/gb/app/id6825025047
     - https://rising-racer.github.io/privacy/
     - https://sidewrks.co
+    paid_traction_evidence: privacy policy lists Meta SDK and Tenjin (attribution); reviews say the game was found through an ad ('best
+      game I've downloaded from an ad')
   6815222000:
     studio: 'Rayan Adamczak (App Store seller, Brest) with Louis Genestier: two creators per the press kit (''Deux personnes, en France'').
       Not solo.'

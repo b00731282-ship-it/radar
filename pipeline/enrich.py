@@ -19,17 +19,18 @@ from pydantic import BaseModel
 from common import DATA, load_config, now_iso, parse_iso
 
 MODEL = "claude-opus-5-5"
-PROMPT_VERSION = "v13"
+PROMPT_VERSION = "v14"
 # Irrelevant items from these versions are carried over unchanged: v4 and v5 only changed the lever list,
 # the lever rules and the game taxonomy rules, none of which can make an out-of-scope item relevant.
 CARRY_OVER_IRRELEVANT_FROM = ("v3", "v4", "v5")
 # Any item (relevant or not) whose exact input is unchanged is carried over: v7-v9 only changed the rules for
 # App Store chart items (and v9 adds verified funding), so the items they affect always get a different input.
-CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9", "v10", "v11", "v12")
+CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13")
 # v13 adds measured traction (US+GB+FR and local) and the global_ready judgement for young games on the Publishing
 # path: those items get a new input and are re-classified; the others keep their v12 result (unchanged input).
 # Cached results with lever "Publishing" but no global_ready are never carried over (they must be judged).
-CARRY_OVER_ANY_CATEGORY_FROM = ("v12",)
+CARRY_OVER_ANY_CATEGORY_FROM = ("v12", "v13")
+# v14 only adds the Google Play rule (items of source "googleplay", new): every other input is carried over.
 # Measured traction changes every run: a cached result whose only difference is the traction block is reused while
 # that block is younger than this, so daily runs do not re-bill every young game (the why then cites the counts
 # "as of" the date sent, which is in the block).
@@ -133,8 +134,10 @@ publisher_measured.lever says.
   * "M&A": buying an app or studio whose product is proven but whose growth or monetization is underexploited.
   * "Market signal": a hit from a large or established player. Not a target, but a trend benchmark.
   Rules for choosing between them:
-  * Who is behind the product: for App Store items, developer_or_maker is the PUBLISHER; for Product Hunt, \
-BetaList and Hacker News items it is an individual maker, so there is no known publisher.
+  * Who is behind the product: for App Store and Google Play items, developer_or_maker is the PUBLISHER; for \
+Product Hunt, BetaList and Hacker News items it is an individual maker, so there is no known publisher. Google Play \
+items (source "googleplay") are chart items without publisher_measured: apply the rules for items NOT in the App \
+Store charts; google_play_measured.installs is a public bucket ("1,000,000+"), cite it as such.
   * For items NOT in the App Store charts: "Market signal" when the product is a hit AND its owner is a giant: \
 owner_scale "large", or a known game publisher (e.g. Playrix, Moon Active, Dream Games, \
 Scopely, Supersonic, CrazyLabs, Rollic, SayGames, Homa, Kwalee, Azur Games, Century Games, Microfun) or big tech.
@@ -210,6 +213,11 @@ def _llm_input(item: dict) -> dict:
     if pd and pd.get("grossing_apps"):
         payload.setdefault("publisher_measured", {})["apps_in_top_grossing"] = \
             [{"name": a["name"], "best_rank": a["best_rank"], "country": a["country"]} for a in pd["grossing_apps"][:3]]
+    if item["source"] == "googleplay":    # measured on Google Play (chart entry + listing details)
+        pc = item["metrics"].get("play_charts") or {}
+        best = min(pc.items(), key=lambda kv: kv[1]["rank"]) if pc else None
+        payload["google_play_measured"] = {"installs": ex.get("play_installs"),
+                                           "best_chart": f"#{best[1]['rank']} {best[0][3:]}" if best else None}
     t = traction(item)
     if t:
         payload["traction_measured"] = t
@@ -319,7 +327,8 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
         if hit and hit.get("key") == k:
             it["llm"] = hit["data"]
             stats["cached"] += 1
-        elif hit and "traction_measured" in payload and hit.get("traction_key") == _key(_without_traction(payload)) \
+        elif hit and "traction_measured" in payload \
+                and hit.get("traction_key") in {_key(_without_traction(payload), v) for v in (PROMPT_VERSION, "v13")} \
                 and hit.get("traction_sent_on") and (parse_iso(now_iso()) - parse_iso(hit["traction_sent_on"])).days \
                 < TRACTION_REFRESH_DAYS:
             it["llm"] = dict(hit["data"], traction_as_of=hit["traction_sent_on"][:10])
@@ -331,7 +340,7 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
             data = dict(hit["data"])
             data["carried_over_from"] = next(v for v in CARRY_OVER_ANY_FROM if hit["key"] == _key(payload, v))
             it["llm"] = data
-            cache[it["id"]] = {"key": k, "data": data}
+            cache[it["id"]] = {**hit, "key": k, "data": data}
             stats["carried_over"] = stats.get("carried_over", 0) + 1
         elif (hit and hit["data"].get("relevant") is False
               and any(hit.get("key") == _key(payload, v) for v in CARRY_OVER_IRRELEVANT_FROM)):
@@ -339,7 +348,7 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
             data["voodoo_lever"] = NO_LEVER          # irrelevant items have no lever by definition (v4 rule)
             data["carried_over_from"] = next(v for v in CARRY_OVER_IRRELEVANT_FROM if hit["key"] == _key(payload, v))
             it["llm"] = data
-            cache[it["id"]] = {"key": k, "data": data}
+            cache[it["id"]] = {**hit, "key": k, "data": data}
             stats["carried_over"] = stats.get("carried_over", 0) + 1
         else:
             todo.append((it, payload, k))

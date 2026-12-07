@@ -37,6 +37,9 @@ def age_days(it: dict) -> Optional[int]:
     v = it.get("velocity") or {}
     if v.get("days_since_release") is not None:
         return v["days_since_release"]
+    rel = (it.get("_extra") or {}).get("release_date")
+    if it["source"] == "googleplay" and rel:                        # Play-only item: release date of the listing
+        return (datetime.now(timezone.utc).date() - datetime.fromisoformat(rel[:10]).date()).days
     if it["source"] in MAKER_SOURCES and it.get("seen_at"):      # launch post date
         return (datetime.now(timezone.utc) - parse_iso(it["seen_at"])).days
     return None
@@ -65,6 +68,10 @@ def _velocity_points(it: dict, m: dict, local: bool = False) -> Optional[dict]:
     rc = v.get("recent")
     rpd = rc["ratings_per_day"] if rc else v.get("ratings_per_day")
     lb = v.get("local_best") if local else None
+    gp = (it.get("_extra") or {}).get("play_installs_per_day")
+    if rpd is None and not lb and gp:          # Google Play-only item: installs/day (lower bound), its own scale
+        pts = _clamp(m["play_installs_base"] + m["play_installs_log_mult"] * math.log10(max(gp, 1)))
+        return {"value": pts, "why": f"≥ {gp:,.0f} Google Play installs/day since release (installs bucket lower bound)"}
     if rpd is None and not lb:
         return None
     label = (f"recent {rc['ratings_per_day']:,}/day over {rc['interval_days']} days" if rc
@@ -81,7 +88,8 @@ def _velocity_points(it: dict, m: dict, local: bool = False) -> Optional[dict]:
 
 def _climb_points(it: dict, c: dict) -> Optional[dict]:
     m = it["metrics"]
-    charts = {**(m.get("charts") or {}), **(m.get("discovery_charts") or {}), **(m.get("publishing_charts") or {})}
+    charts = {**(m.get("charts") or {}), **(m.get("discovery_charts") or {}), **(m.get("publishing_charts") or {}),
+              **(m.get("social_charts") or {}), **(m.get("play_charts") or {})}
     if not charts:
         return None
     key, best = min(charts.items(), key=lambda kv: kv[1]["rank"])
@@ -153,11 +161,24 @@ def analyst_moves() -> Dict[str, dict]:
             for k, v in (rv.get("items") or {}).items() if v.get("move_to_section")}
 
 
+def analyst_entries() -> Dict[str, dict]:
+    import yaml
+    p = Path(__file__).resolve().parent.parent / "review" / "analyst_review.yaml"
+    rv = yaml.safe_load(p.read_text()) if p.exists() else {}
+    return {str(k): v for k, v in ((rv or {}).get("items") or {}).items()}
+
+
 def review_key(it: dict) -> str:
     return str((it.get("_extra") or {}).get("app_id") or it["id"])
 
 
-def candidate(it: dict, cfg: dict) -> Optional[dict]:
+def _tag(it: dict, t: str) -> None:
+    it.setdefault("tags", [])
+    if t not in it["tags"]:
+        it["tags"].append(t)
+
+
+def candidate(it: dict, cfg: dict, entries: Optional[Dict[str, dict]] = None) -> Optional[dict]:
     """{"section", "score", "why"} or {"section": None, "reason"} for one item."""
     sc, S = cfg["sections"], it.get("score")
     if not it.get("top_eligible") or not S:
@@ -185,6 +206,27 @@ def candidate(it: dict, cfg: dict) -> Optional[dict]:
         scale = (it.get("publisher_data") or {}).get("scale")
         if scale and scale not in c["scales"] and not is_person(it):
             return {"section": None, "reason": f"publisher scale {scale}"}
+        from studio import experienced_self_publisher
+        an = (entries or {}).get(review_key(it)) or {}
+        rs = (it.get("studio") or {}).get("reviews") or {}
+        if rs.get("cash_out_complaints"):
+            _tag(it, "cash-out complaints")
+            return {"section": None, "reason": f"cash-out complaints in {rs['cash_out']}/{rs['reviews']} recent reviews "
+                                               f"(e.g. “{(rs['cash_examples'] or [''])[0][:80]}”)"}
+        if rs.get("paid_traction") or an.get("paid_traction"):
+            _tag(it, "paid traction")
+            why = (f"{rs['ad_discovery']}/{rs['reviews']} recent reviews say they came from an ad"
+                   if rs.get("paid_traction") else f"analyst: {an.get('paid_traction_evidence') or an.get('lever_judgement')}")
+            return {"section": None, "reason": f"paid traction: {why}"}
+        exp = experienced_self_publisher(it, c, an)
+        if exp:
+            _tag(it, "experienced self-publisher")
+            ma = sc["ma"]
+            if not is_person(it) and (S.get("total") or 0) >= ma["min_score"] and not it.get("ma_block"):
+                return {"section": "ma", "score": S["total"], "why": f"{exp}: a studio to buy, not a game to sign"}
+            return {"section": "studios_to_watch", "score": publishing_score(it, c, cfg)["value"],
+                    "why": f"{exp}: not a Publishing target"
+                           + (f" (Voodoo Fit {S.get('total')} < {ma['min_score']} for M&A)" if not is_person(it) else "")}
         pl = it.get("play") or {}
         if c.get("max_play_installs") and pl.get("status") == "matched" and pl["min_installs"] >= c["max_play_installs"]:
             return {"section": None, "reason": f"already scaled on Google Play ({pl['installs']} installs ≥ "
@@ -216,8 +258,9 @@ def build(items: List[dict], cfg: Optional[dict] = None, analyst: Optional[Dict[
     pools: Dict[str, List[dict]] = {"publishing": [], "ma": [], "social": [], "relationships": [], "studios_to_watch": []}
     ko = analyst_exclusions() if analyst is None else analyst
     mv = (analyst_moves() if analyst is None else {}) if moves is None else moves
+    entries = analyst_entries() if analyst is None else {}
     for it in items:
-        c = candidate(it, cfg) if not it.get("voodoo_portfolio") else {"section": None, "reason": "Voodoo portfolio"}
+        c = candidate(it, cfg, entries) if not it.get("voodoo_portfolio") else {"section": None, "reason": "Voodoo portfolio"}
         m = mv.get(review_key(it))
         if c and c.get("section") in ("publishing", "studios_to_watch") and m and m["section"] != c["section"]:
             c = {**c, "section": m["section"], "why": m["why"], "moved_by_analyst_from": c["section"]}

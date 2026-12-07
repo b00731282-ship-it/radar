@@ -141,7 +141,7 @@ def lookup(it: dict, countries: List[str]) -> dict:
                     continue
                 rows.append((d, {"app_id": aid, "url": f"https://play.google.com/store/apps/details?id={aid}",
                                  "title": d.get("title"), "titles": d["titles"], "developer": d.get("developer"),
-                                 "developer_email": d.get("developerEmail"),
+                                 "developer_email": d.get("developerEmail"), "developer_id": d.get("developerId"),
                                  "developer_website": d.get("developerWebsite"), "installs": d.get("installs"),
                                  "min_installs": d.get("minInstalls"), "real_installs": d.get("realInstalls"),
                                  "released": d.get("released"), "country": cc, **match(it, d)}))
@@ -171,7 +171,8 @@ def annotate(items: List[dict], offline: bool = False) -> dict:
         if not aid:
             continue
         e = cache.get(aid)
-        if not (e and parse_iso(e["checked_at"]) > limit) and not offline:
+        stale = e and e.get("status") == "matched" and "developer_id" not in e      # older cache format
+        if not (e and parse_iso(e["checked_at"]) > limit and not stale) and not offline:
             from publishers import chart_countries
             # every storefront where the game is charted (a French-only game is searched in FR), then US
             ccs = list(dict.fromkeys([c for c in chart_countries(it) if c != "us"] + ["us"]))[:4]

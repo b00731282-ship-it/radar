@@ -57,6 +57,11 @@ monetization_headroom:
   # unknown -> n/a
 
 momentum:
+  # Google Play-only items (Publishing section only): velocity points = base + mult × log10(installs/day), where
+  # installs/day = lower bound of the installs bucket / days since release. Own scale, never mixed with ratings:
+  # 100/day → 50, 1,000/day → 65, 10,000/day → 80, 100,000/day → 95.
+  play_installs_base: 20
+  play_installs_log_mult: 15
   # App Store: rank 1 = 100, rank 25 = 40 (linear)
   chart_rank_top: 100
   chart_rank_floor: 40
@@ -206,6 +211,15 @@ sections:
       enabled: true              # M&A, Social and the Voodoo Fit score keep the US+GB+FR base
       max_age_days: 180
     max_play_installs: 10000000  # Google Play installs (public bucket, matched listing only) ≥ this → already scaled
+    experienced_self_publisher:  # 8 Dec 2026: studio already self-publishing with a big hit → M&A (company, Voodoo
+      min_hit_installs: 10000000 # Fit ≥ ma.min_score, no realism block) or Studios to watch; evidence = Google Play
+      min_years: 3               # catalogue of the matched listing, or an analyst-documented, sourced track record
+    paid_traction:               # recent App Store reviews (US+GB, ≤ 100) saying they came from an ad → out of Publishing
+      min_ad_reviews: 2
+      min_ad_share: 0.05
+    cash_out_complaints:         # "cash out", "withdraw", "PayPal", "never paid", "scam"… → out of Publishing
+      min_reviews: 3
+      min_share: 0.10
     rank_points_per_place: 3     # chart_climb = 100 - 3 × (best rank - 1) + 2 × places climbed (prev run / 7 days)
     climb_points_per_place: 2
   ma:

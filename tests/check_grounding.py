@@ -115,7 +115,7 @@ for i in sample:
     sent_t = (i.get("llm") or {}).get("traction_sent")
     # traction reused "as of" its date: the input sent = today's payload with the traction block sent that day
     is_sent = bool(hit) and (hit.get("key") in keys or (sent_t is not None and
-                                                         hit.get("traction_key") == _key(enrich._without_traction(p))))
+                                                         hit.get("traction_key") in {_key(enrich._without_traction(p), v) for v in (enrich.PROMPT_VERSION, "v13")}))
     proven += is_sent
     if sent_t is not None:
         p = {**p, "traction_measured": sent_t}

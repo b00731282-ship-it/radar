@@ -531,6 +531,39 @@ class TestOwnerRules(unittest.TestCase):
         it["why_voodoo"] = "Only 10 ratings so far, Publishing could scale it."
         self.assertEqual(len(unverified_rating_numbers(it)), 1)
 
+    def test_review_signals_paid_traction_and_cash_out(self):
+        from studio import review_signals
+        c = CFG["sections"]["publishing"]
+        t = lambda x: {"cc": "us", "text": x}
+        rr = [t("Saw an ad and tried it — fun"), t("Best game I've downloaded from an ad")] + [t("Great racer")] * 30
+        self.assertTrue(review_signals(rr, c)["paid_traction"])
+        ingame = [t("Too many ads, basically unplayable because of the ads")] * 5 + [t("ok")] * 20
+        self.assertFalse(review_signals(ingame, c)["paid_traction"])      # in-game ads are not ad discovery
+        scam = [t("SCAM, I never got paid, cash out impossible")] * 10 + [t("fun")] * 10
+        self.assertTrue(review_signals(scam, c)["cash_out_complaints"])
+
+    def test_experienced_self_publisher_routes_out_of_publishing(self):
+        from sections import build
+        it = self._pub("Coin", "yes")
+        it["owner"] = {"status": "resolved", "owner": "Studio Co", "type": "independent"}
+        key = it["_extra"].get("app_id") or it["id"]
+        entry = {"track_record": {"hit": "Trap", "hit_installs_min": 10_000_000, "self_publishing_since": "2023-07-27"}}
+        import sections
+        orig = sections.analyst_entries
+        sections.analyst_entries = lambda: {str(key): entry}
+        try:
+            secs = build([it], CFG)
+        finally:
+            sections.analyst_entries = orig
+        self.assertEqual(secs["publishing"], [])
+        self.assertIn(it["section"]["section"], ("ma", "studios_to_watch"))
+        self.assertIn("experienced self-publisher", it["tags"])
+        it2 = self._pub("Rider", "yes")
+        it2["studio"] = {"reviews": {"paid_traction": True, "ad_discovery": 3, "reviews": 52}}
+        secs = build([it2], CFG, analyst={})
+        self.assertEqual(secs["publishing"], [])
+        self.assertIn("paid traction", it2["tags"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

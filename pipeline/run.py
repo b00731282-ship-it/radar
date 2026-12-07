@@ -32,17 +32,18 @@ import owners  # noqa: E402
 from publishers import enrich_publishers  # noqa: E402
 from score import score_all, select_top  # noqa: E402
 from sections import build_rows  # noqa: E402
-from sources import appstore, betalist, hackernews, producthunt  # noqa: E402
+from sources import appstore, betalist, googleplay, hackernews, producthunt  # noqa: E402
 
 SOURCES = [
     ("producthunt", producthunt),
     ("hackernews", hackernews),
     ("appstore", appstore),
+    ("googleplay", googleplay),
     ("betalist", betalist),
 ]
 
 # When two records merge, the one from the higher-priority source keeps its id.
-ID_PRIORITY = {"appstore": 0, "hackernews": 1, "producthunt": 2, "betalist": 3}
+ID_PRIORITY = {"appstore": 0, "hackernews": 1, "producthunt": 2, "betalist": 3, "googleplay": 4}
 
 
 def merge_into(primary: dict, other: dict) -> None:
@@ -289,6 +290,11 @@ def main() -> int:
             raise SystemExit(f"items without source_url (forbidden): {missing[:5]}")
 
         items, merges = dedupe(all_items)
+        if "googleplay" in cfg:          # Play-only entries: release date (cached details), keep the young ones
+            t0 = time.time()
+            gst = googleplay.complete(items, cfg["googleplay"], offline=args.offline)
+            status.setdefault("googleplay", {}).update(completion=gst, completion_seconds=round(time.time() - t0, 1))
+            print(f"  google play charts: {gst}")
 
     items.sort(key=lambda i: i["seen_at"], reverse=True)
     t0 = time.time()
@@ -317,6 +323,10 @@ def main() -> int:
         status["owner_evidence"] = {"ok": ost["errors"] == 0, **ost, "seconds": round(time.time() - t0, 1)}
         print(f"  owner evidence: {ost} for {len(cand)} candidate apps")
     owners.apply_evidence(items)
+    ocfg = load_config("owners.yaml")
+    for it in items:                       # Google Play-only items: owner from the Play developer name (research
+        if it["source"] == "googleplay":   # in owners.yaml, or a person's name → solo developer), else unresolved
+            it["owner"] = owners.resolve(it["_extra"].get("developer"), ocfg)
 
     offline = args.offline or not has_credentials()
     if offline and not args.offline:
@@ -346,6 +356,10 @@ def main() -> int:
     t0 = time.time()
     plst = play.annotate(cands, offline=args.offline)
     n_pc = owners.apply_play_company(items)
+    import studio                         # track record (Play catalogue) and review signals of the same candidates
+    sst = studio.annotate(cands, scfg["sections"]["publishing"], offline=args.offline)
+    status["studio_signals"] = {"ok": not sst["errors"], **sst}
+    print(f"  studio signals: {sst}")
     status["google_play"] = {"ok": not plst["errors"], **plst, "owners_from_play": n_pc, "candidates": len(cands),
                              "seconds": round(time.time() - t0, 1)}
     print(f"  google play: {status['google_play']}")

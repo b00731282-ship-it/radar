@@ -21,9 +21,30 @@ appstore:
   # Asked: rank 200. Apple's public RSS returns at most 100 entries per chart (limit=200 is capped at 100, checked
   # 7 Dec 2026), so 100 is the real depth. There is no "Arcade" sub-genre in Apple's Games genre list (genres API).
   publishing_discovery:
-    countries: [us, gb, fr, tr, vn, kr]
+    countries: [us, gb, fr, tr, vn, kr, ca, au, ph]     # ca, au, ph added 8 Dec 2026 (recall)
     genres: {games: 6014, puzzle: 7012, casual: 7003, board: 7004, word: 7019, simulation: 7015}
     limit: 100
     max_age_days: 180          # only games released in the last 180 days become new items
+  # Social discovery (8 Dec 2026, recall): non-game charts where young social apps rank. Only apps released in the
+  # last 3 years (the Social section's age limit) become new items; ranks go to metrics.social_charts (never scored
+  # for momentum ranking, M&A or Publishing).
+  social_discovery:
+    countries: [us, gb, fr, tr, vn, kr, ca, au, ph]
+    genres: {social: 6005, photo: 6008, entertainment: 6016, lifestyle: 6012}
+    limit: 100
+    max_age_days: 1095
+googleplay:
+  # Google Play top charts (8 Dec 2026, recall). Python port of the request used by the Node google-play-scraper
+  # list() (MIT): one POST per chart (batchexecute rpc vyAe2), 100-200 entries. Collections: topselling_free and
+  # topgrossing; Play has no "new" collection any more, so novelty comes from the release date (app details, cached).
+  # Only young apps become new items (games ≤ 180 days, social/dating ≤ 1095 days); an entry whose name matches an
+  # App Store item is merged into it (metrics.play_charts). See RELIABILITY.md → Google Play charts.
+  countries: [us, gb, fr, tr, vn, kr, ca, au, ph]
+  limit: 100
+  charts:
+    topselling_free: [GAME, GAME_PUZZLE, GAME_CASUAL, GAME_ARCADE, GAME_BOARD, GAME_WORD, GAME_SIMULATION, SOCIAL, DATING]
+    topgrossing: [GAME]
+  max_age_days_games: 180
+  max_age_days_social: 1095
 betalist:
   feed: https://feeds.feedburner.com/BetaList   # linked from betalist.com <head>
