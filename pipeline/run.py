@@ -1,0 +1,246 @@
+"""Voodoo Radar pipeline entry point.
+
+    python pipeline/run.py
+
+fetch -> normalize -> dedupe -> enrich (the LLM) -> score -> write data/items.json + data/status.json.
+
+Flags:
+  --no-fetch    do not fetch sources: re-enrich and re-score the items already in data/items.json
+  --offline     skip LLM calls (cached enrichments are still used)
+  --top N       print the top N relevant items (default 10)
+  --sample N    print N random items with their justifications, for review (default 0)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+import time
+import traceback
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from common import DATA, load_config, norm_name, now_iso  # noqa: E402
+from enrich import enrich, has_credentials  # noqa: E402
+from publishers import enrich_publishers  # noqa: E402
+from score import score_all, select_top  # noqa: E402
+from sources import appstore, betalist, hackernews, producthunt  # noqa: E402
+
+SOURCES = [
+    ("producthunt", producthunt),
+    ("hackernews", hackernews),
+    ("appstore", appstore),
+    ("betalist", betalist),
+]
+
+# When two records merge, the one from the higher-priority source keeps its id.
+ID_PRIORITY = {"appstore": 0, "hackernews": 1, "producthunt": 2, "betalist": 3}
+
+
+def merge_into(primary: dict, other: dict) -> None:
+    for src in [other["source"], *other["also_seen_in"]]:
+        if src != primary["source"] and src not in primary["also_seen_in"]:
+            primary["also_seen_in"].append(src)
+    primary["source_urls"].update({k: v for k, v in other["source_urls"].items() if k not in primary["source_urls"]})
+    for k, v in other["metrics"].items():
+        if primary["metrics"].get(k) is None and v is not None:
+            primary["metrics"][k] = v
+    for k in ("tagline", "icon_url"):
+        if not primary[k] and other[k]:
+            primary[k] = other[k]
+    if other["feed"] == "launches":
+        primary["feed"] = "launches"
+    primary["seen_at"] = min(primary["seen_at"], other["seen_at"])
+    primary["_extra"].setdefault("merged", []).append({"id": other["id"], **other["_extra"]})
+
+
+def dedupe(items: list) -> tuple:
+    # 1) exact id (app store id, product domain, or source-specific id)
+    by_id: dict = {}
+    for it in items:
+        if it["id"] in by_id:
+            if by_id[it["id"]]["source"] == it["source"]:
+                continue  # same source listed twice (e.g. two HN posts for one domain): keep the first
+            merge_into(by_id[it["id"]], it)
+        else:
+            by_id[it["id"]] = it
+
+    # 2) conservative name match across *different* sources only
+    records = sorted(by_id.values(), key=lambda x: ID_PRIORITY.get(x["source"], 9))
+    by_name: dict = {}
+    out, merges = [], []
+    for it in records:
+        key = norm_name(it["name"])
+        prev = by_name.get(key)
+        if prev and len(key) >= 5 and it["source"] not in [prev["source"], *prev["also_seen_in"]]:
+            merge_into(prev, it)
+            merges.append((prev["name"], prev["source"], it["name"], it["source"]))
+            continue
+        by_name.setdefault(key, it)
+        out.append(it)
+    return out, merges
+
+
+def assign_publisher(items: list) -> None:
+    """Publisher = the store's developer/artist field. Makers on PH/BetaList/HN are people, not publishers."""
+    for it in items:
+        pubs = [it["_extra"].get("developer")] + [m.get("developer") for m in it["_extra"].get("merged", [])]
+        pd = it.get("publisher_data")
+        it["publisher"] = (pd or {}).get("seller_name") or next((p for p in pubs if p), None)
+
+
+def print_top(items: list, n: int) -> None:
+    eligible = [i for i in items if i.get("top_eligible")]
+    top = select_top(items, n)
+    print(f"\nTop {n} targets (of {len(eligible)} eligible: relevant, coverage >= threshold, a target lever,"
+          f" not Voodoo portfolio; diversity rules applied):")
+    for k, i in enumerate(top, 1):
+        s, pd, f, v = i["score"], i.get("publisher_data") or {}, i.get("funding") or {}, i.get("velocity") or {}
+        fund = (f"${f['total_usd']/1e6:.2f}M raised — {', '.join(f['key_investors'])}" if f.get("total_usd") is not None
+                else "funding: unknown" + (" (searched: Specter + trade press)" if f.get("status") == "searched_none"
+                                           else " (not checked yet)" if f.get("status") == "not_checked" else ""))
+        size = (f"{pd['apps_count']} apps, {pd['ratings_total']:,} ratings, {pd['scale']}" if pd else "no publisher (maker)")
+        ticket = f.get("ticket") if f.get("ticket") not in (None, "unknown") else "ticket unknown"
+        star = "★ " if any(t.startswith(("pre-funding", "bootstrapped")) for t in i.get("tags", [])) else "  "
+        print(f" {star}{k:>2}. [{s['total']}] {i['name'][:40]}  —  {i.get('voodoo_lever')}"
+              f"{' · ' + ticket if i.get('voodoo_lever') in ('M&A', 'Social') else ''}"
+              f"{'  [' + ', '.join(i['tags']) + ']' if i.get('tags') else ''}")
+        print(f"      publisher: {i.get('publisher') or '—'} ({size}) · {i['category']}")
+        print(f"      {fund}")
+        if v:
+            dp = v.get("chart_rank_delta_prev")
+            print(f"      velocity: {v['app_ratings']:,} ratings in {v['days_since_release']} days = "
+                  f"{v['ratings_per_day']:,} /day ({v['country']}) · chart since previous run: "
+                  f"{('+' if dp and dp > 0 else '') + str(dp) if dp is not None else ('new entry' if v.get('chart_new_entry_prev') else 'n/a')}")
+        print(f"      → {i['why_voodoo']}")
+
+
+def print_checks(items: list) -> None:
+    port = [i for i in items if i.get("voodoo_portfolio")]
+    print(f"\nVoodoo portfolio items (tagged, not scored): {len(port)}")
+    for i in port:
+        print(f"  - {i['name']}  ({i['publisher']} → {i['voodoo_portfolio']})  {i['source_url']}")
+    rm = [i for i in items if "real-money gaming" in (i.get("tags") or [])]
+    print(f"Real-money gaming (tagged, never a target): {len(rm)}: " + ", ".join(i["name"][:30] for i in rm))
+    bad = [i for i in items if i.get("lever_rule_violation")]
+    print(f"Lever-rule violations (flagged, kept out of the top): {len(bad)}")
+    for i in bad:
+        print(f"  ! {i['name']} ({i.get('publisher')}): {i['lever_rule_violation']}")
+
+
+def print_sample(items: list, n: int) -> None:
+    pool = [i for i in items if i.get("llm")]
+    for i in random.sample(pool, min(n, len(pool))):
+        print(f"\n── {i['name']}  [{i['source']}]  {i['source_url']}")
+        print(f"   input tagline: {i['tagline']!r}{' (AI)' if i.get('tagline_is_ai') else ''}")
+        for k in ("momentum", "category_fit", "monetization_headroom", "growth_leverage", "acquirability"):
+            sub = i["score"][k]
+            print(f"   {k:22s} {str(sub['value']):>4}  ({sub['basis']}) {sub['why']}")
+        print(f"   why_voodoo: {i['why_voodoo']}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--no-fetch", action="store_true")
+    ap.add_argument("--top", type=int, default=10)
+    ap.add_argument("--sample", type=int, default=0)
+    args = ap.parse_args()
+
+    merges = []
+    if args.no_fetch:
+        prev = json.loads((DATA / "items.json").read_text())
+        items = prev["items"]
+        for it in items:  # recompute everything downstream of ingestion
+            it["metrics"]["total_funding_usd"] = None
+            it.pop("velocity", None)
+            for k in ("llm", "score", "top_eligible", "category", "relevant", "why_voodoo", "voodoo_lever",
+                      "publisher_data", "publisher", "tags", "lever_rule_violation", "voodoo_portfolio",
+                      "funding", "exclusion"):
+                it.pop(k, None)
+            if it.pop("tagline_is_ai", False):
+                it["tagline"] = ""
+        status = json.loads((DATA / "status.json").read_text())["sources"]
+        status.pop("llm_enrichment", None)
+        status.pop("appstore_publishers", None)
+        all_items = items
+        print(f"  --no-fetch: {len(items)} items reloaded from data/items.json (sources not refreshed)")
+    else:
+        cfg = load_config("sources.yaml")
+        lookback = cfg.get("lookback_days", 30)
+        all_items, status = [], {}
+
+        for name, mod in SOURCES:
+            t0 = time.time()
+            try:
+                got = mod.fetch(cfg[name], lookback)
+                status[name] = {"ok": True, "count": len(got), "fetched_at": now_iso(),
+                                "seconds": round(time.time() - t0, 1)}
+                errs = next((i["_extra"].get("chart_errors") for i in got if i["_extra"].get("chart_errors")), None)
+                if errs:
+                    status[name]["partial_errors"] = errs
+                all_items.extend(got)
+                print(f"  ✓ {name:12s} {len(got):4d} items  ({status[name]['seconds']}s)")
+            except Exception as exc:  # a failing source is reported as unavailable, never back-filled
+                status[name] = {"ok": False, "count": 0, "fetched_at": now_iso(), "error": str(exc)[:300]}
+                print(f"  ✗ {name:12s} FAILED: {exc}")
+                traceback.print_exc(limit=1)
+
+        missing = [i["id"] for i in all_items if not i.get("source_url")]
+        if missing:
+            raise SystemExit(f"items without source_url (forbidden): {missing[:5]}")
+
+        items, merges = dedupe(all_items)
+
+    items.sort(key=lambda i: i["seen_at"], reverse=True)
+    t0 = time.time()
+    pst = enrich_publishers(items)
+    status["appstore_publishers"] = {"ok": not pst["errors"], **pst, "seconds": round(time.time() - t0, 1)}
+    print(f"  publishers (iTunes Lookup): {pst}")
+    assign_publisher(items)
+
+    offline = args.offline or not has_credentials()
+    if offline and not args.offline:
+        print("\n  ! no Anthropic credentials found: running offline (cached enrichments only)")
+    t0 = time.time()
+    est = enrich(items, offline=offline)
+    status["llm_enrichment"] = {"ok": est["failed"] == 0 and est["skipped_offline"] == 0, **est,
+                                "seconds": round(time.time() - t0, 1)}
+    u = est.pop("usage", None)
+    print(f"  enrich: {est}")
+    if u:
+        status["llm_enrichment"]["usage"] = u
+        print(f"  tokens: in {u['input_tokens']:,} / out {u['output_tokens']:,} / cache read {u['cache_read_tokens']:,}"
+              f"  → cost ${u.get('cost_usd', 0):.2f} ({', '.join(u['models'])})")
+    score_all(items)
+
+    DATA.mkdir(exist_ok=True)
+    generated_at = now_iso()
+    (DATA / "items.json").write_text(json.dumps(
+        {"generated_at": generated_at, "count": len(items), "items": items}, indent=1, ensure_ascii=False))
+    (DATA / "status.json").write_text(json.dumps(
+        {"generated_at": generated_at, "sources": status}, indent=1))
+
+    multi = [i for i in items if i["also_seen_in"]]
+    print(f"\n{len(all_items)} raw → {len(items)} unique items written to data/items.json")
+    print("by source:", dict(Counter(i["source"] for i in items)))
+    print("by feed:  ", dict(Counter(i["feed"] for i in items)))
+    print(f"multi-signal: {len(multi)}")
+    for a, sa, b, sb in merges:
+        print(f"  name-merge: {a!r} ({sa}) ⇐ {b!r} ({sb})")
+    for i in multi:
+        print(f"  ★ {i['name']}: {i['source']} + {', '.join(i['also_seen_in'])}")
+    print("relevant:", sum(1 for i in items if i.get("relevant")), "/ enriched:", sum(1 for i in items if i.get("llm")))
+    print_checks(items)
+    if args.top:
+        print_top(items, args.top)
+    if args.sample:
+        print_sample(items, args.sample)
+    return 0 if any(s["ok"] for s in status.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

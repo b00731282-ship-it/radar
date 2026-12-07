@@ -1,0 +1,135 @@
+# Voodoo Fit score — weights and mappings. All arithmetic happens in pipeline/score.py.
+# Weights must sum to 1.0. A sub-score with no data is "n/a" and the remaining weights are re-normalized.
+ranking:
+  # Items whose available weights sum below this are kept in the feeds but excluded from the top list
+  # and from the digest proposals (too little data to rank confidently).
+  min_coverage_for_top: 0.6
+  # Levers that make an item a non-target: kept in the feeds, never in the top or the digest.
+  non_target_levers: ["No clear Voodoo lever", "Market signal"]
+  ineligible_ma_categories: ["other"]      # an M&A target outside Voodoo's categories stays in the feeds only
+  # Real-money / cash skill gaming is outside Voodoo's model: tagged "real-money gaming", never a target.
+  real_money_gaming:
+    keywords: ["win real cash", "real cash", "real money", "cash prizes", "win cash", "play for cash"]
+    publishers: ["aviagames inc"]          # its titles are all "Win Real Cash" skill games (seen 3 Dec 2026)
+  diversity:
+    require_each_feed: [launches, studios, deals]   # at least one per feed when any item there passes the thresholds
+    max_per_category: 5
+    max_per_source: {hackernews: 3}   # Show HN items are early-prototype signals, not priority targets
+    max_per_publisher: 1               # items without a known publisher are not limited
+  # "early prototype" items (Show HN): score capped, and never ranked ahead of an M&A target measured in the charts.
+  early_prototype_cap: 70
+
+weights:
+  momentum: 0.30
+  category_fit: 0.25
+  monetization_headroom: 0.20
+  growth_leverage: 0.15
+  acquirability: 0.10
+
+# Category fit: how close the category is to where Voodoo already wins.
+category_fit:
+  "hybrid-casual game": 100
+  "casual/puzzle game": 90
+  "social app": 85
+  "consumer AI – creative": 80
+  "consumer AI – companion": 75
+  "dating/friendship": 70
+  "consumer AI – utility": 60
+  "learning": 60
+  "health/wellness": 55
+  "midcore game": 50
+  "adtech/monetization tooling": 50
+  "other": 10
+
+# Monetization headroom: LLM gives a level, code maps it.
+monetization_headroom:
+  high: 85
+  medium: 55
+  low: 25
+  # unknown -> n/a
+
+momentum:
+  # App Store: rank 1 = 100, rank 25 = 40 (linear)
+  chart_rank_top: 100
+  chart_rank_floor: 40
+  chart_delta_bonus_per_place: 2     # per place climbed in 7 days
+  chart_delta_bonus_cap: 20
+  chart_new_entry_bonus: 10
+  # Velocity (App Store games released in the last `recent_days`): ratings gained per day since release (US+GB+FR),
+  # or places climbed since the previous run. A "fast riser" gets a momentum bonus, so a
+  # young game can rank even with few ratings in total. Calibrated 3 Dec 2026: Tidy Room! 790/day, Slice Away! 16/day.
+  velocity_recent_days: 60
+  velocity_strong_ratings_per_day: 100
+  velocity_strong_climb_since_prev_run: 5
+  velocity_bonus: 10
+  # Hacker News: 20 + 30*log10(points), capped at 100 (5 pts ≈ 41, 50 ≈ 71, 300 ≈ 94)
+  hn_base: 20
+  hn_log_mult: 30
+  # Seen in 2+ sources
+  multi_signal_bonus: 15
+
+growth_leverage:
+  # Needs funding / headcount (Specter, phase 4). n/a otherwise.
+  funding_small_usd: 10000000
+  headcount_small: 50
+
+acquirability:
+  # Traction per dollar raised. Traction = the momentum sub-score (computed once, never re-derived here).
+  # funding_factor = 100 at <= funding_floor_usd, minus funding_drop_per_decade per x10 of funding, floored at 0.
+  #   Gentle on purpose: Voodoo bought BeReal after it had raised 80M$+.
+  #   (1M → 100, 10M → 70, 80M → 43, 100M → 40, 1B → 10)
+  # acquirability = momentum × funding_factor / 100, never below strong_traction_floor
+  #   when momentum >= strong_traction_momentum.
+  funding_floor_usd: 1000000
+  funding_drop_per_decade: 30
+  strong_traction_momentum: 70
+  strong_traction_floor: 20          # applies to real funding data only, never to an AI estimate
+  ai_estimate_cap: 85                # an estimate never beats comparable real data (strong traction + 2M$ = 91)
+  # Fallback when total funding is unknown: the AI-estimated owner scale stands in for funding
+  # (an equivalent amount), then goes through the same formula and floor. Shown as an estimate.
+  owner_scale_equivalent_funding_usd:
+    indie: 500000         # factor 100
+    small: 5000000        # factor 79
+    mid: 50000000         # factor 49
+    large: 1000000000     # factor 10
+    # unknown -> n/a
+
+# Publisher size measured on the App Store (iTunes Lookup API): number of apps of the publisher and total
+# user ratings across them, summed over the US+GB+FR storefronts (since 3 Dec 2026). Checked in order: indie, small, mid; else giant.
+# indie / small / mid → M&A-eligible; giant (or a known group by name) → Market signal.
+publisher_scale:
+  cache_days: 7          # publisher catalogue (apps, total ratings)
+  app_cache_days: 0      # per-app ratings and release date: refreshed every run (velocity)
+  # Apple counts ratings per storefront: every count (app, publisher total, best app) is the SUM of these storefronts,
+  # the same base for all items, whatever chart the item came from.
+  storefronts: [us, gb, fr]
+  # Calibrated on 3 Dec 2026 on SINGLE-storefront counts; NOT yet recalibrated for the US+GB+FR sum (see PROGRESS.md).
+  indie: {max_apps: 3,  max_ratings_total: 5000}       # e.g. Mobsmile (2 apps, 29 ratings)
+  small: {max_apps: 15, max_ratings_total: 100000}     # e.g. Circle Games (4 apps, 25k), Combo (6 apps, 5k)
+  mid:   {max_apps: 60, max_ratings_total: 2000000}    # e.g. Grand Games (8 apps, 1.3M), Zego (38 apps, 0.85M)
+  # above mid → giant                                  # e.g. Oakever (36 apps, 5.7M), Goodroid (114 apps)
+
+# Lever of an App Store chart GAME, decided in code from measured publisher data
+# (giant / known group → Market signal; Voodoo → excluded; non-game chart apps from indie/small/mid → M&A).
+chart_levers:
+  ma:            # a studio that already has a real hit, with a small catalogue
+    min_hit_ratings: 20000     # ratings on its single best app (Bus Fever Party!: 35k → hit)
+    max_apps: 15
+  publishing:    # a small studio with one promising game and few ratings: Voodoo signs the game, not the studio
+    max_apps: 6                # Pickcel / Cheer Games (4 apps, ~240 ratings) and Combo (6 apps) must qualify
+    max_ratings_total: 30000   # Circle Games (4 apps, 25.5k ratings, best app 12.4k: no hit yet) qualifies
+  # neither → "No clear Voodoo lever"
+
+# Deal size from verified total funding (config/funding.yaml). Funding never removes a studio from the targets
+# (BeReal had raised ~90M$ before Voodoo bought it).
+tickets:
+  small_below_usd: 20000000          # < 20M$  → "small ticket"
+  large_above_usd: 100000000         # > 100M$ → "large ticket (BeReal-scale)"; in between → "mid ticket"
+  publishing_max_funding_usd: 20000000   # a studio with ≥ 20M$ raised can self-publish: M&A, never Publishing
+
+# Funding tags are informative only: they change neither the score nor the eligibility.
+# Applied when the publisher was searched (Specter + trade press) and no round was found.
+funding_tags:
+  bootstrapped_min_scale: mid    # publisher scale ≥ this (indie < small < mid < giant) → "bootstrapped", else "pre-funding"
+  pre_funding: "pre-funding — sign before VCs arrive"
+  bootstrapped: "bootstrapped — founder-owned, no VC preferences"

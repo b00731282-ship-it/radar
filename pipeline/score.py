@@ -1,0 +1,331 @@
+"""Voodoo Fit score — pure code, weights from config/scoring.yaml.
+
+Each sub-score is {"value": 0-100 or None, "why": str, "basis": "data"|"data (App Store)"|"ai_judgement"|"ai_estimate"|"n/a"}.
+None means n/a: its weight is dropped and the other weights are re-normalized. No value is ever invented.
+"""
+from __future__ import annotations
+
+import math
+from typing import Optional
+
+from common import load_config
+
+NA = lambda why: {"value": None, "why": why, "basis": "n/a"}  # noqa: E731
+
+
+def _clamp(x: float) -> int:
+    return int(round(max(0.0, min(100.0, x))))
+
+
+def momentum(item: dict, c: dict) -> dict:
+    m = item["metrics"]
+    parts, reasons = [], []
+
+    charts = m.get("charts") or {}
+    if charts:
+        best_key, best = min(charts.items(), key=lambda kv: kv[1]["rank"])
+        span = c["chart_rank_top"] - c["chart_rank_floor"]
+        v = c["chart_rank_top"] - (best["rank"] - 1) * span / 24
+        why = f"#{best['rank']} on App Store top free ({best_key})"
+        if len(charts) > 1:
+            why += f", on {len(charts)} charts"
+        d = m.get("chart_rank_delta_7d")
+        if d is not None and d > 0:
+            v += min(c["chart_delta_bonus_cap"], d * c["chart_delta_bonus_per_place"])
+            why += f", +{d} places in 7 days"
+        elif d is not None and d < 0:
+            why += f", {d} places in 7 days"
+        if any(ch.get("new_entry") for ch in charts.values()):
+            v += c["chart_new_entry_bonus"]
+            why += ", new chart entry this week"
+        fr = fast_riser(item, c)
+        if fr:
+            v += c["velocity_bonus"]
+            why += f", fast riser ({fr})"
+        parts.append(v)
+        reasons.append(why)
+
+    pts = m.get("hn_points")
+    if pts:
+        parts.append(c["hn_base"] + c["hn_log_mult"] * math.log10(max(pts, 1)))
+        reasons.append(f"{pts} points / {m.get('hn_comments') or 0} comments on Show HN")
+
+    if not parts:
+        return NA("No traction metric in the sources (Product Hunt/BetaList feeds carry no votes).")
+
+    v = max(parts)
+    if item.get("also_seen_in"):
+        v += c["multi_signal_bonus"]
+        reasons.append(f"multi-signal: also seen on {', '.join(item['also_seen_in'])}")
+    return {"value": _clamp(v), "why": "; ".join(reasons) + ".", "basis": "data"}
+
+
+def fast_riser(item: dict, c: dict) -> Optional[str]:
+    """Reason string if the item is a young App Store game with strong velocity, else None."""
+    v = item.get("velocity") or {}
+    days = v.get("days_since_release")
+    charts = item["metrics"].get("charts") or {}
+    is_game = any(k.endswith("-games") for k in charts) or "Games" in ((item.get("_extra") or {}).get("genres") or [])
+    if not is_game or days is None or days > c["velocity_recent_days"]:
+        return None
+    reasons = []
+    if (v.get("ratings_per_day") or 0) >= c["velocity_strong_ratings_per_day"]:
+        reasons.append(f"{v['ratings_per_day']:,.0f} ratings/day over {days} days since release")
+    if (v.get("chart_rank_delta_prev") or 0) >= c["velocity_strong_climb_since_prev_run"]:
+        reasons.append(f"+{v['chart_rank_delta_prev']} places since the previous run")
+    return "; ".join(reasons) or None
+
+
+def category_fit(item: dict, table: dict) -> dict:
+    llm = item.get("llm")
+    if not llm:
+        return NA("Not classified yet.")
+    cat = llm["category"]
+    return {"value": table.get(cat, 0), "why": f"{cat}: {llm['category_why']}", "basis": "ai_judgement"}
+
+
+def monetization(item: dict, table: dict) -> dict:
+    llm = item.get("llm")
+    if not llm or llm["monetization"]["level"] == "unknown":
+        return NA(llm["monetization"]["why"] if llm else "Not assessed yet.")
+    lvl = llm["monetization"]["level"]
+    return {"value": table[lvl], "why": f"{lvl}: {llm['monetization']['why']}", "basis": "ai_judgement"}
+
+
+def growth_leverage(item: dict, c: dict) -> dict:
+    m = item["metrics"]
+    funding, heads = m.get("total_funding_usd"), m.get("headcount")
+    if funding is None and heads is None:
+        return NA("No funding or headcount data yet (Specter, phase 4).")
+    pts, why = [], []
+    if funding is not None:
+        pts.append(100 if funding < c["funding_small_usd"] else 30)
+        why.append(f"total funding ${funding/1e6:.1f}M")
+    if heads is not None:
+        pts.append(100 if heads < c["headcount_small"] else 30)
+        why.append(f"headcount {heads}")
+    return {"value": _clamp(sum(pts) / len(pts)), "why": ", ".join(why) + ".", "basis": "data"}
+
+
+def acquirability(item: dict, mom: dict, c: dict) -> dict:
+    """Traction relative to money raised; traction = momentum sub-score, reused as-is.
+
+    When total funding is unknown, the AI-estimated owner scale stands in for it (an equivalent
+    amount from the config) and goes through the same formula; basis becomes "ai_estimate".
+    """
+    funding = item["metrics"].get("total_funding_usd")
+    basis, label = "data", None
+    pd = item.get("publisher_data")
+    if funding is None and pd and pd["scale"] != "voodoo":
+        lvl = {"giant": "large", "known_group": "large"}.get(pd["scale"], pd["scale"])
+        funding = c["owner_scale_equivalent_funding_usd"][lvl]
+        basis = "data (App Store)"
+        label = (f"Measured publisher size (funding unknown): {pd['seller_name']}, {pd['scale']}: {pd['why']} "
+                 f"Treated as ~${funding/1e6:g}M raised.")
+    elif funding is None:
+        owner = ((item.get("llm") or {}).get("owner_scale")) or {}
+        lvl = owner.get("level")
+        if not lvl or lvl == "unknown":
+            return NA("Total funding unknown and owner scale could not be estimated.")
+        funding = c["owner_scale_equivalent_funding_usd"][lvl]
+        basis = "ai_estimate"
+        label = f"AI estimate (funding unknown): owner looks {lvl}, treated as ~${funding/1e6:g}M raised. {owner.get('why', '')}".strip()
+    if mom["value"] is None:
+        return NA("No traction measure (momentum n/a), so traction per dollar raised cannot be computed.")
+    decades = math.log10(max(funding, c["funding_floor_usd"]) / c["funding_floor_usd"])
+    factor = max(0.0, 100 - c["funding_drop_per_decade"] * decades)
+    v = mom["value"] * factor / 100
+    why = (label + " " if label else "") + f"Momentum {mom['value']} against ${funding/1e6:g}M (funding factor {factor:.0f}/100)"
+    if basis.startswith("data") and mom["value"] >= c["strong_traction_momentum"] and v < c["strong_traction_floor"]:
+        v = c["strong_traction_floor"]
+        why += f"; floored at {c['strong_traction_floor']} because traction is strong"
+    if basis == "ai_estimate" and v > c["ai_estimate_cap"]:
+        v = c["ai_estimate_cap"]
+        why += f"; capped at {c['ai_estimate_cap']} because it is an estimate"
+    return {"value": _clamp(v), "why": why + ".", "basis": basis}
+
+
+def score_item(item: dict, cfg: Optional[dict] = None) -> dict:
+    cfg = cfg or load_config("scoring.yaml")
+    w = cfg["weights"]
+    mom = momentum(item, cfg["momentum"])
+    subs = {
+        "momentum": mom,
+        "category_fit": category_fit(item, cfg["category_fit"]),
+        "monetization_headroom": monetization(item, cfg["monetization_headroom"]),
+        "growth_leverage": growth_leverage(item, cfg["growth_leverage"]),
+        "acquirability": acquirability(item, mom, cfg["acquirability"]),
+    }
+    avail = {k: v for k, v in subs.items() if v["value"] is not None}
+    wsum = sum(w[k] for k in avail)
+    total = _clamp(sum(w[k] * v["value"] for k, v in avail.items()) / wsum) if wsum else None
+    return {"total": total, "coverage": round(wsum, 2), **subs}
+
+
+def _norm(name: str) -> str:
+    import re
+    return re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).strip()
+
+
+def voodoo_owner(publisher: Optional[str], portfolio: dict) -> Optional[str]:
+    """Return the portfolio entry name if the publisher is Voodoo-owned, else None."""
+    n = _norm(publisher)
+    if not n:
+        return None
+    for entry in portfolio.get("publishers", []):
+        for alias in entry["aliases"]:
+            a = _norm(alias)
+            if n == a:  # exact match only: "Voodoo Doll Games" must not match "voodoo"
+                return entry["name"]
+    return None
+
+
+def lever_violation(it: dict) -> Optional[str]:
+    """Code-side check of the lever rules the LLM must follow. A violating item is flagged and kept
+    out of the top/digest; its LLM text is left untouched."""
+    llm = it.get("llm") or {}
+    lever, owner = llm.get("voodoo_lever"), (llm.get("owner_scale") or {}).get("level")
+    pd = it.get("publisher_data")
+    if pd and llm.get("relevant") and it["metrics"].get("charts") and pd.get("lever_rule"):
+        want = pd["lever_rule"]["lever"]
+        if want == "M&A" and it.get("category") == "social app":
+            want = "Social"
+        if lever != want:
+            return f"chart item: measured rule gives {want}, LLM gave {lever}"
+        return None
+    if lever == "Publishing":
+        if owner not in ("indie", "small"):
+            return f"Publishing with owner_scale '{owner}' (must be indie or small)"
+    return None
+
+
+SCALE_ORDER = ["indie", "small", "mid", "giant"]
+
+
+def funding_tag(it: dict, c: dict) -> Optional[str]:
+    """No round found after a search → "pre-funding" (indie/small) or "bootstrapped" (scale ≥ threshold)."""
+    scale = (it.get("publisher_data") or {}).get("scale")
+    if (it.get("funding") or {}).get("status") != "searched_none" or scale not in SCALE_ORDER:
+        return None
+    big = SCALE_ORDER.index(scale) >= SCALE_ORDER.index(c["bootstrapped_min_scale"])
+    return c["bootstrapped"] if big else c["pre_funding"]
+
+
+def is_real_money(it: dict, cfg: dict) -> bool:
+    text = " ".join([it.get("name") or "", it.get("tagline") or "", (it.get("_extra") or {}).get("summary") or ""]).lower()
+    pub = _norm((it.get("publisher_data") or {}).get("seller_name") or it.get("publisher"))
+    return any(k in text for k in cfg["keywords"]) or pub in {_norm(p) for p in cfg["publishers"]}
+
+
+def exclusion(it: dict, rk: dict) -> Optional[str]:
+    """Why an item is kept out of the top / digest (it always stays in the feeds). None = eligible."""
+    llm, sc = it.get("llm"), it.get("score") or {}
+    if not llm or not llm["relevant"]:
+        return "not relevant"
+    if "real-money gaming" in it["tags"]:
+        return "real-money gaming: outside Voodoo's model"
+    if sc.get("total") is None or sc["coverage"] < rk["min_coverage_for_top"]:
+        return f"coverage {sc.get('coverage')} below {rk['min_coverage_for_top']}"
+    if it["voodoo_lever"] in rk["non_target_levers"]:
+        return f"lever: {it['voodoo_lever']}"
+    if it["voodoo_lever"] == "M&A" and it["category"] in rk["ineligible_ma_categories"]:
+        return f"M&A target in category '{it['category']}'"
+    if it.get("lever_rule_violation"):
+        return f"lever rule violation: {it['lever_rule_violation']}"
+    return None
+
+
+def score_all(items: list) -> None:
+    cfg = load_config("scoring.yaml")
+    portfolio = load_config("voodoo_portfolio.yaml")
+    assert abs(sum(cfg["weights"].values()) - 1.0) < 1e-6, "weights must sum to 1"
+    rk = cfg["ranking"]
+    for it in items:
+        llm = it.get("llm")
+        it["category"] = llm["category"] if llm else None
+        it["relevant"] = llm["relevant"] if llm else None
+        it["why_voodoo"] = llm["why_voodoo"] if llm else ""
+        it["voodoo_lever"] = llm["voodoo_lever"] if llm else None
+        if llm and not it.get("tagline"):
+            it["tagline"] = llm["one_liner"]
+            it["tagline_is_ai"] = True
+
+        pd = it.get("publisher_data") or {}
+        owner = pd.get("matched") if pd.get("scale") == "voodoo" else voodoo_owner(it.get("publisher"), portfolio)
+        it["tags"] = ["early prototype"] if it["source"] == "hackernews" else []
+        it["voodoo_portfolio"] = owner
+        if owner:
+            it["score"] = None            # never scored: it is already Voodoo's
+            it["top_eligible"] = False
+            continue
+        it["score"] = score_item(it, cfg)
+        sc = it["score"]
+        cap_p = rk["early_prototype_cap"]
+        if "early prototype" in it["tags"] and sc["total"] is not None and sc["total"] > cap_p:
+            sc["uncapped_total"], sc["total"] = sc["total"], cap_p
+            sc["cap_note"] = f"Early prototype: score capped at {cap_p} (was {sc['uncapped_total']})."
+        it["lever_rule_violation"] = lever_violation(it)
+        if is_real_money(it, rk["real_money_gaming"]):
+            it["tags"].append("real-money gaming")
+        if fast_riser(it, cfg["momentum"]):
+            it["tags"].append("fast riser")
+        it["exclusion"] = exclusion(it, rk)
+        it["top_eligible"] = it["exclusion"] is None
+        ft = funding_tag(it, cfg["funding_tags"])
+        if ft:  # informative only: set after score and eligibility, changes neither
+            it["tags"].append(ft)
+
+
+def _is_chart_ma(i: dict) -> bool:
+    return i.get("voodoo_lever") == "M&A" and bool(i["metrics"].get("charts")) and bool(i.get("publisher_data"))
+
+
+def rank(pool: list) -> list:
+    """Order by score, except that an early prototype is never placed ahead of an M&A target measured
+    in the App Store charts."""
+    others = sorted((i for i in pool if "early prototype" not in i.get("tags", [])),
+                    key=lambda i: i["score"]["total"], reverse=True)
+    protos = sorted((i for i in pool if "early prototype" in i.get("tags", [])),
+                    key=lambda i: i["score"]["total"], reverse=True)
+    # Everything up to the last chart M&A target keeps its order; prototypes may only enter after it,
+    # merged by score with the remaining items (stable sort keeps non-prototypes first on ties).
+    cut = max((k for k, i in enumerate(others) if _is_chart_ma(i)), default=-1) + 1
+    tail = sorted(others[cut:] + protos, key=lambda i: i["score"]["total"], reverse=True)
+    return others[:cut] + tail
+
+
+def select_top(items: list, n: int, cfg: Optional[dict] = None) -> list:
+    """Top-n targets with diversity: at least one item per required feed (when one is eligible), at most
+    max_per_category per category, max_per_source per source, max_per_publisher per known publisher.
+    Used for the top list and the digest proposals."""
+    cfg = cfg or load_config("scoring.yaml")
+    div = cfg["ranking"]["diversity"]
+    cap, src_cap, pub_cap = div["max_per_category"], div.get("max_per_source", {}), div.get("max_per_publisher", n)
+    pool = rank([i for i in items if i.get("top_eligible")])
+    chosen, per_cat, per_src, per_pub = [], {}, {}, {}
+
+    def ok(i):
+        pub = i.get("publisher") if i.get("publisher_data") else None
+        return (per_cat.get(i["category"], 0) < cap
+                and per_src.get(i["source"], 0) < src_cap.get(i["source"], n)
+                and (pub is None or per_pub.get(pub, 0) < pub_cap))
+
+    def take(i):
+        chosen.append(i)
+        per_cat[i["category"]] = per_cat.get(i["category"], 0) + 1
+        per_src[i["source"]] = per_src.get(i["source"], 0) + 1
+        if i.get("publisher_data"):
+            per_pub[i["publisher"]] = per_pub.get(i["publisher"], 0) + 1
+
+    for feed in div.get("require_each_feed", []):
+        if len(chosen) >= n:
+            break
+        best = next((i for i in pool if i["feed"] == feed and ok(i)), None)
+        if best:
+            take(best)
+    for i in pool:
+        if len(chosen) >= n:
+            break
+        if i not in chosen and ok(i):
+            take(i)
+    return rank(chosen)

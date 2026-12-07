@@ -1,0 +1,287 @@
+"""Publisher size measured from the public iTunes Lookup API (free, no key).
+
+For every App Store item:
+  1. lookup?id=<app ids>            → artistId, artistName, sellerName   (exact match by app id, batched)
+  2. lookup?id=<artist ids>&entity=software&limit=200
+                                    → all apps of the publisher, with userRatingCount
+Ratings are counted per storefront by Apple, so every count is measured on the SAME base for all items: the sum of
+the US + GB + FR storefronts (`publisher_scale.storefronts`), each looked up by trackId / artistId.
+Stored per publisher: sellerName, number of apps (union over the storefronts), total ratings (summed).
+Then the size class (indie / small / mid / giant, or known_group / voodoo by name) is computed from thresholds in
+config/scoring.yaml. Results are cached in data/cache/publishers.json for `cache_days`.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from datetime import datetime, timedelta, timezone
+from typing import Dict, List, Optional
+
+from common import DATA, http_json, load_config, now_iso, parse_iso
+
+LOOKUP = "https://itunes.apple.com/lookup"
+CACHE_PATH = DATA / "cache" / "publishers.json"
+PAUSE_S = 3.2          # iTunes allows ~20 calls/minute
+APP_BATCH = 100
+ARTIST_BATCH = 10
+LIMIT = 200
+
+
+def _norm(s: Optional[str]) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+
+
+def _load() -> dict:
+    return json.loads(CACHE_PATH.read_text()) if CACHE_PATH.exists() else {"apps": {}, "artists": {}}
+
+
+def _save(c: dict) -> None:
+    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CACHE_PATH.write_text(json.dumps(c, indent=1, ensure_ascii=False, sort_keys=True))
+
+
+def _fresh(entry: Optional[dict], days: int) -> bool:
+    if days <= 0:
+        return False
+    if entry is not None and "apps_count" in entry and "max_app_ratings" not in entry:
+        return False  # older cache format, without the per-app hit measure
+    return bool(entry) and parse_iso(entry["fetched_at"]) > datetime.now(timezone.utc) - timedelta(days=days)
+
+
+def _lookup_apps(ids: List[str], ccs: List[str]) -> Dict[str, dict]:
+    """Per app: publisher ids from the first storefront that has it, ratings in every storefront (summed)."""
+    out: Dict[str, dict] = {}
+    for cc in ccs:
+        for i in range(0, len(ids), APP_BATCH):
+            d = http_json(LOOKUP, params={"id": ",".join(ids[i:i + APP_BATCH]), "country": cc})
+            time.sleep(PAUSE_S)
+            for r in d.get("results", []):
+                if r.get("wrapperType") != "software":
+                    continue
+                e = out.setdefault(str(r["trackId"]), {
+                    "artist_id": str(r["artistId"]), "artist_name": r.get("artistName"),
+                    "seller_name": r.get("sellerName"), "seller_url": r.get("sellerUrl"),
+                    "release_date": (r.get("releaseDate") or "")[:10] or None,
+                    "storefronts": list(ccs), "ratings_by_cc": {}, "fetched_at": now_iso()})
+                e["ratings_by_cc"][cc] = int(r.get("userRatingCount") or 0)
+    for e in out.values():
+        e["app_ratings"] = sum(e["ratings_by_cc"].values())
+    return out
+
+
+def _lookup_artists(ids: List[str], ccs: List[str]) -> Dict[str, dict]:
+    def call(batch, cc):
+        d = http_json(LOOKUP, params={"id": ",".join(batch), "entity": "software", "limit": LIMIT, "country": cc})
+        time.sleep(PAUSE_S)
+        apps: Dict[str, list] = {a: [] for a in batch}
+        for r in d.get("results", []):
+            a = str(r.get("artistId"))
+            if r.get("wrapperType") == "software" and a in apps:
+                apps[a].append(r)
+        return apps, d.get("resultCount", 0)
+
+    # artist -> trackId -> {"name", "game", "ratings": {cc: n}}
+    acc: Dict[str, Dict[str, dict]] = {a: {} for a in ids}
+    meta: Dict[str, dict] = {a: {"capped": False} for a in ids}
+    for cc in ccs:
+        for i in range(0, len(ids), ARTIST_BATCH):
+            batch = ids[i:i + ARTIST_BATCH]
+            apps, n = call(batch, cc)
+            if len(batch) > 1 and n >= LIMIT:          # possibly truncated: redo one by one
+                apps = {}
+                for a in batch:
+                    apps.update(call([a], cc)[0])
+            for a, rows in apps.items():
+                meta[a]["capped"] |= len(rows) >= LIMIT
+                for r in rows:
+                    meta[a].setdefault("seller_name", r.get("sellerName"))
+                    meta[a].setdefault("artist_name", r.get("artistName"))
+                    t = acc[a].setdefault(str(r["trackId"]), {
+                        "name": r.get("trackName"), "ratings": {},
+                        "game": "Games" in (r.get("genres") or []) or r.get("primaryGenreName") == "Games"})
+                    t["ratings"][cc] = int(r.get("userRatingCount") or 0)
+    out = {}
+    for a, tracks in acc.items():
+        tot = {k: sum(t["ratings"].values()) for k, t in tracks.items()}
+        top = max(tot, key=tot.get, default=None)
+        out[a] = {
+            "apps_count": len(tracks),
+            "games_count": sum(1 for t in tracks.values() if t["game"]),
+            "max_app_ratings": tot[top] if top else 0,
+            "top_app_name": tracks[top]["name"] if top else None,
+            "apps_count_capped": meta[a]["capped"],
+            "ratings_total": sum(tot.values()),
+            "seller_name": meta[a].get("seller_name"), "artist_name": meta[a].get("artist_name"),
+            "storefronts": list(ccs), "fetched_at": now_iso(),
+        }
+    return out
+
+
+def classify(stats: dict, cfg: dict, known: dict, portfolio: dict) -> dict:
+    """Size class from measured numbers. Returns {"scale", "why", "matched"}."""
+    names = {_norm(stats.get("seller_name")), _norm(stats.get("artist_name"))} - {""}
+    for entry in portfolio.get("publishers", []):
+        if names & {_norm(a) for a in entry["aliases"]}:
+            return {"scale": "voodoo", "matched": entry["name"], "why": f"Publisher is {entry['name']} (Voodoo)."}
+    for entry in known.get("groups", []):
+        if names & {_norm(a) for a in entry["aliases"]}:
+            return {"scale": "known_group", "matched": entry["name"],
+                    "why": f"Publisher belongs to {entry['name']}, an established group."}
+    n, r = stats["apps_count"], stats["ratings_total"]
+    for scale in ("indie", "small", "mid"):
+        t = cfg[scale]
+        if n <= t["max_apps"] and r <= t["max_ratings_total"]:
+            return {"scale": scale, "matched": None,
+                    "why": f"{n} apps and {r:,} ratings in total on the {stats['country']} App Stores "
+                           f"(≤ {t['max_apps']} apps and ≤ {t['max_ratings_total']:,} ratings → {scale})."}
+    return {"scale": "giant", "matched": None,
+            "why": f"{n} apps and {r:,} ratings in total on the {stats['country']} App Stores "
+                   f"(above the mid-size thresholds → giant)."}
+
+
+def ticket(total_usd: Optional[float], cfg: dict) -> str:
+    if total_usd is None:
+        return "unknown"
+    if total_usd < cfg["small_below_usd"]:
+        return "small ticket"
+    if total_usd > cfg["large_above_usd"]:
+        return "large ticket (BeReal-scale)"
+    return "mid ticket"
+
+
+def funding_for(seller: Optional[str], fcfg: dict, tcfg: dict) -> dict:
+    """Verified funding of a publisher from config/funding.yaml, or status "unknown". Never estimated."""
+    n = _norm(seller)
+    for e in fcfg.get("publishers", []):
+        if n and n in {_norm(a) for a in e["aliases"]}:
+            return {"status": "verified", "total_usd": e["total_usd"], "ticket": ticket(e["total_usd"], tcfg),
+                    "key_investors": e.get("key_investors", []),
+                    "rounds": [{**r, "date": str(r.get("date"))} for r in e.get("rounds", [])],
+                    "sources": e.get("sources", []), "checked_at": str(e.get("checked_at"))}
+    note = next((c["note"] for c in fcfg.get("checked_not_found", []) if _norm(c["seller"]) == n), None)
+    if note:  # searched (Specter + trade press) and no round found
+        return {"status": "searched_none", "total_usd": None, "ticket": "unknown", "note": note}
+    return {"status": "not_checked", "total_usd": None, "ticket": "unknown",
+            "note": "Not checked yet (Specter integration: phase 4)."}
+
+
+def is_game(item: dict) -> bool:
+    charts = item["metrics"].get("charts") or {}
+    return any(k.endswith("-games") for k in charts) or "Games" in (item["_extra"].get("genres") or [])
+
+
+def chart_lever(item: dict, s: dict, cfg: dict, tcfg: Optional[dict] = None) -> Optional[dict]:
+    """Lever of an App Store chart item, decided from measured publisher data and verified funding only."""
+    out = _chart_lever(item, s, cfg)
+    f = item.get("funding") or {}
+    # A non-giant studio with ≥ 20M$ raised can self-publish: never Publishing, and funding alone makes it a
+    # deal-sized company, so it is an M&A target with its ticket (also when it fell through both chart rules).
+    if out and tcfg and out["lever"] in ("Publishing", "No clear Voodoo lever") \
+            and (f.get("total_usd") or 0) >= tcfg["publishing_max_funding_usd"]:
+        out = {"lever": "M&A",
+               "why": (f"Studio has raised ${f['total_usd']/1e6:.2f}M (≥ ${tcfg['publishing_max_funding_usd']/1e6:.0f}M): "
+                       f"it can self-publish, so not Publishing; M&A, {f['ticket']}. Catalogue: {s['apps_count']} apps, "
+                       f"{s['ratings_total']:,} ratings (US+GB+FR).")}
+    return out
+
+
+def _chart_lever(item: dict, s: dict, cfg: dict) -> Optional[dict]:
+    scale = s["scale"]
+    if scale == "voodoo":
+        return None
+    if scale in ("giant", "known_group"):
+        return {"lever": "Market signal", "why": f"Publisher is {scale.replace('_', ' ')}: a trend benchmark, not a target."}
+    if not is_game(item):
+        return {"lever": "M&A", "why": f"Non-game chart app from a {scale} publisher."}
+    ma, pub = cfg["ma"], cfg["publishing"]
+    hit = s["max_app_ratings"] >= ma["min_hit_ratings"]
+    if hit and s["apps_count"] <= ma["max_apps"]:
+        return {"lever": "M&A",
+                "why": (f"Studio already has a real hit ({s['top_app_name']}: {s['max_app_ratings']:,} ratings "
+                        f"≥ {ma['min_hit_ratings']:,}) and a small catalogue ({s['apps_count']} apps ≤ {ma['max_apps']}).")}
+    if scale in ("indie", "small") and s["apps_count"] <= pub["max_apps"] and s["ratings_total"] <= pub["max_ratings_total"]:
+        return {"lever": "Publishing",
+                "why": (f"Small studio ({s['apps_count']} apps ≤ {pub['max_apps']}, {s['ratings_total']:,} ratings in total "
+                        f"≤ {pub['max_ratings_total']:,}) with no real hit yet: Voodoo would sign the game, not the studio.")}
+    if hit:
+        reason = f"has a hit but a large catalogue ({s['apps_count']} apps > {ma['max_apps']})"
+    else:
+        too = [f"{s['apps_count']} apps > {pub['max_apps']}"] if s["apps_count"] > pub["max_apps"] else []
+        too += [f"{s['ratings_total']:,} ratings > {pub['max_ratings_total']:,}"] if s["ratings_total"] > pub["max_ratings_total"] else []
+        too += [f"scale {scale}"] if scale not in ("indie", "small") else []
+        reason = (f"no hit (best app {s['max_app_ratings']:,} ratings < {ma['min_hit_ratings']:,}) and too big for "
+                  f"Publishing ({', '.join(too)})")
+    return {"lever": "No clear Voodoo lever", "why": f"Neither Publishing nor M&A: {reason}."}
+
+
+def enrich_publishers(items: List[dict]) -> dict:
+    scoring = load_config("scoring.yaml")
+    cfg = scoring["publisher_scale"]
+    fcfg, tcfg = load_config("funding.yaml"), scoring["tickets"]
+    known = load_config("known_publishers.yaml")
+    portfolio = load_config("voodoo_portfolio.yaml")
+    cache = _load()
+    days = cfg.get("cache_days", 7)
+    stats = {"apps_looked_up": 0, "artists_looked_up": 0, "errors": []}
+
+    ccs = cfg["storefronts"]
+    base = "+".join(c.upper() for c in ccs)
+
+    def ok(e, d):  # cached on the same storefront base and fresh enough
+        return bool(e) and e.get("storefronts") == ccs and _fresh(e, d)
+
+    store = [i for i in items if i["_extra"].get("app_id")]
+    ids = sorted({str(i["_extra"]["app_id"]) for i in store if not ok(cache["apps"].get(str(i["_extra"]["app_id"])),
+                                                                         cfg.get("app_cache_days", 0))})
+    if ids:
+        try:
+            cache["apps"].update(_lookup_apps(ids, ccs))
+            stats["apps_looked_up"] += len(ids)
+        except Exception as exc:
+            stats["errors"].append(f"apps: {exc}")
+
+    need = []
+    for it in store:
+        app = cache["apps"].get(str(it["_extra"]["app_id"]))
+        if app and not ok(cache["artists"].get(app["artist_id"]), days) and app["artist_id"] not in need:
+            need.append(app["artist_id"])
+    if need:
+        try:
+            cache["artists"].update(_lookup_artists(need, ccs))
+            stats["artists_looked_up"] += len(need)
+        except Exception as exc:
+            stats["errors"].append(f"artists: {exc}")
+    _save(cache)
+
+    for it in store:
+        app = cache["apps"].get(str(it["_extra"]["app_id"]))
+        art = cache["artists"].get(app["artist_id"]) if app else None
+        if not app or not art:
+            it["publisher_data"] = None          # lookup failed: no measure, nothing invented
+            continue
+        s = {"artist_id": app["artist_id"], "artist_name": art["artist_name"] or app["artist_name"],
+             "seller_name": app["seller_name"] or art["seller_name"],
+             "apps_count": art["apps_count"], "apps_count_capped": art["apps_count_capped"],
+             "ratings_total": art["ratings_total"], "country": base,
+             "games_count": art["games_count"], "max_app_ratings": art["max_app_ratings"],
+             "top_app_name": art["top_app_name"],
+             "source_url": f"https://apps.apple.com/us/developer/id{app['artist_id']}",
+             "fetched_at": art["fetched_at"]}
+        s.update(classify(s, cfg, known, portfolio))
+        f = funding_for(s["seller_name"], fcfg, tcfg)
+        it["funding"] = f
+        if f["total_usd"] is not None:
+            it["metrics"]["total_funding_usd"] = f["total_usd"]
+        s["lever_rule"] = chart_lever(it, s, scoring["chart_levers"], tcfg)
+        rel = app.get("release_date")
+        days_out = (datetime.now(timezone.utc).date() - datetime.fromisoformat(rel).date()).days if rel else None
+        it["velocity"] = {
+            "app_ratings": app.get("app_ratings"), "release_date": rel, "days_since_release": days_out,
+            "ratings_per_day": round(app["app_ratings"] / max(days_out, 1), 1) if days_out is not None else None,
+            "ratings_by_storefront": app["ratings_by_cc"], "country": base, "measured_at": app["fetched_at"],
+            "chart_rank_delta_prev": it["metrics"].get("chart_rank_delta_prev"),
+            "chart_new_entry_prev": it["metrics"].get("chart_new_entry_prev"),
+        }
+        it["publisher_data"] = s
+    return stats

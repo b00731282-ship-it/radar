@@ -1,0 +1,10 @@
+# Publisher country inferred ONLY from unambiguous legal forms in the App Store sellerName.
+# Ambiguous forms (Ltd, Limited, Inc, LLC, GmbH, SARL...) → unknown. Patterns match the normalized name
+# (lowercase, punctuation removed); the first match wins.
+patterns:
+  - {match: "anonim sirketi", country: Turkey}
+  - {match: " a s$", country: Turkey}
+  - {match: "pte ltd", country: Singapore}
+  - {match: " aps$", country: Denmark}
+  - {match: "^(guangzhou|shenzhen|beijing|shanghai|hangzhou|xiamen|chengdu) .* co ltd", country: China}
+  - {match: " sas$", country: France}

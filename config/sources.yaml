@@ -1,0 +1,15 @@
+# Ingestion settings (phase 1)
+lookback_days: 30            # Launches window
+producthunt:
+  feeds:
+    default: https://www.producthunt.com/feed
+    games: https://www.producthunt.com/feed?category=games   # verified 3 Dec 2026: filter works
+hackernews:
+  lookback_days: 7
+  min_points: 5              # drop zero-traction Show HN posts
+  max_pages: 10
+appstore:
+  countries: [us, fr, gb]
+  limit: 25
+betalist:
+  feed: https://feeds.feedburner.com/BetaList   # linked from betalist.com <head>

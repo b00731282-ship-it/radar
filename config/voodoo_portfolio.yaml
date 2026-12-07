@@ -1,0 +1,14 @@
+# Publishers / developers owned by Voodoo. Items whose publisher matches are tagged "Voodoo portfolio":
+# kept in the feeds, never scored, never in the top or the digest.
+# Matching: normalized publisher name (lowercase, punctuation removed) must EQUAL one alias exactly,
+# so unrelated names like "Voodoo Doll Games" never match. List every legal-name variant as an alias.
+# Only names confirmed by the user are active. Add a studio here once its ownership is verified.
+publishers:
+  - name: Voodoo
+    aliases: [voodoo, voodoo sas, voodoo games]
+  - name: BeReal
+    aliases: [bereal, bereal sas]
+  - name: Wizz
+    aliases: [wizz, wizz app, wizz sas]
+# To verify before activating (acquisitions reported in the press, not confirmed here):
+#   Beach Bum, Fabled Game Studio

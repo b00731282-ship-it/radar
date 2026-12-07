@@ -1,0 +1,314 @@
+"""LLM enrichment with the LLM: taxonomy, judgements and one-line justifications.
+
+The LLM only classifies and writes text. It never produces the score: levels it returns
+(e.g. monetization "high") are mapped to numbers in score.py.
+
+Results are cached in data/cache/enrich.json keyed by item id + a hash of the exact input
+sent, so unchanged items are never re-billed.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Dict, List, Literal, Optional
+
+from pydantic import BaseModel
+
+from common import DATA, now_iso
+
+MODEL = "claude-opus-5-5"
+PROMPT_VERSION = "v10"
+# Irrelevant items from these versions are carried over unchanged: v4 and v5 only changed the lever list,
+# the lever rules and the game taxonomy rules, none of which can make an out-of-scope item relevant.
+CARRY_OVER_IRRELEVANT_FROM = ("v3", "v4", "v5")
+# Any item (relevant or not) whose exact input is unchanged is carried over: v7-v9 only changed the rules for
+# App Store chart items (and v9 adds verified funding), so the items they affect always get a different input.
+CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9")
+# v10 only changed the lever of social apps (Social instead of M&A): those are never carried over.
+NO_CARRY_CATEGORIES = ("social app",)
+USAGE_LOG = DATA / "cache" / "usage.jsonl"
+# USD per million tokens (the LLM API list prices, Dec 2026). Unknown models are logged without a cost.
+PRICES = {"claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20}}
+NO_LEVER = "No clear Voodoo lever"
+BATCH_SIZE = 15
+WORKERS = 4
+CACHE_PATH = DATA / "cache" / "enrich.json"
+
+Category = Literal[
+    "hybrid-casual game", "casual/puzzle game", "midcore game", "social app", "dating/friendship",
+    "consumer AI – creative", "consumer AI – companion", "consumer AI – utility", "learning",
+    "health/wellness", "adtech/monetization tooling", "other",
+]
+Lever = Literal["UA / performance marketing", "Ad monetization", "Helix", "Publishing", "New Apps", "Social", "M&A",
+                "Market signal", "No clear Voodoo lever"]
+
+
+class MonetizationJudgement(BaseModel):
+    level: Literal["high", "medium", "low", "unknown"]
+    why: str
+
+
+class OwnerJudgement(BaseModel):
+    level: Literal["indie", "small", "mid", "large", "unknown"]
+    why: str
+
+
+class ItemEnrichment(BaseModel):
+    id: str
+    relevant: bool
+    category: Category
+    category_why: str
+    one_liner: str
+    monetization: MonetizationJudgement
+    owner_scale: OwnerJudgement
+    voodoo_lever: Lever
+    why_voodoo: str
+
+
+class BatchResult(BaseModel):
+    results: List[ItemEnrichment]
+
+
+SYSTEM = """You are an analyst on the Growth & M&A team of Voodoo, the Paris-based mobile games and apps publisher \
+(hyper-casual and hybrid-casual games, a large in-house UA and ad-monetization machine, a publishing model for \
+third-party studios, and consumer apps such as BeReal, bought pre-revenue and scaled with Voodoo's growth engine).
+
+You receive a JSON list of items (products, apps, games, startups) seen in public sources. For EACH item return:
+
+- id: copy it exactly.
+- relevant: true only for consumer products (games, consumer apps, consumer AI apps, social/dating, learning, \
+wellness) or for adtech/monetization tooling. false for developer tools, B2B SaaS, infrastructure, hardware, \
+enterprise software, government or banking apps, and anything a mobile consumer publisher would not buy or publish.
+- category: exactly one value from the fixed taxonomy. Use "other" when none fits. Game categories are strict:
+  * A game category applies only to something actually playable as a game. Interactive toys, visualizations, \
+simulations of real-world data, web experiments and demos are NOT games: use "other".
+  * Tools for making games are not games: "consumer AI – creative" if it is a consumer-facing AI creation app, otherwise "other".
+  * "hybrid-casual game": simple core mechanic (arcade, runner, physics, io, idle, simple sports or action) with light \
+progression or meta layers. Simple arcade, sports and action casual games go here.
+  * "casual/puzzle game": puzzle, match, sort, merge, word, hidden-object, casual board or card games only.
+  * "midcore game": deeper games (strategy, RPG, shooters, city builders, competitive fighting with depth).
+- category_why: one short sentence explaining the category, based only on the input.
+- one_liner: a neutral description of the product in at most 12 words, based only on the input.
+- monetization: how much monetization headroom a publisher like Voodoo could add.
+  high = ad- or IAP-friendly format with no visible monetization yet; medium = monetizable format but already \
+monetized or unclear; low = format that is hard to monetize with ads/IAP; unknown = the input does not allow a judgement.
+- owner_scale: who is behind the product. indie = solo maker or tiny team; small = small studio/startup; \
+mid = established mid-size company; large = big tech or a major publisher (e.g. Google, Meta, TikTok/ByteDance, \
+Microsoft, OpenAI, a top-10 game publisher). Use the developer/maker field and widely known public facts only; \
+"unknown" when you cannot tell. This is an estimate and will be shown as one.
+- voodoo_lever: the Voodoo lever MOST specific to this item, from this closed list:
+  * "UA / performance marketing": Voodoo's paid user acquisition machine and playable/video ad creative production.
+  * "Ad monetization": rewarded and interstitial ads, eCPM and fill-rate optimisation across games and apps.
+  * "Helix": Voodoo's in-house ad network. It runs ad campaigns sold directly to advertisers inside Voodoo's own \
+apps (e.g. BeReal), and aims to work directly with external game publishers, AppLovin-style. Programmatic demand \
+goes through AppLovin mediation, not Helix. Helix is NOT a prototyping tool.
+  * "Publishing": partnering with external studios to take hybrid-casual games from prototype to global launch.
+  * "New Apps": Voodoo's zero-to-one team building mass-market consumer AI apps (social entertainment, fitness, health, learning).
+  * "Social": Voodoo's social apps portfolio (BeReal, Wizz). Every relevant item in the "social app" category \
+takes "Social" rather than a generic "M&A".
+  * "M&A": buying an app or studio whose product is proven but whose growth or monetization is underexploited.
+  * "Market signal": a hit from a large or established player. Not a target, but a trend benchmark.
+  Rules for choosing between them:
+  * Who is behind the product: for App Store items, developer_or_maker is the PUBLISHER; for Product Hunt, \
+BetaList and Hacker News items it is an individual maker, so there is no known publisher.
+  * For items NOT in the App Store charts: "Market signal" when the product is a hit AND its owner is a giant: \
+owner_scale "large", or a known game publisher (e.g. Playrix, Moon Active, Dream Games, \
+Scopely, Supersonic, CrazyLabs, Rollic, SayGames, Homa, Kwalee, Azur Games, Century Games, Microfun) or big tech.
+  * For items NOT in the App Store charts (Show HN, Product Hunt, BetaList), "Publishing" ONLY when it is a game, \
+owner_scale is "indie" or "small" (never "unknown", "mid" or "large") and no known publisher is behind it.
+  * App Store chart items come with "publisher_measured" (number of apps and total ratings of the publisher, measured on the \
+App Store, with a size class). Use it, do not estimate: set owner_scale.level to "indie", "small" or "mid" when \
+publisher_measured.scale is that value, and to "large" when it is "giant" or "known_group". For a relevant chart \
+item, the lever is already decided from measured data in publisher_measured.lever: use exactly that value \
+(one exception: when it is "M&A" and the category is "social app", use "Social"), and \
+base why_voodoo on publisher_measured.lever_reason. "Publishing" there means Voodoo would sign the game, not buy \
+the studio; "M&A" means the studio already has a real hit and a small catalogue. If the item is irrelevant, use \
+"No clear Voodoo lever" as usual.
+  * For items NOT in the App Store charts: "M&A" for an indie, small or mid owner whose product is already proven \
+(strong traction) and whose growth or monetization looks underexploited from the input.
+  * "No clear Voodoo lever": use it when no lever clearly applies. Never force a lever, and do not fall back on a \
+generic one by default. Irrelevant items always get "No clear Voodoo lever".
+- why_voodoo: ONE sentence (max 30 words) on why this matters for Voodoo, naming that lever; if the lever is \
+"No clear Voodoo lever", say briefly why nothing applies.
+
+Hard rules:
+- Never invent facts: no download counts, revenue, funding, team size, ratings or dates that are not in the input.
+- Funding: only "funding_verified" may be cited (amount, ticket, investors). When it is absent, say nothing about funding.
+- Each "why" must be grounded in the input fields; if the input is thin, say so ("Input only gives a tagline; …").
+- For irrelevant items keep every field short; why_voodoo may say it is out of scope.
+- Return exactly one result per input item, same ids."""
+
+
+def _llm_input(item: dict) -> dict:
+    """The exact, minimal payload sent to the LLM for one item (also the cache key)."""
+    ex = item.get("_extra", {})
+    payload = {
+        "id": item["id"],
+        "name": item["name"],
+        "tagline": item.get("tagline") or None,
+        "source": item["source"],
+        "also_seen_in": item.get("also_seen_in") or None,
+        "developer_or_maker": ex.get("developer") or ex.get("maker") or None,
+        "genres": ex.get("genres") or None,
+        "release_date": ex.get("release_date") or None,
+        "description": (ex.get("summary") or ex.get("description") or ex.get("story_text") or "")[:500] or None,
+        "product_url": ex.get("product_url") or None,
+        "hn_points": item["metrics"].get("hn_points"),
+        "ph_category_feeds": ex.get("ph_feeds") or None,
+    }
+    pd = item.get("publisher_data")
+    if pd:  # measured on the App Store (iTunes Lookup API)
+        payload["publisher_measured"] = {"seller_name": pd["seller_name"], "apps_count": pd["apps_count"],
+                                         "ratings_total": pd["ratings_total"], "scale": pd["scale"],
+                                         "best_app": pd.get("top_app_name"), "best_app_ratings": pd.get("max_app_ratings"),
+                                         "lever": (pd.get("lever_rule") or {}).get("lever"),
+                                         "lever_reason": (pd.get("lever_rule") or {}).get("why")}
+    f = item.get("funding") or {}
+    if f.get("status") == "verified":  # only verified funding is ever sent; unknown funding is simply absent
+        payload["funding_verified"] = {"total_usd": f["total_usd"], "ticket": f["ticket"],
+                                       "key_investors": f["key_investors"]}
+    return {k: v for k, v in payload.items() if v not in (None, [], "")}
+
+
+def _key(payload: dict, version: str = PROMPT_VERSION) -> str:
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False) + version + MODEL
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def _load_cache() -> Dict[str, dict]:
+    return json.loads(CACHE_PATH.read_text()) if CACHE_PATH.exists() else {}
+
+
+def _save_cache(cache: Dict[str, dict]) -> None:
+    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CACHE_PATH.write_text(json.dumps(cache, indent=1, ensure_ascii=False, sort_keys=True))
+
+
+def _call(client, batch: List[dict]) -> List[ItemEnrichment]:
+    import anthropic  # noqa: F401  (imported lazily so score-only runs need no SDK)
+
+    resp = client.beta.messages.parse(
+        model=MODEL,
+        max_tokens=16000,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        output_config={"effort": "medium"},
+        system=SYSTEM,
+        messages=[{"role": "user", "content": json.dumps(batch, ensure_ascii=False)}],
+        output_format=BatchResult,
+    )
+    if resp.stop_reason == "refusal":
+        raise RuntimeError(f"refusal: {getattr(resp, 'stop_details', None)}")
+    if resp.stop_reason == "max_tokens":
+        raise RuntimeError("max_tokens reached; lower BATCH_SIZE")
+    return resp.parsed_output.results, _usage(resp)
+
+
+def _usage(resp) -> dict:
+    u = resp.usage
+    out = {"model": resp.model,
+           "input_tokens": u.input_tokens or 0,
+           "output_tokens": u.output_tokens or 0,
+           "cache_write_tokens": getattr(u, "cache_creation_input_tokens", 0) or 0,
+           "cache_read_tokens": getattr(u, "cache_read_input_tokens", 0) or 0}
+    p = PRICES.get(resp.model)
+    out["cost_usd"] = None if p is None else round(
+        (out["input_tokens"] * p["input"] + out["output_tokens"] * p["output"]
+         + out["cache_write_tokens"] * p["cache_write"] + out["cache_read_tokens"] * p["cache_read"]) / 1e6, 4)
+    return out
+
+
+def _add_usage(total: dict, u: dict) -> None:
+    for k in ("input_tokens", "output_tokens", "cache_write_tokens", "cache_read_tokens"):
+        total[k] = total.get(k, 0) + u[k]
+    if u["cost_usd"] is None:
+        total["cost_unknown_calls"] = total.get("cost_unknown_calls", 0) + 1
+    else:
+        total["cost_usd"] = round(total.get("cost_usd", 0) + u["cost_usd"], 4)
+    total.setdefault("models", [])
+    if u["model"] not in total["models"]:
+        total["models"].append(u["model"])
+
+
+def enrich(items: List[dict], *, offline: bool = False) -> dict:
+    """Attach `item['llm']` to every item. Returns stats. Items that fail stay without `llm`."""
+    cache = _load_cache()
+    todo, stats = [], {"cached": 0, "called": 0, "failed": 0, "skipped_offline": 0}
+    for it in items:
+        payload = _llm_input(it)
+        k = _key(payload)
+        hit = cache.get(it["id"])
+        if hit and hit.get("key") == k:
+            it["llm"] = hit["data"]
+            stats["cached"] += 1
+        elif hit and hit["data"].get("category") not in NO_CARRY_CATEGORIES \
+                and any(hit.get("key") == _key(payload, v) for v in CARRY_OVER_ANY_FROM):
+            data = dict(hit["data"])
+            data["carried_over_from"] = next(v for v in CARRY_OVER_ANY_FROM if hit["key"] == _key(payload, v))
+            it["llm"] = data
+            cache[it["id"]] = {"key": k, "data": data}
+            stats["carried_over"] = stats.get("carried_over", 0) + 1
+        elif (hit and hit["data"].get("relevant") is False
+              and any(hit.get("key") == _key(payload, v) for v in CARRY_OVER_IRRELEVANT_FROM)):
+            data = dict(hit["data"])
+            data["voodoo_lever"] = NO_LEVER          # irrelevant items have no lever by definition (v4 rule)
+            data["carried_over_from"] = next(v for v in CARRY_OVER_IRRELEVANT_FROM if hit["key"] == _key(payload, v))
+            it["llm"] = data
+            cache[it["id"]] = {"key": k, "data": data}
+            stats["carried_over"] = stats.get("carried_over", 0) + 1
+        else:
+            todo.append((it, payload, k))
+
+    if todo and offline:
+        stats["skipped_offline"] = len(todo)
+        return stats
+    if not todo:
+        return stats
+
+    import anthropic
+
+    client = anthropic.Anthropic()  # ANTHROPIC_API_KEY, or an `ant auth login` profile
+    batches = [todo[i:i + BATCH_SIZE] for i in range(0, len(todo), BATCH_SIZE)]
+    print(f"  enrich: {stats['cached']} cached, {len(todo)} to call in {len(batches)} batches ({MODEL})")
+
+    def run(batch):
+        return batch, _call(client, [p for _, p, _ in batch])
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futures = {pool.submit(run, b): b for b in batches}
+        for fut in as_completed(futures):
+            batch = futures[fut]
+            try:
+                _, (results, usage) = fut.result()
+                _add_usage(stats.setdefault("usage", {}), usage)
+            except Exception as exc:  # a failed batch leaves its items un-enriched (score shows n/a)
+                stats["failed"] += len(batch)
+                print(f"  ✗ enrich batch failed: {str(exc)[:200]}")
+                continue
+            by_id = {r.id: r for r in results}
+            for it, _, k in batch:
+                r = by_id.get(it["id"])
+                if r is None:
+                    stats["failed"] += 1
+                    continue
+                data = r.model_dump()
+                data.pop("id")
+                data["model"] = MODEL
+                data["generated_at"] = now_iso()
+                it["llm"] = data
+                cache[it["id"]] = {"key": k, "data": data}
+                stats["called"] += 1
+            _save_cache(cache)
+    if stats.get("usage"):
+        USAGE_LOG.parent.mkdir(parents=True, exist_ok=True)
+        with open(USAGE_LOG, "a") as f:
+            f.write(json.dumps({"at": now_iso(), "prompt_version": PROMPT_VERSION, "items": stats["called"],
+                                **stats["usage"]}) + "\n")
+    return stats
+
+
+def has_credentials() -> bool:
+    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
+                or os.environ.get("ANTHROPIC_PROFILE") or os.path.isdir(os.path.expanduser("~/.config/anthropic")))

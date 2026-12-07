@@ -1,0 +1,63 @@
+# Verified funding per publisher. Matched on the App Store sellerName (normalized, exact).
+# Filled by hand from Specter and trade press until the Specter API integration (phase 4).
+# No entry, or an entry under `checked_not_found`, means "funding: unknown". Never estimate here.
+publishers:
+  - name: Circle Games
+    aliases: [circle games teknoloji anonim sirketi]
+    total_usd: 32250000
+    rounds:
+      - {date: 2026-09-24, type: Series A, amount_usd: 25000000, lead: [Tencent], others: [BITKRAFT Ventures, a16z speedrun, APY Ventures, Eksim Ventures, e2vc]}
+      - {date: 2025-07-09, type: Seed, amount_usd: 7250000, lead: [BITKRAFT Ventures], others: [Play Ventures, a16z speedrun, APY Ventures, e2vc]}
+    key_investors: [Tencent, BITKRAFT Ventures, a16z speedrun]
+    sources:
+      - Specter https://app.tryspecter.com/companies/all/68363c35e5bc3a57c4cdb44f/overview
+      - User, verified by hand (3 Dec 2026)
+      - egirişim https://egirisim.com/2025/07/10/turk-oyun-sirketi-circle-games-7-25-milyon-dolar-yatirim-aldi/
+    checked_at: 2026-12-03
+  - name: Grand Games
+    aliases: [grand games oyun ve yazilim anonim sirketi]
+    total_usd: 103079591
+    rounds:
+      - {date: 2026-05-11, type: Series B, amount_usd: 70000000, lead: [Balderton Capital], others: [Bek Ventures, Laton Ventures]}
+      - {date: 2025-01-09, type: Series A, amount_usd: 30079591, lead: [Balderton Capital], others: [Bek Ventures, Laton Ventures]}
+      - {date: 2024-07-15, type: Pre Seed, amount_usd: 3000000, lead: [Bek Ventures], others: [Laton Ventures]}
+    key_investors: [Balderton Capital, Bek Ventures, Laton Ventures]
+    sources:
+      - Specter https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview
+      - User, verified by hand (3 Dec 2026)
+    checked_at: 2026-12-03
+  - name: Cheer Games
+    aliases: [cheer games ltd]
+    total_usd: 4500000
+    rounds:
+      - {date: 2026-03-05, type: Pre Seed, amount_usd: 4500000, lead: [Makers Fund], others: [Play Ventures]}
+    key_investors: [Makers Fund, Play Ventures]
+    sources:
+      - Specter https://app.tryspecter.com/companies/all/68dfda67d14ce5342578d11b/overview
+    checked_at: 2026-12-03
+
+  - name: Agave Games
+    aliases: [agave games bilisim yazilim ve pazarlama anonim sirketi]
+    total_usd: 25425000          # Specter sum of rounds; user rounds it to 25.5M$
+    post_money_usd_approx: 100000000   # ~100M$ post-money: user, verified by hand (not in Specter)
+    rounds:
+      - {date: 2024-12-17, type: Series A, amount_usd: 18000000, lead: [Balderton Capital, Felix Capital], others: [e2vc]}
+      - {date: 2022-08-10, type: Seed, amount_usd: 7000000, lead: [Balderton Capital, Felix Capital], others: [500 Emerging Europe, e2vc]}
+      - {date: 2021-10-20, type: Pre Seed, amount_usd: 425000, lead: [e2vc], others: [500 Emerging Europe]}
+    key_investors: [Balderton Capital, Felix Capital]
+    sources:
+      - Specter https://app.tryspecter.com/companies/all/637cda3caab093538e2eae35/overview (record "Agave Games", agavegames.com)
+      - "User, verified by hand (3 Dec 2026): same company as the App Store seller of Find The Cat; the agave.games record 6a12554deee82c15c3a6a493 is a duplicate without rounds"
+    checked_at: 2026-12-03
+
+# Checked in Specter (by App Store seller domain) and trade press on 2026-12-03, nothing found → funding unknown.
+checked_not_found:
+  - {seller: Combo Yazilim Anonim Sirketi, note: "combo-games.net not in Specter; no trade-press article"}
+  - {seller: Faith Mobile Limited, note: "faithmobile.online not in Specter; no trade-press article"}
+  - {seller: Fire Apps Ltd, note: "yap.app not in Specter; no article"}
+  - {seller: Variko Inc, note: "golazoapp.io not in Specter; no article"}
+  - {seller: MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI, note: "Specter profile with no recorded round"}
+  - {seller: PICKCEL GAMES OYUN VE YAZILIM ANONIM SIRKETI, note: "Specter profile with no recorded round"}
+  - {seller: HURELAX PTE. LTD., note: "hurelax.com not in Specter"}
+  - {seller: SUPLIFE PTE. LTD., note: "shycheese.com not in Specter"}
+  - {seller: "Guangzhou SmallStep Information Technology Co., Ltd.", note: "smallstepinfo.com not in Specter"}

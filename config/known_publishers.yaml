@@ -1,0 +1,37 @@
+# Established game/app groups. A publisher whose sellerName or artistName (normalized) equals an alias is
+# classified "known_group" → Market signal, whatever its measured size. Exact match only.
+groups:
+  - {name: Supersonic (Unity), aliases: [supersonic studios ltd, supersonic studios]}
+  - {name: CrazyLabs, aliases: [crazy labs, crazylabs, crazy labs ltd]}
+  - {name: Playrix, aliases: [playrix, playrix holding ltd, playrix games]}
+  - {name: Moon Active, aliases: [moon active, moon active ltd]}
+  - {name: Dream Games, aliases: [dream games, dream games teknoloji anonim sirketi]}
+  - {name: Scopely, aliases: [scopely, scopely inc]}
+  - {name: Rollic, aliases: [rollic games, rollic games oyun yazilim ve pazarlama anonim sirketi]}
+  - {name: SayGames, aliases: [saygames ltd, saygames]}
+  - {name: Homa, aliases: [homa games, homa games sas]}
+  - {name: Kwalee, aliases: [kwalee ltd, kwalee]}
+  - {name: Azur Games, aliases: [azur games, azur interactive games limited]}
+  - {name: Century Games, aliases: [century games pte ltd, century games]}
+  - {name: Microfun, aliases: [microfun limited, microfun]}
+  - {name: Playtika, aliases: [playtika ltd, playtika]}
+  - {name: King, aliases: [king com ltd, king com limited]}
+  - {name: Supercell, aliases: [supercell oy, supercell]}
+  - {name: Zynga, aliases: [zynga inc, zynga]}
+  - {name: Miniclip, aliases: [miniclip com, miniclip sa]}
+  - {name: Lion Studios (AppLovin), aliases: [lion studios plus, lion studios]}
+  - {name: Epic Games, aliases: [epic games inc, epic games international s a r l]}
+  - {name: Roblox, aliases: [roblox corporation]}
+  - {name: Sybo, aliases: [sybo games aps, sybo aps]}
+  - {name: Chess.com, aliases: [chess com llc, chess com]}
+  # Big tech and large consumer platforms: always Market signal, whatever their size in one storefront.
+  - {name: Google, aliases: [google llc, google]}
+  - {name: Meta, aliases: [meta platforms inc, instagram inc, whatsapp inc]}
+  - {name: Microsoft, aliases: [microsoft corporation]}
+  - {name: Amazon, aliases: [amazon europe core sarl, amazon mobile llc, amazon com services llc]}
+  - {name: ByteDance / TikTok, aliases: [bytedance pte ltd, tiktok pte ltd, tiktok ltd]}
+  - {name: OpenAI, aliases: [openai opco llc]}
+  - {name: Anthropic, aliases: [anthropic pbc]}
+  - {name: Spotify, aliases: [spotify, spotify ab]}
+  - {name: Shopify, aliases: [shopify inc]}
+  - {name: Temu (PDD), aliases: [whaleco inc, temu]}
