@@ -95,6 +95,15 @@ def fetch(cfg: dict, lookback_days: int) -> List[dict]:
                 charts[key] = rows
             except Exception as exc:  # one chart failing must not kill the others
                 errors.append(f"{key}: {exc}")
+    pd_cfg = cfg.get("publishing_discovery") or {}
+    for cc in pd_cfg.get("countries", []):
+        for name, g in pd_cfg.get("genres", {}).items():
+            key = f"{cc}-pub-{name}"
+            try:
+                charts[key] = _games(cc, pd_cfg.get("limit", 100), g)
+            except Exception as exc:
+                errors.append(f"{key}: {exc}")
+    pub_cut = today - timedelta(days=pd_cfg.get("max_age_days", 180))
     if not charts:
         raise RuntimeError("all App Store charts failed: " + "; ".join(errors))
 
@@ -135,6 +144,11 @@ def fetch(cfg: dict, lookback_days: int) -> List[dict]:
                           "delta_prev": d_prev, "new_entry_prev": new_prev, "prev_snapshot": prev_at}
 
             key = f"appstore:{r['app_id']}"
+            is_pub = "-pub-" in chart_key
+            if is_pub and key not in items:
+                rel = r.get("release_date")
+                if not rel or date.fromisoformat(rel[:10]) < pub_cut:
+                    continue                 # deep charts only bring in young games (Publishing section)
             if key not in items:
                 released = r["release_date"]
                 is_new = bool(released) and date.fromisoformat(released[:10]) >= cutoff
@@ -148,13 +162,14 @@ def fetch(cfg: dict, lookback_days: int) -> List[dict]:
                     source_url=url,
                     seen_at=now,
                     feed="launches" if is_new else "studios",
-                    metrics={"charts": {}, "discovery_charts": {}},
+                    metrics={"charts": {}, "discovery_charts": {}, "publishing_charts": {}},
                     extra={"app_id": r["app_id"], "developer": r["developer"], "release_date": released,
                            "genres": r["genres"], "summary": r.get("summary", ""),
                            "snapshot_compared": old_day.isoformat() if old_day else None},
                 )
             it = items[key]
-            bucket = "discovery_charts" if chart_key.split("-")[0] in discovery else "charts"
+            bucket = ("publishing_charts" if is_pub else
+                      "discovery_charts" if chart_key.split("-")[0] in discovery else "charts")
             it["metrics"][bucket][chart_key] = chart_info
             # Prefer the US store URL as the canonical link
             if chart_key.startswith("us-"):
@@ -166,7 +181,8 @@ def fetch(cfg: dict, lookback_days: int) -> List[dict]:
     # Roll up (scored charts only): best rank, best 7-day climb. Discovery-only items keep these null.
     for it in items.values():
         m = it["metrics"]
-        m["discovered_in"] = sorted({k.split("-")[0].upper() for k in list(m["charts"]) + list(m["discovery_charts"])})
+        m["discovered_in"] = sorted({k.split("-")[0].upper() for k in
+                                     list(m["charts"]) + list(m["discovery_charts"]) + list(m["publishing_charts"])})
         ch = m["charts"].values()
         it["metrics"]["chart_rank"] = min((c["rank"] for c in ch), default=None)
         deltas = [c["delta_7d"] for c in ch if c["delta_7d"] is not None]

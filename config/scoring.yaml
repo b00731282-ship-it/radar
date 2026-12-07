@@ -202,6 +202,9 @@ sections:
     scales: [indie, small]       # App Store publisher size; solo developers and self-publishing makers qualify too
     min_score: 50
     weights: {velocity: 0.5, chart_climb: 0.3, category_fit: 0.2}   # no penalty for a low total of ratings
+    local_velocity:              # Publishing ONLY: velocity = max(US+GB+FR, storefront where the game is charted)
+      enabled: true              # M&A, Social and the Voodoo Fit score keep the US+GB+FR base
+      max_age_days: 180
     rank_points_per_place: 3     # chart_climb = 100 - 3 × (best rank - 1) + 2 × places climbed (prev run / 7 days)
     climb_points_per_place: 2
   ma:

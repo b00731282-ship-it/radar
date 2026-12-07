@@ -74,7 +74,8 @@ def name_source(n, fields, context):
 
 
 COUNTRY_NAMES = {"Vietnam": "VN", "Turkey": "TR", "Türkiye": "TR", "Korea": "KR", "South Korea": "KR",
-                 "France": "FR", "United States": "US", "US": "US", "UK": "GB", "Britain": "GB"}
+                 "France": "FR", "United States": "US", "US": "US", "UK": "GB", "Britain": "GB",
+                 "Korean": "KR", "Turkish": "TR", "Vietnamese": "VN", "French": "FR", "British": "GB", "American": "US"}
 
 
 def check(text, fields, context, label):

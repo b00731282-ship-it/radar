@@ -16,5 +16,14 @@ appstore:
   discovery_genres: {games: 6014, social: 6005}
   discovery_overall_keep_genres: ["Games", "Social Networking"]
   limit: 25
+  # Publishing discovery (7 Dec 2026): deeper Games charts + sub-genres in all 6 storefronts, ONLY to find young
+  # games for the Publishing section. Ranks go to metrics.publishing_charts: never used by momentum, M&A or Social.
+  # Asked: rank 200. Apple's public RSS returns at most 100 entries per chart (limit=200 is capped at 100, checked
+  # 7 Dec 2026), so 100 is the real depth. There is no "Arcade" sub-genre in Apple's Games genre list (genres API).
+  publishing_discovery:
+    countries: [us, gb, fr, tr, vn, kr]
+    genres: {games: 6014, puzzle: 7012, casual: 7003, board: 7004, word: 7019, simulation: 7015}
+    limit: 100
+    max_age_days: 180          # only games released in the last 180 days become new items
 betalist:
   feed: https://feeds.feedburner.com/BetaList   # linked from betalist.com <head>

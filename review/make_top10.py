@@ -119,6 +119,9 @@ for i in top:
     if v:
         out.append(f"- **Age:** {v['days_since_release']} days (released {v['release_date']}) · **Velocity:** "
                    f"{v['ratings_per_day']:,} ratings/day since release (US+GB+FR)")
+        for cc, lv in (v.get("local") or {}).items():
+            out.append(f"  - local ({cc.upper()}, Publishing only): {lv['ratings']:,} ratings, {lv['ratings_per_day']:,}/day "
+                       f"since release — [App Store {cc.upper()}]({lv['source_url']})")
     if rt:
         out.append(f"- **Weighted rating:** {rt.get('weighted')} over {rt.get('ratings_count') or 0:,} ratings (US+GB+FR)")
     if m.get("discovered_in"):

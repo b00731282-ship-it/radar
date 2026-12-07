@@ -110,7 +110,9 @@ def print_sections(items: list) -> None:
                     + (f" · {r['ticket']}" if key in ("ma", "relationships") else ""))
             print(head)
             bits = [f"{r['age_days']} days old" if r["age_days"] is not None else None,
-                    f"{r['recent_ratings_per_day'] or r['ratings_per_day']}/day" if r["ratings_per_day"] is not None else None,
+                    f"{r['recent_ratings_per_day'] or r['ratings_per_day']}/day US+GB+FR" if r["ratings_per_day"] is not None else None,
+                    (f"{r['local_velocity']['ratings_per_day']}/day in {r['local_velocity']['country']}"
+                     if key == "publishing" and r.get("local_velocity") else None),
                     f"top-grossing {r['top_grossing']}" if r["top_grossing"] else None,
                     f"${r['raised_usd']/1e6:.1f}M raised" if r["raised_usd"] else "no funding found",
                     ", ".join(r["tags"]) or None]

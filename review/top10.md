@@ -1,6 +1,6 @@
-# Voodoo Radar — 6 targets this week, in 3 sections, + 3 relationships to build
+# Voodoo Radar — 10 targets this week, in 3 sections, + 3 relationships to build
 
-Each section has its own logic (config/scoring.yaml → sections); an item is in one section only and no section is padded: it shows only the candidates above its threshold. Data from the run of 2026-12-07T13:48:09+00:00. Scores are computed in code; every sentence marked *(AI summary)* was written by the LLM from the item's measured data only.
+Each section has its own logic (config/scoring.yaml → sections); an item is in one section only and no section is padded: it shows only the candidates above its threshold. Data from the run of 2026-12-07T14:34:59+00:00. Scores are computed in code; every sentence marked *(AI summary)* was written by the LLM from the item's measured data only.
 
 ## Analyst review of the previous top 10 (2026-12-07, Analyst review (Ghita Targhi) (web research: App Store, iTunes API, studio sites, company registries, gaming press))
 
@@ -8,7 +8,7 @@ Result: 0 OK, 3 à reformuler, 7 KO. The scoring is not at fault on momentum; it
 
 Second pass (7 Dec, after the owner, strategic and lever rules): the 6 targets of this week include 2 new entrants. Block Out! (Grand Games) is KO: a near-unicorn 7 months after a $70M Balderton growth round. Merge Bubbles! (Cheer Games) is 'à reformuler': Publishing rather than M&A. Remaining gap in the rules: a recent large VC growth round (not strategic) does not block M&A; the M&A 'real hit' threshold (~24k ratings) is low for a 9-month-old studio.
 
-Third pass (7 Dec, three sections): Publishing entrants Drag Bike, Bi Çay?, Mesai and Spire Survivors are KO (a 10M+ Android hit, Turkish-only local sims, an IP-risky fan tribute) and are excluded from the section by analyst verdict. Social: Bump (amo) à reformuler (funding is $20M / €18M); Comentr KO (a website, not an app; the Social section now requires a mobile app). Known blind spots: ratings counted on US+GB+FR only miss home-market hits (Indonesia, Türkiye) and Google Play installs. setlog (third Social entrant) à reformuler: a strong BeReal-adjacent target whose scale is hidden by the US+GB+FR ratings window (91k ratings in Japan).
+Third pass (7 Dec, three sections): Publishing entrants Drag Bike, Bi Çay?, Mesai and Spire Survivors are KO (a 10M+ Android hit, Turkish-only local sims, an IP-risky fan tribute) and are excluded from the section by analyst verdict. Social: Bump (amo) à reformuler (funding is $20M / €18M); Comentr KO (a website, not an app; the Social section now requires a mobile app). Known blind spots: ratings counted on US+GB+FR only miss home-market hits (Indonesia, Türkiye) and Google Play installs. setlog (third Social entrant) à reformuler: a strong BeReal-adjacent target whose scale is hidden by the US+GB+FR ratings window (91k ratings in Japan). Fourth pass (widened discovery): Grandma: Black Sea, 타인의 폰 and Build Mogul à reformuler (real local traction, local or midcore themes, the why misstates traction); Projeto Grau 2 KO (Brazilian studio Insanity Group, ~44M Play installs). Recurring blind spots: Google Play installs, the home-store ratings, and companies hidden behind a personal seller name. Chơi Chữ (Foster Lab, Vietnam) à reformuler: indie brand behind a personal seller name, Vietnamese-only content.
 
 **Look at first (as of the review):**
 
@@ -34,16 +34,21 @@ Third pass (7 Dec, three sections): Publishing entrants Drag Bike, Bi Çay?, Mes
 | Bi Çay?: Çay Ocağı Simülatörü | KO | analyst verdict KO: Culturally local, Turkish-only premium game with sub-4 ratings; the studio claim was wrong. |
 | Mesai: Istanbul Delivery | KO | analyst verdict KO: Local mid-core sim with no monetization: not a hybrid-casual publishing fit despite the #1 spike. |
 | Spire Survivors | KO | analyst verdict KO: High IP risk, no traction, not a studio. |
+| Projeto Grau 2 | KO | analyst verdict KO: Established studio with a proven local franchise and tens of millions of installs: outside the Publishing target. |
 
 ---
 
-## Publishing — pépites — 1
+## Publishing — pépites — 5
 
 *small studios (indie/small, < $5M raised or none), solo developers and self-publishing makers; games < 180 days; ranked on recent velocity and chart climb; score ≥ 50. Max 5.*
 
 | # | Item | Owner | Score | Ticket | Analyst verdict |
 |---|---|---|---|---|---|
-| 1 | [Coin Bounce!](#1) | Mobsmile Games | 86 | unknown | **à reformuler** The lever holds; the sentence misses the studio's track record. |
+| 1 | [Coin Bounce!](#1) | Mobsmile Games | 90 | unknown | **à reformuler** The lever holds; the sentence misses the studio's track record. |
+| 2 | [Grandma: Black Sea](#2) | Batn Yuksel (self-publishing developer) | 84 | unknown | **à reformuler** Real early chart signal and a loop that travels, but local theme and no monetization yet; the why contradicts the data. |
+| 3 | [타인의 폰 - 방탈출 추리 게임, 범인 찾기](#3) | Beomjin In (self-publishing developer) | 82 | unknown | **à reformuler** Strong local traction and monetization, wrong figures in the why; narrative genre and an incumbent make the fit soft. |
+| 4 | [Build Mogul:Real Estate Tycoon](#4) | EMRECAN YARDIMCI (self-publishing developer) | 74 | unknown | **à reformuler** Real traction and proven IAP from a solo developer; midcore depth and Turkey-centric content limit the hybrid-casual fit. |
+| 5 | [Chơi Chữ: Đố chữ tiếng Việt](#5) | Thien Nguyen (self-publishing developer) | 60 | unknown | **à reformuler** Lever fits an unfunded indie, but owner type, best-app figure and scale-up story are wrong or overstated. |
 
 ## M&A — studios établis — 2
 
@@ -51,8 +56,8 @@ Third pass (7 Dec, three sections): Publishing entrants Drag Bike, Bi Çay?, Mes
 
 | # | Item | Owner | Score | Ticket | Analyst verdict |
 |---|---|---|---|---|---|
-| 2 | [Everyday Puzzles : Mini-Jeux](#2) | Fanatee | 83 | unknown | **à reformuler** Credible M&A on ownership, but the size is understated; needs revenue data. |
-| 3 | [Yarn Loop: Knit Puzzle](#3) | Spyke Games | 74 | large ticket (BeReal-scale) | **KO** A label of a funded group (Spyke, Moon Active): not acquirable separately. |
+| 6 | [Everyday Puzzles : Mini-Jeux](#6) | Fanatee | 83 | unknown | **à reformuler** Credible M&A on ownership, but the size is understated; needs revenue data. |
+| 7 | [Yarn Loop: Knit Puzzle](#7) | Spyke Games | 74 | large ticket (BeReal-scale) | **KO** A label of a funded group (Spyke, Moon Active): not acquirable separately. |
 
 ## Social — jeunes apps sociales — 3
 
@@ -60,9 +65,9 @@ Third pass (7 Dec, three sections): Publishing entrants Drag Bike, Bi Çay?, Mes
 
 | # | Item | Owner | Score | Ticket | Analyst verdict |
 |---|---|---|---|---|---|
-| 4 | [frenzy - friends only](#4) | Lapse (Science Fiction) | 74 | mid ticket | **à reformuler** Right lever, wrong size: the funding behind the team changes the ticket. |
-| 5 | [범프 - 친구들의 지도](#5) | amo | 70 | mid ticket | **à reformuler** Relevant target with a sourced ex-Zenly team and a live Korea signal, but the funding figure is wrong and the fit claim generic. |
-| 6 | [setlog](#6) | New Chat Inc. (Devin Doty) | 53 | unknown | **à reformuler** Highly relevant to BeReal/Wizz, but the why understates scale (US+GB+FR ratings only) and mislabels it 'independent'. |
+| 8 | [frenzy - friends only](#8) | Lapse (Science Fiction) | 74 | mid ticket | **à reformuler** Right lever, wrong size: the funding behind the team changes the ticket. |
+| 9 | [범프 - 친구들의 지도](#9) | amo | 70 | mid ticket | **à reformuler** Relevant target with a sourced ex-Zenly team and a live Korea signal, but the funding figure is wrong and the fit claim generic. |
+| 10 | [setlog](#10) | New Chat Inc. (Devin Doty) | 53 | unknown | **à reformuler** Highly relevant to BeReal/Wizz, but the why understates scale (US+GB+FR ratings only) and mislabels it 'independent'. |
 
 ## Relationships to build — 3
 
@@ -70,9 +75,9 @@ Third pass (7 Dec, three sections): Publishing entrants Drag Bike, Bi Çay?, Mes
 
 | # | Item | Owner | Score | Ticket | Analyst verdict |
 |---|---|---|---|---|---|
-| 7 | [Tidy Room!](#7) | Circle Games | 76 | mid ticket | **KO** Freshly Tencent-backed: an acquisition is not a near-term option. |
-| 8 | [Block Out! - Color Sort Puzzle](#8) | Grand Games | 76 | large ticket (BeReal-scale) | **KO** Real hits, but acquiring a near-unicorn 7 months after a $70M growth round is unrealistic. |
-| 9 | [Smash Fest!](#9) | Flow Games | 68 | mid ticket | **KO** Freshly Tencent-funded, one-hit studio: no near-term deal. |
+| 11 | [Tidy Room!](#11) | Circle Games | 76 | mid ticket | **KO** Freshly Tencent-backed: an acquisition is not a near-term option. |
+| 12 | [Block Out! - Color Sort Puzzle](#12) | Grand Games | 76 | large ticket (BeReal-scale) | **KO** Real hits, but acquiring a near-unicorn 7 months after a $70M growth round is unrealistic. |
+| 13 | [Smash Fest!](#13) | Flow Games | 68 | mid ticket | **KO** Freshly Tencent-funded, one-hit studio: no near-term deal. |
 
 
 ---
@@ -81,14 +86,15 @@ Third pass (7 Dec, three sections): Publishing entrants Drag Bike, Bi Çay?, Mes
 ## 1. Coin Bounce!
 
 - **Publisher:** MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI — 2 apps, 398 ratings (US+GB+FR), scale **indie**
-- **Section:** Publishing — pépites · **section score:** 86
-  - velocity: 82 — 116.5 ratings/day since release (US+GB+FR)
-  - chart climb: 84 — #7 gb-games, +1 places
+- **Section:** Publishing — pépites · **section score:** 90
+  - velocity: 82 — 116.5 ratings/day since release (US+GB+FR); KR 3.7/day is lower
+  - chart climb: 97 — #2 us-pub-simulation
   - category fit: 100 — hybrid-casual game: An idle arcade coin-physics game with merge and upgrade meta.
 - **Owner:** Mobsmile Games
 - **Lever:** Publishing · **Ticket:** unknown · **Voodoo Fit score:** 91 (coverage 0.65)
 - **Category:** hybrid-casual game · **Feed:** launches · **Tags:** pre-funding — sign before VCs arrive
 - **Age:** 13 days (released 2026-11-24) · **Velocity:** 116.5 ratings/day since release (US+GB+FR)
+  - local (KR, Publishing only): 48 ratings, 3.7/day since release — [App Store KR](https://apps.apple.com/kr/app/id6825053673)
 - **Weighted rating:** 4.64 over 1,515 ratings (US+GB+FR)
 - **Discovered in:** FR, GB, KR, US
 - **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
@@ -155,7 +161,302 @@ Commentaire :
 ---
 
 <a id="2"></a>
-## 2. Everyday Puzzles : Mini-Jeux
+## 2. Grandma: Black Sea
+
+- **Publisher:** Batn Yuksel — 1 apps, 0 ratings (US+GB+FR), scale **indie**
+- **Section:** Publishing — pépites · **section score:** 84
+  - velocity: 70 — 46.0 ratings/day in TR, since release (184 TR ratings in 4 days); local beats 0.0 ratings/day since release (US+GB+FR)
+  - chart climb: 97 — #2 tr-pub-casual
+  - category fit: 100 — hybrid-casual game: Casual farming and order-filling loop with village-life meta.
+- **Owner:** Batn Yuksel (self-publishing developer)
+- **Lever:** Publishing · **Ticket:** unknown · **Voodoo Fit score:** 51 (coverage 0.65)
+- **Category:** hybrid-casual game · **Feed:** launches · **Tags:** —
+- **Age:** 4 days (released 2026-12-03) · **Velocity:** 0.0 ratings/day since release (US+GB+FR)
+  - local (TR, Publishing only): 184 ratings, 46.0/day since release — [App Store TR](https://apps.apple.com/tr/app/id6840443674)
+- **Weighted rating:** None over 0 ratings (US+GB+FR)
+- **Discovered in:** TR
+- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
+
+**Owner**
+
+- **Batn Yuksel (self-publishing developer)** (individual, None): Inferred: the App Store seller is a person's name with no company form (a self-publishing developer). Not researched.
+- Evidence (collected 2026-12-07): [developer site](https://ryuatelier.org) · [privacy policy](https://ryuatelier.org/privacy)
+
+**Why it matters** *(AI summary)*: Publishing: solo developer with no traction or funding found; Voodoo would sign the game rather than buy the studio.
+
+| Sub-score | Weight | Value | Basis | Justification |
+|---|---|---|---|---|
+| Momentum | 0.30 | 20 | data | 0.0 ratings/day since release on US+GB+FR, app 4 days old (found via #3 on tr-games, local rank not scored). |
+| Category fit | 0.25 | 100 | ai_judgement | hybrid-casual game: Casual farming and order-filling loop with village-life meta. |
+| Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
+| Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
+| Acquirability | 0.10 | 20 | data (App Store) | Measured publisher size (funding unknown): Batn Yuksel, indie: 1 apps and 0 ratings in total on the US+GB+FR App Stores (≤ 3 apps and ≤ 5,755 ratings → indie). Treated as ~$0.5M raised. Momentum 20 against $0.5M (funding factor 100/100). |
+
+**Lever rule (code, measured data):** Small studio (indie: 1 apps, 0 ratings in total), no real hit yet (best app 0 ratings ≤ 100,000 on US+GB+FR, no app in a top-grossing chart), no funding found: Voodoo would sign the game, not the studio.
+
+**Links**
+
+[App Store US](https://apps.apple.com/us/app/id6840443674) · [App Store GB](https://apps.apple.com/gb/app/id6840443674) · [App Store FR](https://apps.apple.com/fr/app/id6840443674)
+
+[Publisher page](https://apps.apple.com/us/developer/id6840443676)
+
+**Funding**
+
+Funding: unknown — not checked yet.
+
+### Analyst review
+
+- **Studio:** Individual seller Batn Yuksel, brand RyuAtelier; no other game.
+- **Country:** Türkiye (inferred: Trabzon setting)
+- **Real size:** Solo (inferred).
+- **Other games:** None; not on Google Play.
+- **Funding:** Not found.
+- **Publisher / group:** No publisher. #2 TR Top Free Casual, 184 TR ratings (4.69) in 4 days; rewarded ads only, no IAP.
+
+**Lever (Publishing) — credible?** Hay Day-type farming loop that travels, but heavily local content (Trabzon, horon, hazelnuts, tea) needing a reskin, midcore rather than hybrid-casual, no retention or monetization proof at 4 days: watch, don't sign yet.
+
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** 'no traction' is false (#2 TR Casual); 'solo developer' unproven (RyuAtelier brand); closing phrase generic.
+
+> Proposed rewrite: *Four-day-old Black Sea farming sim, #2 TR Casual, 184 ratings, rewarded ads only, by individual seller Batn Yuksel (RyuAtelier); Turkish-village theme would need a global reskin.*
+
+**Analyst verdict: à reformuler** — Real early chart signal and a loop that travels, but local theme and no monetization yet; the why contradicts the data.
+
+Sources:
+
+- [App Store TR](https://apps.apple.com/tr/app/id6840443674)
+- [iTunes lookup TR](https://itunes.apple.com/lookup?id=6840443674&country=tr)
+- [RyuAtelier](https://ryuatelier.org)
+
+**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
+
+Commentaire : 
+
+
+---
+
+<a id="3"></a>
+## 3. 타인의 폰 - 방탈출 추리 게임, 범인 찾기
+
+- **Publisher:** Beomjin In — 8 apps, 10 ratings (US+GB+FR), scale **small**
+- **Section:** Publishing — pépites · **section score:** 82
+  - velocity: 71 — 48.4 ratings/day in KR, since release (2,227 KR ratings in 46 days); local beats 0.2 ratings/day since release (US+GB+FR)
+  - chart climb: 94 — #3 kr-games
+  - category fit: 90 — casual/puzzle game: Mystery deduction puzzle played by searching a stranger's phone for clues.
+- **Owner:** Beomjin In (self-publishing developer)
+- **Lever:** Publishing · **Ticket:** unknown · **Voodoo Fit score:** 46 (coverage 0.65)
+- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** —
+- **Age:** 46 days (released 2026-10-22) · **Velocity:** 0.2 ratings/day since release (US+GB+FR)
+  - local (KR, Publishing only): 2,227 ratings, 48.4/day since release — [App Store KR](https://apps.apple.com/kr/app/id6824876279)
+- **Weighted rating:** 5.0 over 10 ratings (US+GB+FR)
+- **Discovered in:** KR
+- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
+
+**Owner**
+
+- **Beomjin In (self-publishing developer)** (individual, None): Inferred: the App Store seller is a person's name with no company form (a self-publishing developer). Not researched.
+
+**Why it matters** *(AI summary)*: Publishing: a solo developer with no real hit yet (10 ratings) and no funding found; Voodoo would sign the game, not the studio.
+
+| Sub-score | Weight | Value | Basis | Justification |
+|---|---|---|---|---|
+| Momentum | 0.30 | 20 | data | 0.2 ratings/day since release on US+GB+FR, app 46 days old (found via #3 on kr-games, local rank not scored). |
+| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Mystery deduction puzzle played by searching a stranger's phone for clues. |
+| Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
+| Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
+| Acquirability | 0.10 | 16 | data (App Store) | Measured publisher size (funding unknown): Beomjin In, small: 8 apps and 10 ratings in total on the US+GB+FR App Stores (≤ 15 apps and ≤ 115,100 ratings → small). Treated as ~$5M raised. Momentum 20 against $5M (funding factor 79/100). |
+
+**Lever rule (code, measured data):** Small studio (small: 8 apps, 10 ratings in total), no real hit yet (best app 10 ratings ≤ 100,000 on US+GB+FR, no app in a top-grossing chart), no funding found: Voodoo would sign the game, not the studio.
+
+**Links**
+
+[App Store US](https://apps.apple.com/us/app/id6824876279) · [App Store GB](https://apps.apple.com/gb/app/id6824876279) · [App Store FR](https://apps.apple.com/fr/app/id6824876279)
+
+[Publisher page](https://apps.apple.com/us/developer/id1791890813)
+
+**Funding**
+
+Funding: unknown — not checked yet.
+
+### Analyst review
+
+- **Studio:** Beomjin In (Korean sole proprietor; Google Play name BeomCoading).
+- **Country:** South Korea
+- **Real size:** Solo; recruits writers.
+- **Other games:** 7 small apps (≤ 5 ratings each); no prior hit.
+- **Funding:** Not found.
+- **Publisher / group:** No publisher. #1 KR Top Free Adventure, 2,227 KR ratings (4.90) in 46 days; Google Play 10,000+ installs; ads + IAP (subscription ₩5,900/month, case tickets); weekly new cases; KO/EN/JA.
+
+**Lever (Publishing) — credible?** The phone-investigation format travels (Peek a Phone: 5M+ Play installs) but has an incumbent; content-driven narrative game whose growth depends on writing and localization more than creative UA: soft Publishing fit.
+
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** 'no real hit yet (10 ratings)' is wrong: 2,227 KR ratings, #1 KR Adventure.
+
+> Proposed rewrite: *Solo Korean developer Beomjin In: phone-detective game #1 KR Adventure, 2,227 ratings in 46 days, subscription + ads; format proven globally by Peek a Phone (5M+ Play).*
+
+**Analyst verdict: à reformuler** — Strong local traction and monetization, wrong figures in the why; narrative genre and an incumbent make the fit soft.
+
+Sources:
+
+- [App Store KR](https://apps.apple.com/kr/app/id6824876279)
+- [Google Play](https://play.google.com/store/apps/details?id=com.www.phonemystery)
+- [Peek a Phone](https://play.google.com/store/apps/details?id=com.peekaphone.app)
+
+**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
+
+Commentaire : 
+
+
+---
+
+<a id="4"></a>
+## 4. Build Mogul:Real Estate Tycoon
+
+- **Publisher:** EMRECAN YARDIMCI — 3 apps, 15 ratings (US+GB+FR), scale **indie**
+- **Section:** Publishing — pépites · **section score:** 74
+  - velocity: 76 — 74.9 ratings/day in TR, since release (4,717 TR ratings in 63 days); local beats 0.7 ratings/day since release (US+GB+FR)
+  - chart climb: 85 — #6 tr-pub-simulation
+  - category fit: 50 — midcore game: Real estate tycoon with land buying, project design, pricing and multi-country economy is a deeper management sim.
+- **Owner:** EMRECAN YARDIMCI (self-publishing developer)
+- **Lever:** Publishing · **Ticket:** unknown · **Voodoo Fit score:** 41 (coverage 0.85)
+- **Category:** midcore game · **Feed:** studios · **Tags:** —
+- **Age:** 63 days (released 2026-10-05) · **Velocity:** 0.7 ratings/day since release (US+GB+FR)
+  - local (TR, Publishing only): 4,717 ratings, 74.9/day since release — [App Store TR](https://apps.apple.com/tr/app/id6816848328)
+- **Weighted rating:** 4.56 over 43 ratings (US+GB+FR)
+- **Discovered in:** TR
+- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #65 TR (all: TR #65)
+
+**Owner**
+
+- **EMRECAN YARDIMCI (self-publishing developer)** (individual, None): Inferred: the App Store seller is a person's name with no company form (a self-publishing developer). Not researched.
+- Evidence (collected 2026-12-07): [developer site](https://www.web-tasarimcim.com) · [privacy policy](https://www.web-tasarimcim.com/muteahhit/gizlilik.html) · contact e-mails: [email removed]
+
+**Why it matters** *(AI summary)*: Publishing: solo developer EMRECAN YARDIMCI already reaches #65 top-grossing in TR with tiny reach; Voodoo would sign the game, not buy the studio.
+
+| Sub-score | Weight | Value | Basis | Justification |
+|---|---|---|---|---|
+| Momentum | 0.30 | 20 | data | 0.7 ratings/day since release on US+GB+FR, app 63 days old (found via #14 on tr-games, local rank not scored). |
+| Category fit | 0.25 | 50 | ai_judgement | midcore game: Real estate tycoon with land buying, project design, pricing and multi-country economy is a deeper management sim. |
+| Monetization headroom | 0.20 | 70 | data | Measured: #65 top-grossing Games TR (ranks {'TR': 65}): monetization is proven. |
+| Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
+| Acquirability | 0.10 | 20 | data (App Store) | Measured publisher size (funding unknown): EMRECAN YARDIMCI, indie: 3 apps and 15 ratings in total on the US+GB+FR App Stores (≤ 3 apps and ≤ 5,755 ratings → indie). Treated as ~$0.5M raised. Momentum 20 against $0.5M (funding factor 100/100). |
+
+**Lever rule (code, measured data):** Solo developer (EMRECAN YARDIMCI (self-publishing developer): a person, not a company): never M&A; Voodoo would sign the game. Measured: 3 apps, 15 ratings (US+GB+FR).
+
+**Links**
+
+[App Store US](https://apps.apple.com/us/app/id6816848328) · [App Store GB](https://apps.apple.com/gb/app/id6816848328) · [App Store FR](https://apps.apple.com/fr/app/id6816848328)
+
+[Publisher page](https://apps.apple.com/us/developer/id6815785544)
+
+**Funding**
+
+Funding: unknown — not checked yet.
+
+### Analyst review
+
+- **Studio:** Emrecan Yardımcı (individual seller; Google Play name Ecy Games).
+- **Country:** Türkiye (inferred)
+- **Real size:** Solo.
+- **Other games:** Taksi Simülasyonu (17 ratings), Halı Saha Patronu Tycoon (6); no prior hit.
+- **Funding:** Not found.
+- **Publisher / group:** No publisher. 4,717 TR ratings (4.63) in 2 months; Google Play 100,000+ installs; IAP (₺9.99–319.99, remove ads ₺249.99) + rewarded ads; #3 TR Top Free Strategy on the store page.
+
+**Lever (Publishing) — credible?** A solo developer already monetizing through IAP is a real Publishing profile, but the game is a deep, menu-heavy midcore tycoon anchored in Turkey (81 provinces, Kanal Istanbul) despite DE/US/FR/ES maps: plausible for a midcore label, weak for Voodoo's hybrid-casual core.
+
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** 'tiny reach' vague and unsourced; closing phrase generic; trade name Ecy Games missing.
+
+> Proposed rewrite: *Solo Turkish developer Emrecan Yardımcı (Ecy Games): real-estate tycoon with 4,717 TR ratings and 100K+ Play installs in two months, IAP-monetized; Turkey-centric midcore content.*
+
+**Analyst verdict: à reformuler** — Real traction and proven IAP from a solo developer; midcore depth and Turkey-centric content limit the hybrid-casual fit.
+
+Sources:
+
+- [App Store TR](https://apps.apple.com/tr/app/id6816848328)
+- [Google Play](https://play.google.com/store/apps/details?id=com.emrecanyardimci.muteahhitpatronu.android)
+
+**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
+
+Commentaire : 
+
+
+---
+
+<a id="5"></a>
+## 5. Chơi Chữ: Đố chữ tiếng Việt
+
+- **Publisher:** Thien Nguyen — 4 apps, 238 ratings (US+GB+FR), scale **small**
+- **Section:** Publishing — pépites · **section score:** 60
+  - velocity: 34 — 2.9 ratings/day in VN, since release (427 VN ratings in 148 days); local beats 0.1 ratings/day since release (US+GB+FR)
+  - chart climb: 85 — #6 vn-pub-word
+  - category fit: 90 — casual/puzzle game: Vietnamese word puzzles: word search, letter matching and quizzes.
+- **Owner:** Thien Nguyen (self-publishing developer)
+- **Lever:** Publishing · **Ticket:** unknown · **Voodoo Fit score:** 46 (coverage 0.65)
+- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** —
+- **Age:** 148 days (released 2026-07-12) · **Velocity:** 0.1 ratings/day since release (US+GB+FR)
+  - local (VN, Publishing only): 427 ratings, 2.9/day since release — [App Store VN](https://apps.apple.com/vn/app/id6789813779)
+- **Weighted rating:** 4.64 over 11 ratings (US+GB+FR)
+- **Discovered in:** VN
+- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
+
+**Owner**
+
+- **Thien Nguyen (self-publishing developer)** (individual, None): Inferred: the App Store seller is a person's name with no company form (a self-publishing developer). Not researched.
+- Evidence (collected 2026-12-07): [developer site](https://foster-lab.cloud/choi-chu/index.html) · [privacy policy](https://foster-lab.cloud/privacy/choi-chu.html) · contact e-mails: [email removed], [email removed]
+
+**Why it matters** *(AI summary)*: Publishing: an individual developer (best app 217 ratings, no top-grossing app), so Voodoo would sign the word game, not buy.
+
+| Sub-score | Weight | Value | Basis | Justification |
+|---|---|---|---|---|
+| Momentum | 0.30 | 20 | data | 0.1 ratings/day since release on US+GB+FR, app 148 days old (found via #6 on vn-pub-word, local rank not scored). |
+| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Vietnamese word puzzles: word search, letter matching and quizzes. |
+| Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
+| Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
+| Acquirability | 0.10 | 16 | data (App Store) | Measured publisher size (funding unknown): Thien Nguyen, small: 4 apps and 238 ratings in total on the US+GB+FR App Stores (≤ 15 apps and ≤ 115,100 ratings → small). Treated as ~$5M raised. Momentum 20 against $5M (funding factor 79/100). |
+
+**Lever rule (code, measured data):** Small studio (small: 4 apps, 238 ratings in total), no real hit yet (best app 217 ratings ≤ 100,000 on US+GB+FR, no app in a top-grossing chart), no funding found: Voodoo would sign the game, not the studio.
+
+**Links**
+
+[App Store US](https://apps.apple.com/us/app/id6789813779) · [App Store GB](https://apps.apple.com/gb/app/id6789813779) · [App Store FR](https://apps.apple.com/fr/app/id6789813779)
+
+[Publisher page](https://apps.apple.com/us/developer/id1359829457)
+
+**Funding**
+
+Funding: unknown — not checked yet.
+
+### Analyst review
+
+- **Studio:** Foster Lab (Ho Chi Minh City), seller name Thien Nguyen; brand shown in the copyright line and on Google Play.
+- **Country:** Vietnam
+- **Real size:** Not found (looks like one person or a very small team).
+- **Other games:** Đuổi Hình Bắt Chữ (12,618 VN ratings, 500K+ Play installs), Đố Vui Hại Não (50K+ Play), Brain Snap.
+- **Funding:** None found.
+- **Publisher / group:** Self-published. 427 VN ratings (4.75) since 12 Jul 2026; Play 10,000+ installs, #3 top free Word; ads only (rewarded).
+
+**Lever (Publishing) — credible?** Publishing fits an unfunded indie with ads-only monetization and early VN traction, but the content is Vietnamese-only (proverbs, history, places): Voodoo would sign a localized remake of the mechanics, not this build for global UA.
+
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** 'an individual developer' wrong (Foster Lab brand); 'best app 217 ratings' wrong (sister app 12,618 VN ratings); 'sign the word game' ignores the Vietnamese-only content.
+
+> Proposed rewrite: *Foster Lab (seller Thien Nguyen, HCMC), no funding found, ads-only; best app 12.6K VN ratings. Vietnamese-only content: Voodoo would sign a localized remake.*
+
+**Analyst verdict: à reformuler** — Lever fits an unfunded indie, but owner type, best-app figure and scale-up story are wrong or overstated.
+
+Sources:
+
+- [App Store VN](https://apps.apple.com/vn/app/id6789813779)
+- [Google Play](https://play.google.com/store/apps/details?id=com.fosterlab.choichu&hl=en&gl=vn)
+- [Catalogue VN](https://itunes.apple.com/lookup?id=1359829457&entity=software&country=vn)
+- [Foster Lab](https://foster-lab.cloud/index.html)
+
+**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
+
+Commentaire : 
+
+
+---
+
+<a id="6"></a>
+## 6. Everyday Puzzles : Mini-Jeux
 
 - **Publisher:** Fanatee, Inc. — 8 apps, 828,709 ratings (US+GB+FR), scale **mid**
 - **Section:** M&A — studios établis · **section score:** 83
@@ -164,7 +465,7 @@ Commentaire :
 - **Category:** casual/puzzle game · **Feed:** studios · **Tags:** bootstrapped — founder-owned, no VC preferences
 - **Age:** 1783 days (released 2022-01-19) · **Velocity:** 29.5 ratings/day since release (US+GB+FR)
 - **Weighted rating:** 4.73 over 52,540 ratings (US+GB+FR)
-- **Discovered in:** FR
+- **Discovered in:** FR, GB, TR, US
 - **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
 
 **Owner**
@@ -228,8 +529,8 @@ Commentaire :
 
 ---
 
-<a id="3"></a>
-## 3. Yarn Loop: Knit Puzzle
+<a id="7"></a>
+## 7. Yarn Loop: Knit Puzzle
 
 - **Publisher:** Combo Yazilim Anonim Sirketi — 6 apps, 138,845 ratings (US+GB+FR), scale **mid**
 - **Section:** M&A — studios établis · **section score:** 74
@@ -238,7 +539,7 @@ Commentaire :
 - **Category:** casual/puzzle game · **Feed:** studios · **Tags:** contact on another company's domain (spykegames.com), strategic shareholder: Moon Active
 - **Age:** 381 days (released 2025-11-21) · **Velocity:** 218.8 ratings/day since release (US+GB+FR)
 - **Weighted rating:** 4.76 over 83,354 ratings (US+GB+FR)
-- **Discovered in:** FR, GB, US
+- **Discovered in:** FR, GB, KR, US
 - **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #34 US (all: US #34, GB #39, FR #85) · publisher's other apps: Cube Smash - Puzzle Game #42 GB
 
 **Owner**
@@ -312,8 +613,8 @@ Commentaire :
 
 ---
 
-<a id="4"></a>
-## 4. frenzy - friends only
+<a id="8"></a>
+## 8. frenzy - friends only
 
 - **Publisher:** Fire Apps Ltd — 1 apps, 11,308 ratings (US+GB+FR), scale **small**
 - **Section:** Social — jeunes apps sociales · **section score:** 74
@@ -400,8 +701,8 @@ Commentaire :
 
 ---
 
-<a id="5"></a>
-## 5. 범프 - 친구들의 지도
+<a id="9"></a>
+## 9. 범프 - 친구들의 지도
 
 - **Publisher:** amo — 2 apps, 23,218 ratings (US+GB+FR), scale **small**
 - **Section:** Social — jeunes apps sociales · **section score:** 70
@@ -482,8 +783,8 @@ Commentaire :
 
 ---
 
-<a id="6"></a>
-## 6. setlog
+<a id="10"></a>
+## 10. setlog
 
 - **Publisher:** New Chat Inc. — 1 apps, 821 ratings (US+GB+FR), scale **indie**
 - **Section:** Social — jeunes apps sociales · **section score:** 53
@@ -559,8 +860,8 @@ Commentaire :
 
 ---
 
-<a id="7"></a>
-## 7. Tidy Room!
+<a id="11"></a>
+## 11. Tidy Room!
 
 - **Publisher:** Circle Games Teknoloji Anonim Sirketi — 4 apps, 30,914 ratings (US+GB+FR), scale **small**
 - **Section:** Relationships to build · **section score:** 76 · **why not M&A:** round led by strategic Tencent on 2026-09-24 (< 12 months)
@@ -568,8 +869,11 @@ Commentaire :
 - **Lever:** M&A · **Ticket:** mid ticket · **Voodoo Fit score:** 76 (coverage 1.0)
 - **Category:** casual/puzzle game · **Feed:** launches · **Tags:** fast riser, recently funded by strategic
 - **Age:** 19 days (released 2026-11-18) · **Velocity:** 1,327.4 ratings/day since release (US+GB+FR)
+  - local (KR, Publishing only): 1,056 ratings, 55.6/day since release — [App Store KR](https://apps.apple.com/kr/app/id6831317859)
+  - local (TR, Publishing only): 47 ratings, 2.5/day since release — [App Store TR](https://apps.apple.com/tr/app/id6831317859)
+  - local (VN, Publishing only): 583 ratings, 30.7/day since release — [App Store VN](https://apps.apple.com/vn/app/id6831317859)
 - **Weighted rating:** 4.72 over 25,221 ratings (US+GB+FR)
-- **Discovered in:** FR, GB, KR, US, VN
+- **Discovered in:** FR, GB, KR, TR, US, VN
 - **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #60 US (all: US #60, GB #77)
 
 **Owner**
@@ -640,8 +944,8 @@ Commentaire :
 
 ---
 
-<a id="8"></a>
-## 8. Block Out! - Color Sort Puzzle
+<a id="12"></a>
+## 12. Block Out! - Color Sort Puzzle
 
 - **Publisher:** GRAND GAMES OYUN VE YAZILIM ANONIM SIRKETI — 8 apps, 1,574,969 ratings (US+GB+FR), scale **mid**
 - **Section:** Relationships to build · **section score:** 76 · **why not M&A:** $70M round on 2026-05-11 led by Balderton Capital (< 12 months)
@@ -650,7 +954,7 @@ Commentaire :
 - **Category:** casual/puzzle game · **Feed:** studios · **Tags:** recent round > $50M
 - **Age:** 402 days (released 2025-10-31) · **Velocity:** 1,291.8 ratings/day since release (US+GB+FR)
 - **Weighted rating:** 4.69 over 519,291 ratings (US+GB+FR)
-- **Discovered in:** FR, GB, KR, US
+- **Discovered in:** FR, GB, KR, TR, US
 - **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #28 GB (all: US #29, GB #28, FR #61, TR #91) · publisher's other apps: Magic Sort! #27 US, Maze Out! - Tap Puzzle #61 US
 
 **Owner**
@@ -720,8 +1024,8 @@ Commentaire :
 
 ---
 
-<a id="9"></a>
-## 9. Smash Fest!
+<a id="13"></a>
+## 13. Smash Fest!
 
 - **Publisher:** Flow Games Bilisim Yazilim ve Pazarlama Anonim Sirketi — 1 apps, 707,177 ratings (US+GB+FR), scale **mid**
 - **Section:** Relationships to build · **section score:** 68 · **why not M&A:** round led by strategic Tencent on 2026-10-13 (< 12 months)
@@ -730,7 +1034,7 @@ Commentaire :
 - **Category:** hybrid-casual game · **Feed:** studios · **Tags:** recently funded by strategic
 - **Age:** 356 days (released 2025-12-16) · **Velocity:** 1,988.0 ratings/day since release (US+GB+FR)
 - **Weighted rating:** 4.7 over 707,716 ratings (US+GB+FR)
-- **Discovered in:** TR
+- **Discovered in:** FR, GB, TR, US
 - **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
 
 **Owner**

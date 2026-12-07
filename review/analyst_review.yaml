@@ -18,7 +18,11 @@ summary: 'Result: 0 OK, 3 à reformuler, 7 KO. The scoring is not at fault on mo
   Turkish-only local sims, an IP-risky fan tribute) and are excluded from the section by analyst verdict. Social: Bump (amo) à reformuler
   (funding is $20M / €18M); Comentr KO (a website, not an app; the Social section now requires a mobile app). Known blind spots: ratings
   counted on US+GB+FR only miss home-market hits (Indonesia, Türkiye) and Google Play installs. setlog (third Social entrant) à reformuler:
-  a strong BeReal-adjacent target whose scale is hidden by the US+GB+FR ratings window (91k ratings in Japan).'
+  a strong BeReal-adjacent target whose scale is hidden by the US+GB+FR ratings window (91k ratings in Japan). Fourth pass (widened
+  discovery): Grandma: Black Sea, 타인의 폰 and Build Mogul à reformuler (real local traction, local or midcore themes, the why misstates
+  traction); Projeto Grau 2 KO (Brazilian studio Insanity Group, ~44M Play installs). Recurring blind spots: Google Play installs, the
+  home-store ratings, and companies hidden behind a personal seller name. Chơi Chữ (Foster Lab, Vietnam) à reformuler: indie brand behind
+  a personal seller name, Vietnamese-only content.'
 priorities:
 - '**Coin Bounce! (Mobsmile Games)**: the only clean Publishing case. Check Google Play for an existing Android publisher (Venturesis),
   then contact the founders.'
@@ -437,3 +441,103 @@ items:
     - Sensor Tower https://sensortower.com/ko/blog/setlog-ranks-no-2-among-social-media-apps-by-downloads-in-japan-and-korea
     - Business Insider JP https://www.businessinsider.jp/article/2611-setlog-sns-youth-connection/
     - JP Social chart https://itunes.apple.com/jp/rss/topfreeapplications/limit=100/genre=6005/json
+  '6840443674':
+    studio: Individual seller Batn Yuksel, brand RyuAtelier; no other game.
+    country: 'Türkiye (inferred: Trabzon setting)'
+    size: Solo (inferred).
+    other_games: None; not on Google Play.
+    funding: Not found.
+    publisher: 'No publisher. #2 TR Top Free Casual, 184 TR ratings (4.69) in 4 days; rewarded ads only, no IAP.'
+    lever_judgement: 'Hay Day-type farming loop that travels, but heavily local content (Trabzon, horon, hazelnuts, tea) needing a reskin,
+      midcore rather than hybrid-casual, no retention or monetization proof at 4 days: watch, don''t sign yet.'
+    wording_issues: '''no traction'' is false (#2 TR Casual); ''solo developer'' unproven (RyuAtelier brand); closing phrase generic.'
+    rewrite: 'Four-day-old Black Sea farming sim, #2 TR Casual, 184 ratings, rewarded ads only, by individual seller Batn Yuksel (RyuAtelier);
+      Turkish-village theme would need a global reskin.'
+    verdict: à reformuler
+    justification: Real early chart signal and a loop that travels, but local theme and no monetization yet; the why contradicts the
+      data.
+    sources:
+    - App Store TR https://apps.apple.com/tr/app/id6840443674
+    - iTunes lookup TR https://itunes.apple.com/lookup?id=6840443674&country=tr
+    - RyuAtelier https://ryuatelier.org
+  '6824876279':
+    studio: Beomjin In (Korean sole proprietor; Google Play name BeomCoading).
+    country: South Korea
+    size: Solo; recruits writers.
+    other_games: 7 small apps (≤ 5 ratings each); no prior hit.
+    funding: Not found.
+    publisher: 'No publisher. #1 KR Top Free Adventure, 2,227 KR ratings (4.90) in 46 days; Google Play 10,000+ installs; ads + IAP
+      (subscription ₩5,900/month, case tickets); weekly new cases; KO/EN/JA.'
+    lever_judgement: 'The phone-investigation format travels (Peek a Phone: 5M+ Play installs) but has an incumbent; content-driven
+      narrative game whose growth depends on writing and localization more than creative UA: soft Publishing fit.'
+    wording_issues: '''no real hit yet (10 ratings)'' is wrong: 2,227 KR ratings, #1 KR Adventure.'
+    rewrite: 'Solo Korean developer Beomjin In: phone-detective game #1 KR Adventure, 2,227 ratings in 46 days, subscription + ads;
+      format proven globally by Peek a Phone (5M+ Play).'
+    verdict: à reformuler
+    justification: Strong local traction and monetization, wrong figures in the why; narrative genre and an incumbent make the fit soft.
+    sources:
+    - App Store KR https://apps.apple.com/kr/app/id6824876279
+    - Google Play https://play.google.com/store/apps/details?id=com.www.phonemystery
+    - Peek a Phone https://play.google.com/store/apps/details?id=com.peekaphone.app
+  '6816848328':
+    studio: Emrecan Yardımcı (individual seller; Google Play name Ecy Games).
+    country: Türkiye (inferred)
+    size: Solo.
+    other_games: Taksi Simülasyonu (17 ratings), Halı Saha Patronu Tycoon (6); no prior hit.
+    funding: Not found.
+    publisher: 'No publisher. 4,717 TR ratings (4.63) in 2 months; Google Play 100,000+ installs; IAP (₺9.99–319.99, remove ads ₺249.99)
+      + rewarded ads; #3 TR Top Free Strategy on the store page.'
+    lever_judgement: 'A solo developer already monetizing through IAP is a real Publishing profile, but the game is a deep, menu-heavy
+      midcore tycoon anchored in Turkey (81 provinces, Kanal Istanbul) despite DE/US/FR/ES maps: plausible for a midcore label, weak
+      for Voodoo''s hybrid-casual core.'
+    wording_issues: '''tiny reach'' vague and unsourced; closing phrase generic; trade name Ecy Games missing.'
+    rewrite: 'Solo Turkish developer Emrecan Yardımcı (Ecy Games): real-estate tycoon with 4,717 TR ratings and 100K+ Play installs
+      in two months, IAP-monetized; Turkey-centric midcore content.'
+    verdict: à reformuler
+    justification: Real traction and proven IAP from a solo developer; midcore depth and Turkey-centric content limit the hybrid-casual
+      fit.
+    sources:
+    - App Store TR https://apps.apple.com/tr/app/id6816848328
+    - Google Play https://play.google.com/store/apps/details?id=com.emrecanyardimci.muteahhitpatronu.android
+  '6816267506':
+    studio: INSANITY GROUP LTDA (Suzano, SP; CNPJ 54.590.519/0001-04), partners Anderson Mateus de Lima and Iago Pereira de Oliveira;
+      the App Store seller name hides the company.
+    country: Brazil
+    size: Small company, 2 partners.
+    other_games: 'Projeto Grau (22M Play installs), Grau Brasil (9.7M), Mil Grau (2.3M): ~44M Play installs in total.'
+    funding: Not found.
+    publisher: Self-published. 89,368 BR ratings; Google Play 10M+ installs in ~2 months; ads.
+    lever_judgement: 'Not a pépite: an established Brazilian studio with a multi-hit franchise, already scaling on ads, strongly local
+      theme (Brazilian ''grau'' wheelie culture, Portuguese only). At most an M&A or partnership conversation.'
+    wording_issues: '''solo developer'' wrong (company with 2 partners); ''no real hit yet (best app 5,175 ratings)'' wrong (US store
+      only; 22M Play installs for game 1).'
+    rewrite: 'Brazilian studio Insanity Group: Projeto Grau franchise, 22M Play installs for the first game, 10M+ for this sequel in
+      two months, ad-monetized; already a hit.'
+    verdict: KO
+    justification: 'Established studio with a proven local franchise and tens of millions of installs: outside the Publishing target.'
+    exclude_from_section: true
+    sources:
+    - App Store BR https://apps.apple.com/br/app/id6816267506
+    - Google Play https://play.google.com/store/apps/details?id=com.InsanityGroup.ProjetoGrau2
+    - Google Play Projeto Grau https://play.google.com/store/apps/details?id=com.TechGameGroup.ProjetoGrau
+    - CNPJ https://cnpja.com/office/54590519000104
+  '6789813779':
+    studio: Foster Lab (Ho Chi Minh City), seller name Thien Nguyen; brand shown in the copyright line and on Google Play.
+    country: Vietnam
+    size: Not found (looks like one person or a very small team).
+    other_games: Đuổi Hình Bắt Chữ (12,618 VN ratings, 500K+ Play installs), Đố Vui Hại Não (50K+ Play), Brain Snap.
+    funding: None found.
+    publisher: 'Self-published. 427 VN ratings (4.75) since 12 Jul 2026; Play 10,000+ installs, #3 top free Word; ads only (rewarded).'
+    lever_judgement: 'Publishing fits an unfunded indie with ads-only monetization and early VN traction, but the content is Vietnamese-only
+      (proverbs, history, places): Voodoo would sign a localized remake of the mechanics, not this build for global UA.'
+    wording_issues: '''an individual developer'' wrong (Foster Lab brand); ''best app 217 ratings'' wrong (sister app 12,618 VN ratings);
+      ''sign the word game'' ignores the Vietnamese-only content.'
+    rewrite: 'Foster Lab (seller Thien Nguyen, HCMC), no funding found, ads-only; best app 12.6K VN ratings. Vietnamese-only content:
+      Voodoo would sign a localized remake.'
+    verdict: à reformuler
+    justification: Lever fits an unfunded indie, but owner type, best-app figure and scale-up story are wrong or overstated.
+    sources:
+    - App Store VN https://apps.apple.com/vn/app/id6789813779
+    - Google Play https://play.google.com/store/apps/details?id=com.fosterlab.choichu&hl=en&gl=vn
+    - Catalogue VN https://itunes.apple.com/lookup?id=1359829457&entity=software&country=vn
+    - Foster Lab https://foster-lab.cloud/index.html

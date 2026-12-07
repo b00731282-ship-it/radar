@@ -447,6 +447,19 @@ class TestOwnerRules(unittest.TestCase):
         self.assertEqual(secs["publishing"], [])
         self.assertIn("analyst verdict KO", g["section"]["reason"])
 
+    def test_local_velocity_only_in_publishing(self):
+        from sections import publishing_score, social_score
+        it = item(name="L", velocity={"days_since_release": 20, "ratings_per_day": 1.0, "app_ratings": 20,
+                                      "local_best": {"country": "TR", "ratings_per_day": 400.0, "basis": "since release"}})
+        it["score"] = {"category_fit": {"value": 100, "why": "t"}}
+        pub = publishing_score(it, CFG["sections"]["publishing"], CFG)["parts"]["velocity"]
+        soc = social_score(it, CFG["sections"]["social"], CFG)["parts"]["velocity"]
+        self.assertIn("in TR", pub["why"])
+        self.assertGreater(pub["value"], soc["value"])            # Social keeps the US+GB+FR base
+        it["velocity"]["ratings_per_day"] = 900.0                 # base higher than local: base wins
+        pub2 = publishing_score(it, CFG["sections"]["publishing"], CFG)["parts"]["velocity"]
+        self.assertIn("is lower", pub2["why"])
+
     def test_funding_looked_up_on_owner_first(self):
         fc = load_config("funding.yaml")
         f = funding_for("Combo Yazilim Anonim Sirketi", fc, TCFG, owner="Spyke Games")

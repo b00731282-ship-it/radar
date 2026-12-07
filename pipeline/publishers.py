@@ -183,6 +183,8 @@ def funding_for(seller: Optional[str], fcfg: dict, tcfg: dict, owner: Optional[s
 def is_game(item: dict) -> bool:
     m = item["metrics"]
     charts = {**(m.get("charts") or {}), **(m.get("discovery_charts") or {})}
+    if m.get("publishing_charts"):          # deep Games / Games sub-genre charts (Publishing discovery)
+        return True
     return any(k.endswith("-games") for k in charts)  # discovery "-social" charts are not games or "Games" in (item["_extra"].get("genres") or [])
 
 
@@ -250,6 +252,88 @@ def _chart_lever(item: dict, s: dict, cfg: dict) -> Optional[dict]:
         why_not += [f"${raised/1e6:.2f}M raised ≥ ${pub['max_funding_usd']/1e6:.0f}M"] if raised and raised >= pub["max_funding_usd"] else []
         reason = f"{no_hit}, and not a small unfunded studio ({', '.join(why_not)})"
     return {"lever": "No clear Voodoo lever", "why": f"Neither Publishing nor M&A: {reason}."}
+
+
+def chart_countries(it: dict) -> List[str]:
+    m = it["metrics"]
+    keys = list(m.get("charts") or {}) + list(m.get("discovery_charts") or {}) + list(m.get("publishing_charts") or {})
+    return sorted({k.split("-")[0] for k in keys})
+
+
+def local_velocity(store: List[dict], cache: dict, stats: dict, prev_snaps: list, now_dt, min_gap: float) -> None:
+    """Publishing section only: ratings in the storefront(s) where a young game is charted, outside the US+GB+FR
+    base (in the base, the summed count already includes them). Sets velocity["local"] and velocity["local_best"];
+    M&A, Social and the Voodoo Fit score never read them. Measured every run, snapshotted as "cc:app_id"."""
+    lcfg = load_config("scoring.yaml")["sections"]["publishing"].get("local_velocity") or {}
+    if not lcfg.get("enabled"):
+        return
+    base = set(load_config("scoring.yaml")["publisher_scale"]["storefronts"])
+    want: Dict[str, List[str]] = {}
+    for it in store:
+        v = it.get("velocity") or {}
+        age = v.get("days_since_release")
+        if age is None or age > lcfg["max_age_days"]:
+            continue
+        for cc in chart_countries(it):
+            if cc not in base:
+                want.setdefault(cc, []).append(str(it["_extra"]["app_id"]))
+    loc = cache.setdefault("local", {})
+    snap = {}
+    for cc, ids in want.items():
+        ids = sorted(set(ids))
+        try:
+            for i in range(0, len(ids), APP_BATCH):
+                d = http_json(LOOKUP, params={"id": ",".join(ids[i:i + APP_BATCH]), "country": cc})
+                time.sleep(PAUSE_S)
+                for r in d.get("results", []):
+                    if r.get("wrapperType") == "software":
+                        loc[f"{cc}:{r['trackId']}"] = {"ratings": int(r.get("userRatingCount") or 0),
+                                                       "avg": r.get("averageUserRating"), "fetched_at": now_iso()}
+            stats["local_looked_up"] = stats.get("local_looked_up", 0) + len(ids)
+        except Exception as exc:
+            stats["errors"].append(f"local {cc}: {exc}")
+        for a in ids:
+            if f"{cc}:{a}" in loc:
+                snap[f"{cc}:{a}"] = loc[f"{cc}:{a}"]["ratings"]
+    if snap:      # same per-run snapshot file as the US+GB+FR counts, keys "cc:app_id"
+        f = RATINGS_SNAP_DIR / f"{now_dt:%Y-%m-%dT%H%M}.json"
+        cur = json.loads(f.read_text()) if f.exists() else {}
+        cur.update(snap)
+        f.write_text(json.dumps(cur, indent=0))
+
+    def recent(key: str, now_n: int) -> Optional[dict]:
+        for p in reversed(prev_snaps):
+            t = datetime.strptime(p.stem, "%Y-%m-%dT%H%M").replace(tzinfo=timezone.utc)
+            gap = (now_dt - t).total_seconds() / 86400
+            if gap < min_gap:
+                continue
+            old = json.loads(p.read_text()).get(key)
+            if old is not None:
+                return {"ratings_per_day": round(max(now_n - old, 0) / gap, 1), "interval_days": round(gap, 1),
+                        "since": p.stem}
+        return None
+
+    for it in store:
+        v = it.get("velocity")
+        if not v or v.get("days_since_release") is None:
+            continue
+        aid, age = str(it["_extra"]["app_id"]), max(v["days_since_release"], 1)
+        rows = {}
+        for cc in chart_countries(it):
+            e = loc.get(f"{cc}:{aid}") if cc not in base and f"{cc}:{aid}" in snap else None
+            if e:
+                rc = recent(f"{cc}:{aid}", e["ratings"])
+                rows[cc] = {"ratings": e["ratings"], "ratings_per_day": round(e["ratings"] / age, 1), "recent": rc,
+                            "measured_at": e["fetched_at"],
+                            "source_url": f"https://apps.apple.com/{cc}/app/id{aid}"}
+        if rows:
+            v["local"] = rows
+            best_cc = max(rows, key=lambda c: (rows[c]["recent"] or {}).get("ratings_per_day", rows[c]["ratings_per_day"]))
+            b = rows[best_cc]
+            v["local_best"] = {"country": best_cc.upper(),
+                               "ratings_per_day": (b["recent"] or {}).get("ratings_per_day", b["ratings_per_day"]),
+                               "basis": (f"recent, over {b['recent']['interval_days']} days" if b["recent"]
+                                         else f"since release ({b['ratings']:,} {best_cc.upper()} ratings in {age} days)")}
 
 
 def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dict:
@@ -356,6 +440,8 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
             "chart_new_entry_prev": it["metrics"].get("chart_new_entry_prev"),
         }
         it["publisher_data"] = s
+    local_velocity(store, cache, stats, prev_snaps, now_dt, min_gap)
+    _save(cache)
     # Weighted rating (US+GB+FR), informative only. Set for every App Store app found in those storefronts.
     for it in store:
         app = cache["apps"].get(str(it["_extra"]["app_id"]))

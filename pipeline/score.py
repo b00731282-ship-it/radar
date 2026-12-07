@@ -52,7 +52,7 @@ def momentum(item: dict, c: dict) -> dict:
         parts.append(c["hn_base"] + c["hn_log_mult"] * math.log10(max(pts, 1)))
         reasons.append(f"{pts} points / {m.get('hn_comments') or 0} comments on Show HN")
 
-    dc = m.get("discovery_charts") or {}
+    dc = m.get("discovery_charts") or m.get("publishing_charts") or {}   # never the local / deep rank itself
     if dc and not charts:
         k, best = min(dc.items(), key=lambda kv: kv[1]["rank"])
         vel = item.get("velocity") or {}
@@ -96,7 +96,8 @@ def fast_riser(item: dict, c: dict) -> Optional[str]:
     v = item.get("velocity") or {}
     days = v.get("days_since_release")
     charts = {**(item["metrics"].get("charts") or {}), **(item["metrics"].get("discovery_charts") or {})}
-    is_game = any(k.endswith("-games") for k in charts) or "Games" in ((item.get("_extra") or {}).get("genres") or [])
+    is_game = any(k.endswith("-games") for k in charts) or bool(item["metrics"].get("publishing_charts")) \
+        or "Games" in ((item.get("_extra") or {}).get("genres") or [])
     if not is_game or days is None or days > c["velocity_recent_days"]:
         return None
     reasons = []
@@ -235,7 +236,7 @@ def lever_violation(it: dict, rk: Optional[dict] = None) -> Optional[str]:
     llm = it.get("llm") or {}
     lever, owner = llm.get("voodoo_lever"), (llm.get("owner_scale") or {}).get("level")
     pd = it.get("publisher_data")
-    on_chart = it["metrics"].get("charts") or it["metrics"].get("discovery_charts")
+    on_chart = it["metrics"].get("charts") or it["metrics"].get("discovery_charts") or it["metrics"].get("publishing_charts")
     if pd and llm.get("relevant") and on_chart and pd.get("lever_rule"):
         want = category_lever(pd["lever_rule"]["lever"], it.get("category"),
                               rk or {"social_categories": ["social app"]})

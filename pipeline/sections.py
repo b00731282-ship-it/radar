@@ -55,21 +55,30 @@ def is_person(it: dict) -> bool:
     return o.get("type") == "individual" or (it["source"] in MAKER_SOURCES and not it.get("publisher_data"))
 
 
-def _velocity_points(it: dict, m: dict) -> Optional[dict]:
+def _velocity_points(it: dict, m: dict, local: bool = False) -> Optional[dict]:
+    """US+GB+FR velocity (recent if measured, else since release). With local=True (Publishing section only):
+    the max of that and the velocity in the storefront where the game is charted (velocity["local_best"])."""
     v = it.get("velocity") or {}
     rc = v.get("recent")
     rpd = rc["ratings_per_day"] if rc else v.get("ratings_per_day")
-    if rpd is None:
+    lb = v.get("local_best") if local else None
+    if rpd is None and not lb:
         return None
-    pts = _clamp(m["velocity_momentum_base"] + m["velocity_momentum_log_mult"] * math.log10(max(rpd, 0.1)))
     label = (f"recent {rc['ratings_per_day']:,}/day over {rc['interval_days']} days" if rc
-             else f"{rpd:,} ratings/day since release")
-    return {"value": pts, "why": f"{label} (US+GB+FR)"}
+             else f"{rpd:,} ratings/day since release") + " (US+GB+FR)" if rpd is not None else "US+GB+FR n/a"
+    best, why = rpd, label
+    if lb and (rpd is None or lb["ratings_per_day"] > rpd):
+        best, why = lb["ratings_per_day"], (f"{lb['ratings_per_day']:,} ratings/day in {lb['country']}, "
+                                            f"{lb['basis']}; local beats {label}")
+    elif lb:
+        why = f"{label}; {lb['country']} {lb['ratings_per_day']:,}/day is lower"
+    pts = _clamp(m["velocity_momentum_base"] + m["velocity_momentum_log_mult"] * math.log10(max(best, 0.1)))
+    return {"value": pts, "why": why}
 
 
 def _climb_points(it: dict, c: dict) -> Optional[dict]:
     m = it["metrics"]
-    charts = {**(m.get("charts") or {}), **(m.get("discovery_charts") or {})}
+    charts = {**(m.get("charts") or {}), **(m.get("discovery_charts") or {}), **(m.get("publishing_charts") or {})}
     if not charts:
         return None
     key, best = min(charts.items(), key=lambda kv: kv[1]["rank"])
@@ -87,7 +96,7 @@ def _weighted(parts: Dict[str, Optional[dict]], w: Dict[str, float]) -> Optional
 
 def publishing_score(it: dict, c: dict, cfg: dict) -> dict:
     fit = (it.get("score") or {}).get("category_fit") or {}
-    vel, climb = _velocity_points(it, cfg["momentum"]), _climb_points(it, c)
+    vel, climb = _velocity_points(it, cfg["momentum"], local=True), _climb_points(it, c)
     if vel is None and climb is None:          # Show HN / Product Hunt: their traction (momentum sub-score)
         mom = (it.get("score") or {}).get("momentum") or {}
         vel = {"value": mom.get("value"), "why": f"launch traction: {mom.get('why', 'n/a')}"}
@@ -259,6 +268,7 @@ def row(it: dict) -> dict:
         "key_investors": f.get("key_investors") or [],
         "age_days": age_days(it), "ratings_per_day": v.get("ratings_per_day"),
         "recent_ratings_per_day": (v.get("recent") or {}).get("ratings_per_day"),
+        "local_velocity": v.get("local_best"),        # Publishing only: storefront where the game is charted
         "ratings_us_gb_fr": v.get("app_ratings"),
         "top_grossing": f"#{g['best_rank']} {g['country']}" if g else None,
         "publisher_scale": pd.get("scale"),
