@@ -9,6 +9,8 @@ Flags:
   --offline     skip LLM calls (cached enrichments are still used)
   --top N       print the top N relevant items (default 10)
   --sample N    print N random items with their justifications, for review (default 0)
+  --simulate-failure NAME   make source NAME fail (robustness test): its items from the last run are kept,
+                            flagged stale, and the source is marked stale in data/status.json
 """
 from __future__ import annotations
 
@@ -142,6 +144,10 @@ def print_checks(items: list) -> None:
               f"rel={'y' if i.get('relevant') else 'n'} score={sc.get('total')} cov={sc.get('coverage')} "
               f"lever={i.get('voodoo_lever')} rating={rt} pub={(pd.get('seller_name') or i.get('publisher') or '—')[:28]} "
               f"({pd.get('scale', 'no US/GB/FR data')})")
+    st = [i for i in items if i.get("stale")]
+    if st:
+        print(f"Stale items (source down, kept from {st[0].get('stale_since')}): {len(st)} "
+              f"from {sorted({i['source'] for i in st})}")
     rm = [i for i in items if "real-money gaming" in (i.get("tags") or [])]
     print(f"Real-money gaming (tagged, never a target): {len(rm)}: " + ", ".join(i["name"][:30] for i in rm))
     bad = [i for i in items if i.get("lever_rule_violation")]
@@ -167,6 +173,7 @@ def main() -> int:
     ap.add_argument("--no-fetch", action="store_true")
     ap.add_argument("--top", type=int, default=10)
     ap.add_argument("--sample", type=int, default=0)
+    ap.add_argument("--simulate-failure", action="append", default=[])
     args = ap.parse_args()
 
     merges = []
@@ -192,10 +199,16 @@ def main() -> int:
         cfg = load_config("sources.yaml")
         lookback = cfg.get("lookback_days", 30)
         all_items, status = [], {}
+        prev_items, prev_status = [], {}
+        if (DATA / "items.json").exists():
+            prev_items = json.loads((DATA / "items.json").read_text())["items"]
+            prev_status = json.loads((DATA / "status.json").read_text())["sources"]
 
         for name, mod in SOURCES:
             t0 = time.time()
             try:
+                if name in args.simulate_failure:
+                    raise RuntimeError("simulated outage (--simulate-failure)")
                 got = mod.fetch(cfg[name], lookback)
                 status[name] = {"ok": True, "count": len(got), "fetched_at": now_iso(),
                                 "seconds": round(time.time() - t0, 1)}
@@ -204,10 +217,26 @@ def main() -> int:
                     status[name]["partial_errors"] = errs
                 all_items.extend(got)
                 print(f"  ✓ {name:12s} {len(got):4d} items  ({status[name]['seconds']}s)")
-            except Exception as exc:  # a failing source is reported as unavailable, never back-filled
-                status[name] = {"ok": False, "count": 0, "fetched_at": now_iso(), "error": str(exc)[:300]}
-                print(f"  ✗ {name:12s} FAILED: {exc}")
-                traceback.print_exc(limit=1)
+            except Exception as exc:
+                # A failing source is never filled with generated content. Its items from the last successful run
+                # are kept as they were collected, flagged stale with their collection date; with no previous run
+                # the source is simply unavailable.
+                ps = prev_status.get(name) or {}
+                last_ok = ps.get("fetched_at") if ps.get("ok") else ps.get("last_success_at")
+                old = [i for i in prev_items if i["source"] == name]
+                for it in old:
+                    it["stale"] = True
+                    it["stale_since"] = it.get("stale_since") or last_ok
+                    for k in ("llm", "score", "top_eligible", "exclusion", "tags", "publisher_data", "funding"):
+                        it.pop(k, None)
+                    if it.pop("tagline_is_ai", False):
+                        it["tagline"] = ""
+                status[name] = {"ok": False, "stale": bool(old), "state": "stale" if old else "unavailable",
+                                "count": len(old), "last_success_at": last_ok, "fetched_at": now_iso(),
+                                "error": str(exc)[:300]}
+                all_items.extend(old)
+                print(f"  ✗ {name:12s} FAILED: {exc} → {status[name]['state']}"
+                      f"{f': {len(old)} items from {last_ok} kept, flagged stale' if old else ''}")
 
         missing = [i["id"] for i in all_items if not i.get("source_url")]
         if missing:

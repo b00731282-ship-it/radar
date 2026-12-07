@@ -3,6 +3,7 @@
 # No entry, or an entry under `checked_not_found`, means "funding: unknown". Never estimate here.
 # Round `type` is shown only when a listed source gives it explicitly (`type_source`); otherwise type is null and
 # the round is described by `label` (e.g. "funding package"). `lead` with 2+ names = co-led.
+# `lead_disputed`: sources disagree on who led → the digest says "backed", never "led" / "co-led".
 publishers:
   - name: Circle Games
     aliases: [circle games teknoloji anonim sirketi]
@@ -44,7 +45,7 @@ publishers:
     post_money_usd_approx: 100000000   # ~100M$ post-money: user, verified by hand (not in Specter)
     rounds:
       - {date: 2024-12-17, type: Series A, type_source: Specter, amount_usd: 18000000, lead: [Balderton Capital, Felix Capital], others: [e2vc]}
-      - {date: 2022-08-10, type: Seed, type_source: Specter, amount_usd: 7000000, lead: [Balderton Capital, Felix Capital], others: [500 Emerging Europe, e2vc]}
+      - {date: 2022-08-10, type: Seed, type_source: Specter, amount_usd: 7000000, lead: [Balderton Capital, Felix Capital], others: [500 Emerging Europe, e2vc], lead_disputed: "Balderton per its own announcement, Felix Capital per Mobidictum (reported by the user, 7 Dec 2026)"}
       - {date: 2021-10-20, type: Pre Seed, type_source: Specter, amount_usd: 425000, lead: [e2vc], others: [500 Emerging Europe]}
     key_investors: [Balderton Capital, Felix Capital]
     sources:

@@ -50,7 +50,7 @@ def rising(items: list, n: int = 5, days: int = 60) -> list:
     out = []
     for i in rows[:n]:
         v, pd = i["velocity"], i["publisher_data"]
-        out.append({"name": i["name"], "publisher": pd["seller_name"], "publisher_scale": pd["scale"],
+        out.append({"name": i["name"], "publisher": display_name(pd["seller_name"], load_config("funding.yaml")), "publisher_scale": pd["scale"],
                     "category": i["category"], "lever": i.get("voodoo_lever"),
                     "released": v["release_date"], "days_since_release": v["days_since_release"],
                     "ratings_us_gb_fr": v["app_ratings"], "ratings_by_storefront": v["ratings_by_storefront"],
@@ -77,11 +77,26 @@ def discovery_picks(items: list) -> list:
         best_k, best = min(dg.items(), key=lambda kv: kv[1]["rank"])
         rows.append({"name": i["name"], "country": best_k.split("-")[0].upper(), "local_rank": best["rank"],
                      "local_charts": {k: v["rank"] for k, v in (m.get("discovery_charts") or {}).items()},
-                     "publisher": i.get("publisher"), "category": i.get("category"),
+                     "publisher": display_name(i.get("publisher") or "", load_config("funding.yaml")), "category": i.get("category"),
                      "lever": i.get("voodoo_lever"), "ratings_us_gb_fr": n_us if i.get("rating") else "not available",
                      "one_liner": (i.get("llm") or {}).get("one_liner"), "url": i["source_url"]})
     rows.sort(key=lambda r: r["local_rank"])
     return rows[:c["count"]]
+
+
+SMALL = {"ve", "and", "of", "de"}
+
+
+def display_name(seller: str, fcfg: dict) -> str:
+    """Readable publisher name: the short name from funding.yaml when the publisher is there, else the
+    sellerName with ALL-CAPS normalized to title case (GRAND GAMES OYUN... → Grand Games Oyun...)."""
+    n = _norm(seller)
+    for e in fcfg.get("publishers", []):
+        if n in {_norm(a) for a in e["aliases"]}:
+            return e["name"]
+    if seller and seller.upper() == seller:
+        return " ".join(w.lower() if w.lower() in SMALL else w.capitalize() for w in seller.split())
+    return seller
 
 
 def facts(items: list) -> dict:
@@ -102,6 +117,7 @@ def facts(items: list) -> dict:
     inv = Counter(x for i in funded for x in i["funding"]["key_investors"])
     # Lead investors of verified rounds (config/funding.yaml, with sources) across target publishers
     # (M&A / Publishing / Social, chart items), whatever their place in the top 10.
+    fcfg = load_config("funding.yaml")
     tgt = {}
     for i in items:
         f = i.get("funding") or {}
@@ -113,11 +129,12 @@ def facts(items: list) -> dict:
             ls = r.get("lead") or []
             for lead in ls:
                 amt = r["amount_usd"] / 1e6
-                e = {"publisher": pub, "date": r["date"],
+                e = {"publisher": display_name(pub, fcfg), "date": r["date"], "year": r["date"][:4],
                      # round type only when a funding.yaml source states it; else the neutral label
                      "round": r["type"] if r.get("type") and r.get("type") != "None" and r.get("type_source")
                      else (r.get("label") or "funding round"),
-                     "role": "led" if len(ls) == 1 else "co-led with " + ", ".join(x for x in ls if x != lead),
+                     "role": "backed (sources disagree on the lead)" if r.get("lead_disputed") else
+                     "led" if len(ls) == 1 else "co-led with " + ", ".join(x for x in ls if x != lead),
                      "amount_usd_m": int(amt) if amt == int(amt) else round(amt, 2)}
                 leads.setdefault(lead, []).append(e)
     multi_leads = {k: sorted(v, key=lambda x: x["date"]) for k, v in leads.items() if len({x["publisher"] for x in v}) > 1}
@@ -136,7 +153,7 @@ def facts(items: list) -> dict:
             {"name": i["name"], "category": i["category"], "days": i["velocity"]["days_since_release"],
              "ratings_per_day": i["velocity"]["ratings_per_day"], "lever": i["voodoo_lever"]} for i in recent],
         "top10_levers": dict(Counter(i["voodoo_lever"] for i in top).most_common()),
-        "top10_tickets_verified": [{"publisher": i["publisher"], "total_usd_m": round(i["funding"]["total_usd"] / 1e6, 2),
+        "top10_tickets_verified": [{"publisher": display_name(i["publisher"], fcfg), "total_usd_m": round(i["funding"]["total_usd"] / 1e6, 2),
                                    "ticket": i["funding"]["ticket"], "investors": i["funding"]["key_investors"]} for i in funded],
         "top10_funding_unknown": sum(1 for i in top if (i.get("funding") or {}).get("total_usd") is None),
         "investors_in_more_than_one_top10_publisher": {k: v for k, v in inv.items() if v > 1},
@@ -156,7 +173,9 @@ target publishers come from, which game categories dominate or are launching, or
 Rules: use exact figures from the facts, never round, never add a number that is not in the facts, never add outside
 knowledge. If you mention publisher countries, say they come from legal forms. If the facts list a lead investor
 in several target publishers, that is a strong pattern: mention it with the exact rounds, dates and amounts given,
-and keep each "role" exactly: write "co-led" (and with whom) when the role says co-led, "led" only when it says led.
+and keep each "role" exactly: "backed" when the role says backed (never led/co-led then), "co-led" (and with whom)
+when it says co-led, "led" only when it says led. Cite each round with its year. Write publisher names exactly as
+given in the facts.
 Name a round only by its "round" value; never relabel it (e.g. never call a "funding package" a seed round). Do not call a one-day snapshot a trend
 over time. Plain English, no bullet points."""
 

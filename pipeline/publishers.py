@@ -193,6 +193,19 @@ def chart_lever(item: dict, s: dict, cfg: dict, tcfg: Optional[dict] = None) -> 
     return out
 
 
+def established_app_override(item: dict, rule: Optional[dict], days_out: Optional[int], ratings: int,
+                             ea: dict) -> Optional[dict]:
+    """Any publisher: a non-game app older than min_age_days with more than min_ratings (US+GB+FR) is a market
+    benchmark → Market signal."""
+    if rule and rule["lever"] != "Market signal" and not is_game(item) \
+            and days_out is not None and days_out > ea["min_age_days"] and ratings > ea["min_ratings"]:
+        return {"lever": "Market signal",
+                "why": (f"Established non-game app: {days_out:,} days since release (> {ea['min_age_days']:,}) "
+                        f"and {ratings:,} ratings on US+GB+FR (> {ea['min_ratings']:,}): a market "
+                        f"benchmark, not a target, whatever the publisher.")}
+    return rule
+
+
 def _chart_lever(item: dict, s: dict, cfg: dict) -> Optional[dict]:
     scale = s["scale"]
     if scale == "voodoo":
@@ -307,13 +320,8 @@ def enrich_publishers(items: List[dict]) -> dict:
         rel = app.get("release_date")
         days_out = (datetime.now(timezone.utc).date() - datetime.fromisoformat(rel).date()).days if rel else None
         s["lever_rule"] = chart_lever(it, s, scoring["chart_levers"], tcfg)
-        ea = scoring["chart_levers"]["established_app"]
-        if s["lever_rule"] and s["lever_rule"]["lever"] != "Market signal" and not is_game(it) \
-                and days_out is not None and days_out > ea["min_age_days"] and app["app_ratings"] > ea["min_ratings"]:
-            s["lever_rule"] = {"lever": "Market signal",
-                               "why": (f"Established non-game app: {days_out:,} days since release (> {ea['min_age_days']:,}) "
-                                       f"and {app['app_ratings']:,} ratings on US+GB+FR (> {ea['min_ratings']:,}): a market "
-                                       f"benchmark, not a target, whatever the publisher.")}
+        s["lever_rule"] = established_app_override(it, s["lever_rule"], days_out, app["app_ratings"],
+                                                    scoring["chart_levers"]["established_app"])
         it["velocity"] = {
             "app_ratings": app.get("app_ratings"), "release_date": rel, "days_since_release": days_out,
             "ratings_per_day": round(app["app_ratings"] / max(days_out, 1), 1) if days_out is not None else None,
