@@ -1,0 +1,236 @@
+reviewed_at: '2026-12-07'
+reviewer: 'Analyst review (Ghita Targhi) (web research: App Store, iTunes API, studio sites, company registries, gaming press)'
+summary: 'Result: 0 OK, 3 à reformuler, 7 KO. The scoring is not at fault on momentum; it is blind to three things the App Store does
+  not show: (1) the group behind an entity (Combo = Spyke Games; HURELAX, Game Spark, Faith Mobile, VoyagerOne are Singapore / Hong
+  Kong entities of unidentified groups); (2) fresh strategic rounds (Circle Games and Flow Games, both Tencent-led in the last 3 months);
+  (3) revenue outside US+GB+FR (Top Lords: $9M in October, flagged "no real hit yet"). Scoring unchanged, as asked. Suggested rules,
+  to decide later: no M&A within 12 months of a strategic-led round; Singapore/HK entities need an identified owner before entering
+  the top; flag labels whose privacy contact is another company''s domain.'
+priorities:
+- '**Coin Bounce! (Mobsmile Games)**: the only clean Publishing case. Check Google Play for an existing Android publisher (Venturesis),
+  then contact the founders.'
+- '**frenzy (Lapse team)**: strategic for the Social portfolio next to BeReal; a funded team (~$42M), so a partnership or acqui-hire
+  discussion, not a small buy.'
+- '**Fanatee (CodyCross)**: founder-owned, no VC found; plausible M&A but mid-to-large and in word games. Needs revenue data (AppMagic
+  / Sensor Tower) before any view.'
+- '**Circle Games and Flow Games**: not targets now (fresh Tencent rounds); worth a relationship as the most dynamic Turkish studios
+  in the top 10.'
+items:
+  6825053673:
+    studio: Mobsmile Games (Izmir), games offshoot of the Mobsmile app-development agency; founders Barış Sarıkaya and Serhat Aydın.
+    country: Türkiye (Izmir)
+    size: Headcount not found ("small but highly productive team" per Mobidictum). 2 iOS apps under this seller.
+    other_games: 'Trap Master: Squish Enemies, 10M+ downloads (not under this iOS seller: probably another account or publisher, not
+      verified).'
+    funding: None found (Specter, Turkish press, Mobidictum's list of funded Turkish studios).
+    publisher: 'None on iOS. Flag: BlueStacks lists the Android publisher of Coin Bounce as "VENTURESIS TEKNOLOJI A.S." on one page
+      and Mobsmile on others; check Google Play before outreach.'
+    lever_judgement: 'Credible. Unfunded Izmir team, a fresh chart hit (#7 GB top free games, 13 days old) and an earlier 10M-download
+      title: the classic profile for Voodoo to sign the game. Rule out an existing Android publishing deal first.'
+    wording_issues: '"tiny studio without a hit yet" is half wrong: the studio already had a 10M-download game (Trap Master). "Voodoo
+      could … scale it" is generic.'
+    rewrite: 'Publishing: unfunded Izmir studio (Mobsmile Games, earlier 10M-download Trap Master); Coin Bounce! reached #7 in GB top
+      free games 13 days after launch. Check for an existing Android publisher first.'
+    verdict: à reformuler
+    justification: The lever holds; the sentence misses the studio's track record.
+    sources:
+    - Mobsmile Games https://www.mobsmilegames.com
+    - Mobidictum https://mobidictum.com/tr/trap-master-squish-enemies-10-milyon-indirildi/
+    - iTunes lookup https://itunes.apple.com/lookup?id=1777824221&entity=software&country=us
+    - BlueStacks https://www.bluestacks.com/apps/arcade/coin-bounce-on-pc.html
+  6753807741:
+    studio: 'The Lapse team (Ben and Dan Silvertown), now branded Science Fiction. App site yap.app; its privacy policy names Lapse
+      Ltd. Fire Apps Ltd: UK company 16619762, incorporated 2025-07-31, sole director and 75%+ owner Daniel Silvertown.'
+    country: United Kingdom (London)
+    size: '"A small team" (sci-fi.com); headcount not found. 1 app under this seller.'
+    other_games: Lapse (photo app).
+    funding: 'At Lapse level: $1.4M seed (2021) and $30M Series A (Feb 2024); Science Fiction cites ~$42M raised, backed by Greylock,
+      GV, DST Global, Speedinvest, Octopus. No round found for Fire Apps Ltd itself.'
+    publisher: Self-published; same founders and investors as Lapse.
+    lever_judgement: 'Social is strategically credible (a friends-only app next to BeReal), but not a small-ticket buy: the team is
+      VC-backed (~$42M) and any deal would be priced against Lapse''s last round. A partnership or acqui-hire discussion is more realistic.'
+    wording_issues: '"small single-app publisher" is wrong: the App Store entity is new, but the team behind it raised ~$42M (Lapse).
+      The pipeline''s funding search used the wrong key (yap.app instead of Lapse / Science Fiction).'
+    rewrite: 'Social: friends-only app by the Lapse founders (VC-backed, ~$42M raised), #3 US top free overall; a BeReal-adjacent product
+      to watch, priced as a funded team, not an indie.'
+    verdict: à reformuler
+    justification: 'Right lever, wrong size: the funding behind the team changes the ticket.'
+    sources:
+    - yap.app https://yap.app
+    - Privacy policy https://yap.app/privacy
+    - Companies House (Fire Apps Ltd) https://find-and-update.company-information.service.gov.uk/company/16619762/persons-with-significant-control
+    - Companies House (Lapse Ltd) https://find-and-update.company-information.service.gov.uk/company/12256780/officers
+    - Science Fiction https://sci-fi.com
+    - tech.eu https://tech.eu/brief/capitalising-on-the-smaller-internet-and-nostalgia-photo-app-lapse-raises-1-4-million/
+    - TechCrunch https://techcrunch.com/2024/02/27/lapse-the-app-turning-your-phone-into-an-old-school-camera-snaps-up-30m
+  6831317859:
+    studio: Circle Games, Istanbul, started 2024; founders Mustafa Özdemir, Mehmet Ay, Göktürk Balıkcı (CEO), Arda Özarslan.
+    country: Türkiye (Istanbul)
+    size: 12 people at the seed (Mobidictum); planned to "at least double" after the Series A. 4 iOS apps (Tidy Room!, Sort Express!,
+      Jelly Escape!, Cat Loop!).
+    funding: '$32.25M: Seed $7.25M (Jul 2025, led by BITKRAFT); Series A $25M (24 Sep 2026, led by Tencent). Tencent''s stake not disclosed.'
+    publisher: None; self-publishes.
+    lever_judgement: 'M&A is not realistic now. Two months after a Tencent-led $25M Series A, the valuation is likely far above a mid
+      ticket (inference: no valuation is published) and the lead investor probably holds pro-rata or blocking rights. Track it as a
+      competitor and relationship.'
+    wording_issues: '"so it can self-publish" is an unsourced inference; "mid-ticket target" contradicts the stage of the company (fresh
+      Tencent round).'
+    rewrite: 'Fast-scaling Istanbul puzzle studio (4 apps; Tidy Room! charting 19 days after launch), just raised a $25M Series A led
+      by Tencent: a competitor to watch, not a near-term acquisition.'
+    verdict: KO
+    justification: 'Freshly Tencent-backed: an acquisition is not a near-term option.'
+    sources:
+    - Circle Games https://circle.gs
+    - Mobidictum https://mobidictum.com/circle-games-raises-7-25m/
+    - PocketGamer.biz https://www.pocketgamer.biz/circle-games-raises-25m-in-series-a-led-by-tencent/
+    - PocketGamer.biz https://www.pocketgamer.biz/turkish-studio-circle-games-raises-725m-to-expand-puzzle-portfolio
+    - Seedtable https://seedtable.com/companies/circle-games/funding-rounds/seed-2025-07
+  6793924927:
+    studio: '"Nebula Studio", operated by HURELAX PTE. LTD., founded June 2024 (per its website code), 6 Raffles Quay, Singapore.'
+    country: Singapore (registered office); team location not found.
+    size: Headcount not found. 11 iOS apps; Mahjong Blast ~50M+ installs on Google Play (search snippet, not verified directly).
+    other_games: Mahjong Blast, Tap Tile!
+    funding: None found.
+    publisher: 'Unknown parent. The website source contains a commented-out Hungry Studio logo and Chinese developer comments: a possible
+      link to Hungry Studio (Block Blast!) or a reused template. Not proven.'
+    lever_judgement: 'M&A is not credible as framed: an 18-month-old Singapore entity shipping puzzle titles at volume, with Chinese-built
+      tooling, behaves like the overseas arm of a larger group. Pull the ACRA record (shareholders, directors) before any outreach.'
+    wording_issues: '"a small 10-app catalogue" describes the App Store account, not the company; the parent is unknown.'
+    rewrite: 'Singapore entity (Nebula Studio) with a 50M-install puzzle hit (Mahjong Blast); ownership unknown, possibly part of a
+      Chinese group: identify the shareholders before treating it as a target.'
+    verdict: KO
+    justification: 'Opaque Singapore entity, probably part of a larger group: not an identifiable target yet.'
+    sources:
+    - HURELAX website https://www.hurelax.com/privacy-policy
+    - iTunes lookup https://itunes.apple.com/lookup?id=1795182714&entity=software&country=us
+    - App Store https://apps.apple.com/us/app/id6747492600
+  6755183085:
+    studio: Combo Games (Combo Yazılım A.Ş., Istanbul), described by the press as the experimental label of Spyke Games; privacy contact
+      [email removed].
+    country: Türkiye (Istanbul)
+    size: 'Spyke: 94 (Dealroom) to 180+ (Salestools) staff, unverified. 6 apps under the Combo seller.'
+    other_games: 'Spyke: Tile Busters. Combo: Knock Out, Cube Smash, Knit Craft, Cluedoku!, Bounce Busters.'
+    funding: 'Spyke: $55M seed (Jan 2022, Griffin Gaming Partners); Moon Active invested $50M for ~15.9% in May 2024 (valuation ~$315M).
+      Yarn Loop: $35M+ IAP since Dec 2025 (PocketGamer.biz).'
+    publisher: Subsidiary label of Spyke Games, which has Moon Active as a strategic shareholder.
+    lever_judgement: 'M&A is not credible: buying Combo means buying Spyke (~$315M valuation in 2024, strategic shareholder). Publishing
+      is unlikely too: Spyke runs its own UA and live ops. Competitor watch.'
+    wording_issues: '"Combo Games … a small 6-app catalogue" hides the parent group; "real hit" understates it ($35M+ IAP).'
+    rewrite: 'Yarn Loop ($35M+ IAP since Dec 2025) comes from Combo, Spyke Games'' experimental label (Moon Active owns ~16% of Spyke):
+      a competitor benchmark, not a target.'
+    verdict: KO
+    justification: 'A label of a funded group (Spyke, Moon Active): not acquirable separately.'
+    sources:
+    - Combo privacy policy https://combo-games.net/pp.html
+    - Gamigion https://www.gamigion.com/yarn-loop-knit-puzzle-by-spyke-games-huge-hit-nobody-talks-about/
+    - PocketGamer.biz https://www.pocketgamer.biz/the-top-30-turkiye-game-makers-of-2026/
+    - TechCrunch https://techcrunch.com/2022/01/17/turkeys-spyke-raises-55m-in-a-seed-round-to-bring-a-social-twist-to-casual-mobile-games
+    - tech.eu https://tech.eu/2024/05/02/turkish-game-developer-spyke-games-secures-50m
+    - Dealroom https://dealroom.co/companies/spyke-games/
+  1580601028:
+    studio: Fanatee, founded 2013, Brazilian roots; offices in Miami and São Paulo.
+    country: Brazil / USA
+    size: '"+200 collaborators" (fanatee.com); 142–158 per LeadIQ / Built In. 8 iOS apps.'
+    other_games: CodyCross (2017), Stop, Word Lanes, Everyday Grids, Lunacross; site also lists Island Match 3D, Arena of Dreams.
+    funding: 'No equity round or strategic shareholder found (only ~$250k debt from Braavo, earlier check). Revenue estimates conflict
+      ($5.5M to $50–100M): not usable.'
+    publisher: None; self-published.
+    lever_judgement: 'M&A is plausible in principle (founder-owned, no VC preferences), but not a small target: 13 years old, 140–200
+      staff, a mature word-game franchise. It would be a mid-to-large, revenue-multiple deal in word games, outside Voodoo''s hybrid-casual
+      core.'
+    wording_issues: '"a small 8-app catalogue" is misleading: the company has 140–200 staff and two offices; 8 apps is the App Store
+      count, not the size.'
+    rewrite: 'M&A: founder-owned word-game studio (Fanatee, est. 2013, 140–200 staff, CodyCross); no investors found, so no VC preferences,
+      but a mid-to-large deal outside hybrid-casual.'
+    verdict: à reformuler
+    justification: Credible M&A on ownership, but the size is understated; needs revenue data.
+    sources:
+    - Fanatee https://fanatee.com/about
+    - Built In https://builtin.com/company/fanatee
+    - LeadIQ https://leadiq.com/c/fanatee/5a1d8e315400005100748876
+    - iTunes lookup https://itunes.apple.com/lookup?id=1231085076&entity=software&country=us
+  6767834940:
+    studio: 'GAME SPARK PTE. LTD., 6 Raffles Quay, Singapore (a shared registered-office address); game: Top Lords.'
+    country: 'Singapore (registered office); domain registered via Alibaba Cloud: hints at a team in China, not proof.'
+    size: Headcount not found; 1 app.
+    other_games: None found under this seller.
+    funding: 'None found. Revenue: $9M in October 2026, nearly 10M installs, 56th highest-grossing mobile game worldwide (PocketGamer.biz).'
+    publisher: Self-published; parent group not found.
+    lever_judgement: 'Publishing is not credible: a self-published 4X/SLG with a runner front-end, already earning ~$9M a month on heavy
+      UA, does not need a publisher and is outside Voodoo''s casual core. Competitor watch ("Last War"-style hybrid ads).'
+    wording_issues: '"no real hit yet" is false: $9M revenue in October 2026. "runner-plus-meta game" understates a 4X/SLG. The pipeline''s
+      measure (US+GB+FR ratings) misses a game whose players are mostly in Asia.'
+    rewrite: 'Top Lords, a self-published runner-front 4X game ($9M revenue in October 2026, top 60 grossing worldwide) from a Singapore
+      entity: a format benchmark, not a Publishing target.'
+    verdict: KO
+    justification: 'Already a self-published hit earning ~$9M a month: no Publishing case.'
+    sources:
+    - Google Play https://play.google.com/store/apps/details?id=com.gamespark.topking.gp
+    - PocketGamer.biz https://www.pocketgamer.biz/october-2026-mobile-game-charts-top-lords-takes-off-tencent-falls-11-and-ai-listens-in/
+    - iTunes lookup https://itunes.apple.com/lookup?id=1896512523&entity=software&country=us
+  6746743297:
+    studio: Faith Mobile Limited (artist name "Lumi Games"), Tsim Sha Tsui, Hong Kong; support address [email removed].
+    country: Hong Kong (registered); team not identified.
+    size: Headcount not found. 13 apps sharing the bundle prefix ios.gridplus.*; 12 are small puzzle titles (≤ 3.5k US ratings).
+    other_games: Sort Ball, Flora Mahjong, Solitaire.
+    funding: None found.
+    publisher: Unknown parent; Hong Kong shell structure (free Outlook support address, Google Sites policies).
+    lever_judgement: 'M&A is not credible: no identifiable team or IP, a volume portfolio of genre titles. At most a Publishing test
+      of Bus Fever Party!, in a saturated bus-jam genre.'
+    wording_issues: '"a small 13-app catalogue" is generic; 13 apps in 18 months points to a volume publisher, not a small studio.'
+    rewrite: 'Hong Kong entity (Lumi Games) with one bus-jam hit among 13 volume puzzle titles; team and owners unknown: no M&A case,
+      at most a Publishing test.'
+    verdict: KO
+    justification: No identifiable team or owner to buy.
+    sources:
+    - iTunes lookup https://itunes.apple.com/lookup?id=1770725599&entity=software&country=us
+    - Faith Mobile https://faithmobile.online/
+    - Privacy policy https://sites.google.com/view/ios-pp-lumigame/
+    - App Store https://apps.apple.com/us/app/id6746743297
+  6757350661:
+    studio: VoyagerOne Distribution Limited ("VoyagerOne Dist. LTD."), a distribution entity running the brands Matchrella (Hollywood
+      Merge / Crush), Walgames (Police Chief) and Carolgames (Ever Legion, previously credited to Westlake Technologies, Singapore).
+    country: Not found (Singapore links via Carolgames PTE. LTD.)
+    size: 'Headcount not found. 4 iOS apps: Hollywood Merge, Police Chief, Hollywood Crush, Ever Legion.'
+    other_games: Ever Legion (AFK-style RPG), Hollywood Crush.
+    funding: None found.
+    publisher: 'It is itself a publisher; parent group and actual developers not found (conflicting credits: Matchrella Limited, Phantix
+      Games).'
+    lever_judgement: 'M&A is not credible as framed: the seller is a publishing entity with mid-core SLG and match-3 content, probably
+      part of an unidentified Asian group; the real target would be the opaque parent.'
+    wording_issues: The sentence describes another game (Hollywood Merge), not the ranked item (Police Chief), and calls a multi-brand
+      publisher a "small 4-app catalogue".
+    rewrite: 'Police Chief is published by VoyagerOne, a multi-brand distributor (Matchrella, Walgames, Carolgames) with an unidentified
+      parent: a publisher, not a studio to buy.'
+    verdict: KO
+    justification: The seller is a publisher with an opaque parent, not a studio.
+    sources:
+    - iTunes lookup https://itunes.apple.com/lookup?id=1839113942&entity=software&country=us
+    - Matchrella https://www.matchrella.com/en/article/privacy_policy
+    - Walgames https://www.walgames.com/en/article/privacy_policy
+    - Carolgames https://www.carolgames.com/en/article/privacy_policy
+    - Kotaku https://kotaku.com/games/ever-legion
+    - Epic Games Store https://store.epicgames.com/p/hollywood-crush-07d0a0
+  6748084174:
+    studio: Flow Games, Istanbul, founded 2024; Mehmet Emin Taşcı (CEO, ex-Good Job Games), Baturay Üstündağ (CTO, ex-Peak, Fomo Games),
+      Aygün Kaplan (art director, ex-Bigger Games, Dream Games).
+    country: Türkiye (Istanbul)
+    size: ~18 employees (Specter); 1 app.
+    other_games: 'None. Smash Fest!: #1 free game in the US weeks after launch, 23M+ downloads, ~$8.9M player spending (AppMagic via
+      InvestGame); ~50 clones since June.'
+    funding: '~$49M: $2.5M seed (Jul 2025, Ludus) and a $46M funding package (Oct 2026) led by Tencent (about three-quarters of it),
+      with Makers Fund, Arcadia, Ludus. Stake and valuation not disclosed.'
+    publisher: None; self-published.
+    lever_judgement: 'M&A is not realistic now: Tencent just put ~$34M into an 18-person, one-hit studio, implying a high valuation
+      and likely strategic rights. Not a mid ticket. Monitor and build the relationship; the clone wave adds hit-dependency risk.'
+    wording_issues: '"a fit for Voodoo''s growth engine" is generic and unsourced; the sentence omits the fresh Tencent round, which
+      is the decisive fact.'
+    rewrite: 'Smash Fest! (#1 US free game at launch, 23M+ downloads) made Flow Games a one-hit, 18-person studio that just raised ~$46M
+      led by Tencent: a relationship to build, not a near-term acquisition.'
+    verdict: KO
+    justification: 'Freshly Tencent-funded, one-hit studio: no near-term deal.'
+    sources:
+    - InvestGame https://investgame.net/news/tencent-leads-46m-round-in-flow-games-as-turkiye-out-raises-asia-pacific-and-north-america-in-mobile-game-funding/
+    - PocketGamer.biz https://www.pocketgamer.biz/flow-games-confirms-49m-in-total-funding-from-tencent-and-vc-investors/
+    - Mobidictum https://mobidictum.com/flow-games-49-million-funding-tencent-investors/
+    - Specter https://app.tryspecter.com/companies/all/6ad067439273513ecaa700ef/overview
