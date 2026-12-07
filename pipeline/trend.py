@@ -24,7 +24,7 @@ from pydantic import BaseModel  # noqa: E402
 
 from common import DATA, load_config, now_iso  # noqa: E402
 from enrich import MODEL, PRICES, _usage  # noqa: E402
-from publishers import is_game  # noqa: E402
+from publishers import funding_for, is_game  # noqa: E402
 from score import select_top  # noqa: E402
 
 
@@ -110,11 +110,16 @@ def facts(items: list) -> dict:
     leads = {}
     for pub, f in tgt.items():
         for r in f.get("rounds", []):
-            for lead in r.get("lead") or []:
+            ls = r.get("lead") or []
+            for lead in ls:
                 amt = r["amount_usd"] / 1e6
-                leads.setdefault(lead, []).append({
-                    "publisher": pub, "date": r["date"], "round": r["type"],
-                    "amount_usd_m": int(amt) if amt == int(amt) else round(amt, 2)})
+                e = {"publisher": pub, "date": r["date"],
+                     # round type only when a funding.yaml source states it; else the neutral label
+                     "round": r["type"] if r.get("type") and r.get("type") != "None" and r.get("type_source")
+                     else (r.get("label") or "funding round"),
+                     "role": "led" if len(ls) == 1 else "co-led with " + ", ".join(x for x in ls if x != lead),
+                     "amount_usd_m": int(amt) if amt == int(amt) else round(amt, 2)}
+                leads.setdefault(lead, []).append(e)
     multi_leads = {k: sorted(v, key=lambda x: x["date"]) for k, v in leads.items() if len({x["publisher"] for x in v}) > 1}
     return {
         "date": datetime.now(timezone.utc).date().isoformat(),
@@ -150,7 +155,9 @@ From the JSON facts only, write 2 or 3 sentences (max 70 words) on ONE pattern w
 target publishers come from, which game categories dominate or are launching, or the funding tickets and investors).
 Rules: use exact figures from the facts, never round, never add a number that is not in the facts, never add outside
 knowledge. If you mention publisher countries, say they come from legal forms. If the facts list a lead investor
-in several target publishers, that is a strong pattern: mention it with the exact rounds, dates and amounts given. Do not call a one-day snapshot a trend
+in several target publishers, that is a strong pattern: mention it with the exact rounds, dates and amounts given,
+and keep each "role" exactly: write "co-led" (and with whom) when the role says co-led, "led" only when it says led.
+Name a round only by its "round" value; never relabel it (e.g. never call a "funding package" a seed round). Do not call a one-day snapshot a trend
 over time. Plain English, no bullet points."""
 
 
@@ -162,6 +169,11 @@ def main() -> int:
     import anthropic
 
     items = json.loads((DATA / "items.json").read_text())["items"]
+    # Funding is re-read from config/funding.yaml so a digest-only run reflects the latest verified data.
+    fcfg, tcfg = load_config("funding.yaml"), load_config("scoring.yaml")["tickets"]
+    for i in items:
+        if i.get("publisher_data"):
+            i["funding"] = funding_for(i["publisher_data"].get("seller_name"), fcfg, tcfg)
     f = facts(items)
     allowed = numbers(json.dumps(f))
     client = anthropic.Anthropic()

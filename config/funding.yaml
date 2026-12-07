@@ -1,13 +1,15 @@
 # Verified funding per publisher. Matched on the App Store sellerName (normalized, exact).
 # Filled by hand from Specter and trade press until the Specter API integration (phase 4).
 # No entry, or an entry under `checked_not_found`, means "funding: unknown". Never estimate here.
+# Round `type` is shown only when a listed source gives it explicitly (`type_source`); otherwise type is null and
+# the round is described by `label` (e.g. "funding package"). `lead` with 2+ names = co-led.
 publishers:
   - name: Circle Games
     aliases: [circle games teknoloji anonim sirketi]
     total_usd: 32250000
     rounds:
-      - {date: 2026-09-24, type: Series A, amount_usd: 25000000, lead: [Tencent], others: [BITKRAFT Ventures, a16z speedrun, APY Ventures, Eksim Ventures, e2vc]}
-      - {date: 2025-07-09, type: Seed, amount_usd: 7250000, lead: [BITKRAFT Ventures], others: [Play Ventures, a16z speedrun, APY Ventures, e2vc]}
+      - {date: 2026-09-24, type: Series A, type_source: Specter, amount_usd: 25000000, lead: [Tencent], others: [BITKRAFT Ventures, a16z speedrun, APY Ventures, Eksim Ventures, e2vc]}
+      - {date: 2025-07-09, type: Seed, type_source: Specter, amount_usd: 7250000, lead: [BITKRAFT Ventures], others: [Play Ventures, a16z speedrun, APY Ventures, e2vc]}
     key_investors: [Tencent, BITKRAFT Ventures, a16z speedrun]
     sources:
       - Specter https://app.tryspecter.com/companies/all/68363c35e5bc3a57c4cdb44f/overview
@@ -18,9 +20,9 @@ publishers:
     aliases: [grand games oyun ve yazilim anonim sirketi]
     total_usd: 103079591
     rounds:
-      - {date: 2026-05-11, type: Series B, amount_usd: 70000000, lead: [Balderton Capital], others: [Bek Ventures, Laton Ventures]}
-      - {date: 2025-01-09, type: Series A, amount_usd: 30079591, lead: [Balderton Capital], others: [Bek Ventures, Laton Ventures]}
-      - {date: 2024-07-15, type: Pre Seed, amount_usd: 3000000, lead: [Bek Ventures], others: [Laton Ventures]}
+      - {date: 2026-05-11, type: Series B, type_source: Specter, amount_usd: 70000000, lead: [Balderton Capital], others: [Bek Ventures, Laton Ventures]}
+      - {date: 2025-01-09, type: Series A, type_source: Specter, amount_usd: 30079591, lead: [Balderton Capital], others: [Bek Ventures, Laton Ventures]}
+      - {date: 2024-07-15, type: Pre Seed, type_source: Specter, amount_usd: 3000000, lead: [Bek Ventures], others: [Laton Ventures]}
     key_investors: [Balderton Capital, Bek Ventures, Laton Ventures]
     sources:
       - Specter https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview
@@ -30,7 +32,7 @@ publishers:
     aliases: [cheer games ltd]
     total_usd: 4500000
     rounds:
-      - {date: 2026-03-05, type: Pre Seed, amount_usd: 4500000, lead: [Makers Fund], others: [Play Ventures]}
+      - {date: 2026-03-05, type: Pre Seed, type_source: Specter, amount_usd: 4500000, lead: [Makers Fund], others: [Play Ventures]}
     key_investors: [Makers Fund, Play Ventures]
     sources:
       - Specter https://app.tryspecter.com/companies/all/68dfda67d14ce5342578d11b/overview
@@ -41,9 +43,9 @@ publishers:
     total_usd: 25425000          # Specter sum of rounds; user rounds it to 25.5M$
     post_money_usd_approx: 100000000   # ~100M$ post-money: user, verified by hand (not in Specter)
     rounds:
-      - {date: 2024-12-17, type: Series A, amount_usd: 18000000, lead: [Balderton Capital, Felix Capital], others: [e2vc]}
-      - {date: 2022-08-10, type: Seed, amount_usd: 7000000, lead: [Balderton Capital, Felix Capital], others: [500 Emerging Europe, e2vc]}
-      - {date: 2021-10-20, type: Pre Seed, amount_usd: 425000, lead: [e2vc], others: [500 Emerging Europe]}
+      - {date: 2024-12-17, type: Series A, type_source: Specter, amount_usd: 18000000, lead: [Balderton Capital, Felix Capital], others: [e2vc]}
+      - {date: 2022-08-10, type: Seed, type_source: Specter, amount_usd: 7000000, lead: [Balderton Capital, Felix Capital], others: [500 Emerging Europe, e2vc]}
+      - {date: 2021-10-20, type: Pre Seed, type_source: Specter, amount_usd: 425000, lead: [e2vc], others: [500 Emerging Europe]}
     key_investors: [Balderton Capital, Felix Capital]
     sources:
       - Specter https://app.tryspecter.com/companies/all/637cda3caab093538e2eae35/overview (record "Agave Games", agavegames.com)
@@ -54,8 +56,8 @@ publishers:
     aliases: [flow games bilisim yazilim ve pazarlama anonim sirketi]
     total_usd: 48500000          # Specter sum; Flow Games itself announced ~49M$ in total (PocketGamer.biz)
     rounds:
-      - {date: 2026-10-13, type: Seed (funding package), amount_usd: 46000000, lead: [Tencent], others: [Makers Fund, Arcadia Gaming Partners, Ludus Ventures]}
-      - {date: 2025-07-01, type: Seed, amount_usd: 2500000, lead: [Ludus Ventures], others: []}
+      - {date: 2026-10-13, type: null, label: funding package, type_source: "PocketGamer.biz calls it a 'funding package' (Specter's 'Seed' label not confirmed by the press)", amount_usd: 46000000, lead: [Tencent], others: [Makers Fund, Arcadia Gaming Partners, Ludus Ventures]}
+      - {date: 2025-07-01, type: Seed, type_source: Specter, amount_usd: 2500000, lead: [Ludus Ventures], others: []}
     key_investors: [Tencent, Makers Fund, Arcadia Gaming Partners]
     sources:
       - Specter https://app.tryspecter.com/companies/all/6ad067439273513ecaa700ef/overview
@@ -66,13 +68,27 @@ publishers:
     aliases: [locket labs inc]
     total_usd: 12500000
     rounds:
-      - {date: 2022-04-21, type: Seed, amount_usd: 10000000, lead: [Sam Altman], others: [Costanoa Ventures, Sugar Capital, Adam D'Angelo, Mike Krieger]}
-      - {date: 2022-01-01, type: Pre Seed, amount_usd: 2500000, lead: [], others: [Nikita Bier]}
+      - {date: 2022-04-21, type: Seed, type_source: Specter, amount_usd: 10000000, lead: [Sam Altman], others: [Costanoa Ventures, Sugar Capital, Adam D'Angelo, Mike Krieger]}
+      - {date: 2022-01-01, type: Pre Seed, type_source: Specter, amount_usd: 2500000, lead: [], others: [Nikita Bier]}
     key_investors: [Sam Altman, Costanoa Ventures, Sugar Capital]
     sources:
       - Specter https://app.tryspecter.com/companies/all/67fd986f1e773f17d55126e2/overview
       - TechCrunch https://techcrunch.com/2022/08/02/locket-app-that-lets-yor-post-photos-to-your-loved-ones-homescreens-raises-12-5m
       - "Caplight lists 25M$ in total (unexplained): not used"
+    checked_at: 2026-12-07
+
+  - name: amo
+    aliases: [amo, amo sas]      # App Store seller of Bump (범프 - 친구들의 지도). NOT Bump.sh or other "Bump" companies.
+    total_usd: 18000000          # user + TradedVC; Specter records 17.6M$ (EUR round converted)
+    rounds:
+      - {date: 2023-03-01, type: Seed, type_source: Specter, amount_usd: 18000000, lead: [New Wave], others: [DST Global, Coatue, Banana Capital]}
+    key_investors: [New Wave, DST Global, Coatue]
+    founder: "Antoine Martin (co-founder of Zenly, sold to Snap)"
+    sources:
+      - Specter https://app.tryspecter.com/companies/all/63ec39541e6a68488a2a3e16/overview (record "amo", amo.co)
+      - TradedVC https://traded.co/vc/deal/amo-raises-18-million-from-new-wave-dst-global-and-coatue-for-social-app-id/
+      - L'ADN https://www.ladn.eu/tech-a-suivre/new-wave-le-fonds-damorcage-qui-fait-briller-paris-sur-la-scene-tech-mondiale/
+      - User, verified by hand (7 Dec 2026)
     checked_at: 2026-12-07
 
 # Checked in Specter (by App Store seller domain) and trade press on 2026-12-03, nothing found → funding unknown.
