@@ -60,17 +60,16 @@ class TestLevers(unittest.TestCase):
         return chart_lever(it, s, LEVERS, TCFG)["lever"]
 
     def test_publishing_small_studio_no_hit(self):
-        pub = LEVERS["publishing"]
-        s = pdata(apps=pub["max_apps"], total=pub["max_ratings_total"], best=LEVERS["ma"]["min_hit_ratings"] - 1)
+        s = pdata(apps=6, total=40000, best=LEVERS["ma"]["min_hit_ratings"])     # exactly 100k is not "more than"
         self.assertIn(s["scale"], ("indie", "small"))
         self.assertEqual(self.lever(s), "Publishing")
 
     def test_ma_real_hit_small_catalogue(self):
-        s = pdata(apps=LEVERS["ma"]["max_apps"], total=90000, best=LEVERS["ma"]["min_hit_ratings"])
+        s = pdata(apps=LEVERS["ma"]["max_apps"], total=200000, best=LEVERS["ma"]["min_hit_ratings"] + 1)
         self.assertEqual(self.lever(s), "M&A")
 
     def test_no_clear_lever_hit_but_large_catalogue(self):
-        s = pdata(apps=LEVERS["ma"]["max_apps"] + 1, total=90000, best=LEVERS["ma"]["min_hit_ratings"])
+        s = pdata(apps=LEVERS["ma"]["max_apps"] + 1, total=200000, best=LEVERS["ma"]["min_hit_ratings"] + 1)
         self.assertEqual(self.lever(s), "No clear Voodoo lever")
 
     def test_market_signal_giant(self):
@@ -83,14 +82,15 @@ class TestLevers(unittest.TestCase):
         self.assertEqual(s["scale"], "known_group")
         self.assertEqual(self.lever(s), "Market signal")
 
-    def test_funded_studio_never_publishing(self):
-        pub = LEVERS["publishing"]
+    def test_publishing_needs_less_than_5m_raised(self):
+        cap = LEVERS["publishing"]["max_funding_usd"]
         s = pdata(apps=2, total=1000, best=900)
-        f = {"total_usd": TCFG["publishing_max_funding_usd"], "ticket": "mid ticket"}
-        self.assertEqual(self.lever(s, funding=f), "M&A")
-        f_small = {"total_usd": TCFG["publishing_max_funding_usd"] - 1, "ticket": "small ticket"}
-        self.assertEqual(self.lever(s, funding=f_small), "Publishing")
-        self.assertLessEqual(s["ratings_total"], pub["max_ratings_total"])
+        self.assertEqual(self.lever(s, funding={"total_usd": cap - 1, "ticket": "small ticket"}), "Publishing")
+        self.assertEqual(self.lever(s, funding={"total_usd": cap, "ticket": "small ticket"}), "No clear Voodoo lever")
+        self.assertEqual(self.lever(s, funding=None), "Publishing")                 # none / unknown qualifies
+        mid = pdata(apps=30, total=500000, best=90000)
+        self.assertEqual(mid["scale"], "mid")
+        self.assertEqual(self.lever(mid), "No clear Voodoo lever")                 # no hit, not small
 
     def test_non_game_app_is_ma(self):
         s = pdata(apps=1, total=11000, best=11000)
@@ -324,14 +324,16 @@ class TestOwnerRules(unittest.TestCase):
         old = str(date.today() - timedelta(days=CFG["owner_rules"]["strategic_round"]["window_days"] + 30))
         it = self.scored(dict(self.RES), rounds=[{"date": recent, "lead": ["Tencent"], "amount_usd": 25e6}])
         self.assertIn("recently funded by strategic", it["tags"])
-        self.assertFalse(it["top_eligible"])
+        self.assertIn("strategic Tencent", it["ma_block"])
         it = self.scored(dict(self.RES), rounds=[{"date": old, "lead": ["Tencent"], "amount_usd": 25e6}])
-        self.assertTrue(it["top_eligible"])
+        self.assertIsNone(it["ma_block"])
+        self.assertIn("strategic shareholder: Tencent", it["tags"])
         it = self.scored(dict(self.RES), rounds=[{"date": recent, "lead": ["Balderton Capital"], "amount_usd": 25e6}])
-        self.assertTrue(it["top_eligible"])                 # a VC is not a strategic investor
-        it = self.scored(dict(self.RES), lever="Publishing",
-                         rounds=[{"date": recent, "lead": ["Tencent"], "amount_usd": 2e6}])
-        self.assertTrue(it["top_eligible"])                 # the rule only blocks M&A
+        self.assertIsNone(it["ma_block"])                   # a VC round ≤ 50M$ is no block
+        it = self.scored(dict(self.RES), rounds=[{"date": recent, "lead": ["Balderton Capital"], "amount_usd": 70e6}])
+        self.assertIn("$70M round", it["ma_block"])        # > 50M$ in 12 months, whatever the investor
+        it = self.scored(dict(self.RES), rounds=[{"date": old, "lead": ["Balderton Capital"], "amount_usd": 70e6}])
+        self.assertIsNone(it["ma_block"])
 
     def test_foreign_contact_domain_flag(self):
         from owners import foreign_contact_domains
@@ -359,7 +361,7 @@ class TestOwnerRules(unittest.TestCase):
 
     def test_solo_developer_never_ma(self):
         from publishers import individual_override
-        s = pdata(apps=4, total=60000, best=30000)
+        s = pdata(apps=4, total=200000, best=150000)
         rule = chart_lever(item(), s, LEVERS, TCFG)
         self.assertEqual(rule["lever"], "M&A")
         solo = {"status": "resolved", "type": "individual", "owner": "Jane Doe"}
@@ -398,6 +400,52 @@ class TestOwnerRules(unittest.TestCase):
         no_owner["owner"], no_owner["publisher"], no_owner["score"]["total"] = {"status": "unresolved"}, "X", 90
         top = select_top([hi, lo, no_owner], 10, CFG)
         self.assertEqual(top, [hi])
+
+    def test_sections_disjoint_and_never_padded(self):
+        from sections import build
+        from datetime import date, timedelta
+        recent = str(date.today() - timedelta(days=30))
+
+        def mk(name, lever, cat, total, owner="Studio", age=30, rounds=None, typ="independent"):
+            pd = pdata(apps=3, total=5000, best=4000, seller=name)
+            pd["lever_rule"] = {"lever": lever, "why": "t"}
+            f = {"status": "verified", "total_usd": 1e6, "ticket": "small ticket", "key_investors": [],
+                 "rounds": rounds} if rounds else None
+            it = item(name=name, publisher=name, pd=pd, funding=f, llm_=llm(lever=lever, category=cat),
+                      velocity={"days_since_release": age, "ratings_per_day": 300, "app_ratings": 9000})
+            it["owner"] = {"status": "resolved", "owner": owner + name, "type": typ}
+            score_all([it])
+            it["score"]["total"] = total
+            return it
+        items = [mk("A", "M&A", "casual/puzzle game", 80), mk("B", "M&A", "casual/puzzle game", 65),
+                 mk("C", "M&A", "casual/puzzle game", 90, rounds=[{"date": recent, "lead": ["Tencent"], "amount_usd": 9e6}]),
+                 mk("D", "Publishing", "hybrid-casual game", 60), mk("E", "Publishing", "hybrid-casual game", 60, age=200),
+                 mk("F", "Social", "dating/friendship", 60)]
+        secs = build(items, CFG, analyst={})
+        self.assertEqual([i["name"] for i in secs["ma"]], ["A"])          # B below 70: not padded
+        self.assertEqual([i["name"] for i in secs["relationships"]], ["C"])
+        self.assertEqual([i["name"] for i in secs["publishing"]], ["D"])  # E is 200 days old
+        self.assertEqual([i["name"] for i in secs["social"]], ["F"])
+        names = [i["name"] for v in secs.values() for i in v]
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_analyst_ko_and_web_only_social_excluded(self):
+        from sections import build, has_mobile_app
+        it = item(name="Web", publisher=None, pd=None, llm_=llm(lever="Social", category="social app"))
+        it["source"], it["_extra"] = "hackernews", {"product_url": "https://www.example.com/"}
+        self.assertFalse(has_mobile_app(it))
+        it["_extra"]["product_url"] = "https://apps.apple.com/app/id1"
+        self.assertTrue(has_mobile_app(it))
+        pd = pdata(apps=3, total=5000, best=4000, seller="S")
+        pd["lever_rule"] = {"lever": "Publishing", "why": "t"}
+        g = item(name="G", publisher="S", pd=pd, llm_=llm(lever="Publishing", category="hybrid-casual game"),
+                 velocity={"days_since_release": 10, "ratings_per_day": 300, "app_ratings": 3000})
+        g["owner"] = {"status": "resolved", "owner": "S", "type": "independent"}
+        score_all([g])
+        self.assertEqual(len(build([g], CFG, analyst={})["publishing"]), 1)
+        secs = build([g], CFG, analyst={g["id"]: "analyst verdict KO: local sim"})
+        self.assertEqual(secs["publishing"], [])
+        self.assertIn("analyst verdict KO", g["section"]["reason"])
 
     def test_funding_looked_up_on_owner_first(self):
         fc = load_config("funding.yaml")

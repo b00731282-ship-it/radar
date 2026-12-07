@@ -188,17 +188,7 @@ def is_game(item: dict) -> bool:
 
 def chart_lever(item: dict, s: dict, cfg: dict, tcfg: Optional[dict] = None) -> Optional[dict]:
     """Lever of an App Store chart item, decided from measured publisher data and verified funding only."""
-    out = _chart_lever(item, s, cfg)
-    f = item.get("funding") or {}
-    # A non-giant studio with ≥ 20M$ raised can self-publish: never Publishing, and funding alone makes it a
-    # deal-sized company, so it is an M&A target with its ticket (also when it fell through both chart rules).
-    if out and tcfg and out["lever"] in ("Publishing", "No clear Voodoo lever") \
-            and (f.get("total_usd") or 0) >= tcfg["publishing_max_funding_usd"]:
-        out = {"lever": "M&A",
-               "why": (f"Studio has raised ${f['total_usd']/1e6:.2f}M (≥ ${tcfg['publishing_max_funding_usd']/1e6:.0f}M): "
-                       f"it can self-publish, so not Publishing; M&A, {f['ticket']}. Catalogue: {s['apps_count']} apps, "
-                       f"{s['ratings_total']:,} ratings (US+GB+FR).")}
-    return out
+    return _chart_lever(item, s, cfg)
 
 
 def established_app_override(item: dict, rule: Optional[dict], days_out: Optional[int], ratings: int,
@@ -236,27 +226,29 @@ def _chart_lever(item: dict, s: dict, cfg: dict) -> Optional[dict]:
     ma, pub = cfg["ma"], cfg["publishing"]
     gross = s.get("grossing_apps") or []
     # A real hit = enough ratings on US+GB+FR, OR any app of the publisher in a top-grossing Games chart
-    hit = s["max_app_ratings"] >= ma["min_hit_ratings"] or bool(gross)
+    hit = s["max_app_ratings"] > ma["min_hit_ratings"] or bool(gross)
     if hit and s["apps_count"] <= ma["max_apps"]:
         g = min(gross, key=lambda a: a["best_rank"]) if gross else None
         proof = (f"{g['name']}: #{g['best_rank']} top-grossing Games {g['country']}" if g and
-                 s["max_app_ratings"] < ma["min_hit_ratings"] else
-                 f"{s['top_app_name']}: {s['max_app_ratings']:,} ratings ≥ {ma['min_hit_ratings']:,}"
+                 s["max_app_ratings"] <= ma["min_hit_ratings"] else
+                 f"{s['top_app_name']}: {s['max_app_ratings']:,} ratings > {ma['min_hit_ratings']:,} on US+GB+FR"
                  + (f"; {g['name']} #{g['best_rank']} top-grossing Games {g['country']}" if g else ""))
         return {"lever": "M&A",
                 "why": f"Studio already has a real hit ({proof}) and a small catalogue ({s['apps_count']} apps ≤ {ma['max_apps']})."}
-    if scale in ("indie", "small") and s["apps_count"] <= pub["max_apps"] and s["ratings_total"] <= pub["max_ratings_total"]:
+    raised = (item.get("funding") or {}).get("total_usd")
+    no_hit = (f"no real hit yet (best app {s['max_app_ratings']:,} ratings ≤ {ma['min_hit_ratings']:,} on US+GB+FR, "
+              f"no app in a top-grossing chart)")
+    if not hit and scale in ("indie", "small") and (raised is None or raised < pub["max_funding_usd"]):
+        money = "no funding found" if raised is None else f"${raised/1e6:.2f}M raised < ${pub['max_funding_usd']/1e6:.0f}M"
         return {"lever": "Publishing",
-                "why": (f"Small studio ({s['apps_count']} apps ≤ {pub['max_apps']}, {s['ratings_total']:,} ratings in total "
-                        f"≤ {pub['max_ratings_total']:,}) with no real hit yet: Voodoo would sign the game, not the studio.")}
+                "why": (f"Small studio ({scale}: {s['apps_count']} apps, {s['ratings_total']:,} ratings in total), "
+                        f"{no_hit}, {money}: Voodoo would sign the game, not the studio.")}
     if hit:
         reason = f"has a hit but a large catalogue ({s['apps_count']} apps > {ma['max_apps']})"
     else:
-        too = [f"{s['apps_count']} apps > {pub['max_apps']}"] if s["apps_count"] > pub["max_apps"] else []
-        too += [f"{s['ratings_total']:,} ratings > {pub['max_ratings_total']:,}"] if s["ratings_total"] > pub["max_ratings_total"] else []
-        too += [f"scale {scale}"] if scale not in ("indie", "small") else []
-        reason = (f"no hit (best app {s['max_app_ratings']:,} ratings < {ma['min_hit_ratings']:,}) and too big for "
-                  f"Publishing ({', '.join(too)})")
+        why_not = [f"scale {scale}"] if scale not in ("indie", "small") else []
+        why_not += [f"${raised/1e6:.2f}M raised ≥ ${pub['max_funding_usd']/1e6:.0f}M"] if raised and raised >= pub["max_funding_usd"] else []
+        reason = f"{no_hit}, and not a small unfunded studio ({', '.join(why_not)})"
     return {"lever": "No clear Voodoo lever", "why": f"Neither Publishing nor M&A: {reason}."}
 
 

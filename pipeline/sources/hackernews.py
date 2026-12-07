@@ -47,7 +47,8 @@ def fetch(cfg: dict, lookback_days: int) -> List[dict]:
                 seen_at=to_iso(datetime.fromtimestamp(h["created_at_i"], tz=timezone.utc)),
                 feed="launches",
                 metrics={"hn_points": h.get("points"), "hn_comments": h.get("num_comments")},
-                extra={"product_url": product_url, "hn_title": h.get("title"), "story_text": (h.get("story_text") or "")[:600]},
+                extra={"product_url": product_url, "hn_title": h.get("title"), "story_text": (h.get("story_text") or "")[:600],
+                       "maker": h.get("author"), "created_at": h.get("created_at")},
             ))
         if page + 1 >= data.get("nbPages", 0):
             break

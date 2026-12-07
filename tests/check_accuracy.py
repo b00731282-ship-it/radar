@@ -13,12 +13,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 from common import DATA, http_json, load_config  # noqa: E402
-from score import select_top  # noqa: E402
+from sections import build  # noqa: E402
 
 seed = int(sys.argv[1]) if len(sys.argv) > 1 else 7
 items = json.loads((DATA / "items.json").read_text())["items"]
 ccs = load_config("scoring.yaml")["publisher_scale"]["storefronts"]
-top = [i for i in select_top(items, 10) if i.get("rating")]
+top = [i for v in build(items).values() for i in v if i.get("rating")]   # every section item
 pool = [i for i in items if i.get("rating") and i not in top]
 rnd = random.Random(seed)
 sample = rnd.sample(top, 3) + rnd.sample(pool, 7)

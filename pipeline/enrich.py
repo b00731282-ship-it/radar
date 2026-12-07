@@ -161,7 +161,7 @@ def _llm_input(item: dict) -> dict:
         "tagline": item.get("tagline") or None,
         "source": item["source"],
         "also_seen_in": item.get("also_seen_in") or None,
-        "developer_or_maker": ex.get("developer") or ex.get("maker") or None,
+        "developer_or_maker": ex.get("developer") or (ex.get("maker") if item["source"] != "hackernews" else None) or None,
         "genres": ex.get("genres") or None,
         "release_date": ex.get("release_date") or None,
         "description": (ex.get("summary") or ex.get("description") or ex.get("story_text") or "")[:500] or None,

@@ -1,6 +1,6 @@
-# Voodoo Radar — 6 targets this week
+# Voodoo Radar — 6 targets this week, in 3 sections, + 3 relationships to build
 
-Only items with a score ≥ 70 and a resolved owner, at most 10: no place is forced. Data from the run of 2026-12-07T13:14:50+00:00. Scores are computed in code; every sentence marked *(AI summary)* was written by the LLM from the item's measured data only.
+Each section has its own logic (config/scoring.yaml → sections); an item is in one section only and no section is padded: it shows only the candidates above its threshold. Data from the run of 2026-12-07T13:48:09+00:00. Scores are computed in code; every sentence marked *(AI summary)* was written by the LLM from the item's measured data only.
 
 ## Analyst review of the previous top 10 (2026-12-07, Analyst review (Ghita Targhi) (web research: App Store, iTunes API, studio sites, company registries, gaming press))
 
@@ -8,46 +8,72 @@ Result: 0 OK, 3 à reformuler, 7 KO. The scoring is not at fault on momentum; it
 
 Second pass (7 Dec, after the owner, strategic and lever rules): the 6 targets of this week include 2 new entrants. Block Out! (Grand Games) is KO: a near-unicorn 7 months after a $70M Balderton growth round. Merge Bubbles! (Cheer Games) is 'à reformuler': Publishing rather than M&A. Remaining gap in the rules: a recent large VC growth round (not strategic) does not block M&A; the M&A 'real hit' threshold (~24k ratings) is low for a 9-month-old studio.
 
+Third pass (7 Dec, three sections): Publishing entrants Drag Bike, Bi Çay?, Mesai and Spire Survivors are KO (a 10M+ Android hit, Turkish-only local sims, an IP-risky fan tribute) and are excluded from the section by analyst verdict. Social: Bump (amo) à reformuler (funding is $20M / €18M); Comentr KO (a website, not an app; the Social section now requires a mobile app). Known blind spots: ratings counted on US+GB+FR only miss home-market hits (Indonesia, Türkiye) and Google Play installs. setlog (third Social entrant) à reformuler: a strong BeReal-adjacent target whose scale is hidden by the US+GB+FR ratings window (91k ratings in Japan).
+
 **Look at first (as of the review):**
 
 1. **Coin Bounce! (Mobsmile Games)**: the only clean Publishing case. Check Google Play for an existing Android publisher (Venturesis), then contact the founders.
-2. **frenzy (Lapse team)**: strategic for the Social portfolio next to BeReal; a funded team (~$42M), so a partnership or acqui-hire discussion, not a small buy.
-3. **Fanatee (CodyCross)**: founder-owned, no VC found; plausible M&A but mid-to-large and in word games. Needs revenue data (AppMagic / Sensor Tower) before any view.
-4. **Circle Games, Flow Games and Grand Games**: not targets now (fresh Tencent / Balderton growth rounds); worth a relationship as the most dynamic Turkish studios.
-5. **Cheer Games (Merge Bubbles!)**: a Publishing conversation with an experienced ex-Lion Studios team, possibly with an option.
+2. **setlog (New Chat Inc.)**: #1 Social free in Japan, 91k JP ratings, ~1.5M downloads, LY Corp's CVC just invested: contact before the US push.
+3. **frenzy (Lapse team)**: strategic for the Social portfolio next to BeReal; a funded team (~$42M), so a partnership or acqui-hire discussion, not a small buy.
+4. **Bump (amo)**: #2 in Korea's top free Social chart; ex-Zenly team, ~€100M valuation in 2023: open a partnership / minority-stake conversation now.
+5. **Fanatee (CodyCross)**: founder-owned, no VC found; plausible M&A but mid-to-large and in word games. Needs revenue data (AppMagic / Sensor Tower) before any view.
+6. **Circle Games, Flow Games and Grand Games**: not targets now (fresh Tencent / Balderton growth rounds); worth a relationship as the most dynamic Turkish studios.
+7. **Cheer Games (Merge Bubbles!)**: a Publishing conversation with an experienced ex-Lion Studios team, possibly with an option.
 
-**Reviewed items no longer in the top, and the rule that removed them:**
+**Reviewed items not in any section this week, and why:**
 
 | Item | Analyst verdict | Now |
 |---|---|---|
-| Tidy Room! | KO | recently funded by strategic (Tencent, 2026-09-24): no M&A within 365 days |
 | 로테이트 링스 (Rotate Rings) | KO | Singapore entity without an identified owner |
 | 탑 로드 | KO | Singapore entity without an identified owner |
 | Bus Fever Party! | KO | Hong Kong entity without an identified owner |
 | 폴리스 치프 | KO | Singapore entity without an identified owner |
-| Smash Fest! | KO | recently funded by strategic (Tencent, 2026-10-13): no M&A within 365 days |
-
-## This week's 6 targets
-
-| # | Item | Owner | Proposed lever | Analyst verdict | One-line reason |
-|---|---|---|---|---|---|
-| 1 | Coin Bounce! | Mobsmile Games | Publishing | **à reformuler** | The lever holds; the sentence misses the studio's track record. |
-| 2 | Everyday Puzzles : Mini-Jeux | Fanatee | M&A | **à reformuler** | Credible M&A on ownership, but the size is understated; needs revenue data. |
-| 3 | Block Out! - Color Sort Puzzle | Grand Games | M&A | **KO** | Real hits, but acquiring a near-unicorn 7 months after a $70M growth round is unrealistic. |
-| 4 | frenzy - friends only | Lapse (Science Fiction) | Social | **à reformuler** | Right lever, wrong size: the funding behind the team changes the ticket. |
-| 5 | Yarn Loop: Knit Puzzle | Spyke Games | M&A | **KO** | A label of a funded group (Spyke, Moon Active): not acquirable separately. |
-| 6 | Merge Bubbles! - Jue de Puzzle | Cheer Games (founders Emre Gercel, Kutay Koralturk, Berkay Ozturk, Ertan Unver) | M&A | **à reformuler** | Relevant team and title, but 'hit' is overstated and the lever should be Publishing, not M&A. |
+| Merge Bubbles! - Jue de Puzzle | à reformuler | released 208 days ago (≥ 180) |
+| Comentr | KO | no mobile app (web only): the Social section is for mobile apps |
+| Drag Bike 201M Sunmori | KO | analyst verdict KO: Already a 10M+ local hit with a localized realistic racer: outside the young-game publishing case. |
+| Bi Çay?: Çay Ocağı Simülatörü | KO | analyst verdict KO: Culturally local, Turkish-only premium game with sub-4 ratings; the studio claim was wrong. |
+| Mesai: Istanbul Delivery | KO | analyst verdict KO: Local mid-core sim with no monetization: not a hybrid-casual publishing fit despite the #1 spike. |
+| Spire Survivors | KO | analyst verdict KO: High IP risk, no traction, not a studio. |
 
 ---
 
-| # | Item | Publisher | Lever | Ticket | Score |
+## Publishing — pépites — 1
+
+*small studios (indie/small, < $5M raised or none), solo developers and self-publishing makers; games < 180 days; ranked on recent velocity and chart climb; score ≥ 50. Max 5.*
+
+| # | Item | Owner | Score | Ticket | Analyst verdict |
 |---|---|---|---|---|---|
-| 1 | [Coin Bounce!](#1) | MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI | Publishing | unknown | 91 |
-| 2 | [Everyday Puzzles : Mini-Jeux](#2) | Fanatee, Inc. | M&A | unknown | 83 |
-| 3 | [Block Out! - Color Sort Puzzle](#3) | GRAND GAMES OYUN VE YAZILIM ANONIM SIRKETI | M&A | large ticket (BeReal-scale) | 76 |
-| 4 | [frenzy - friends only](#4) | Fire Apps Ltd | Social | mid ticket | 74 |
-| 5 | [Yarn Loop: Knit Puzzle](#5) | Combo Yazilim Anonim Sirketi | M&A | large ticket (BeReal-scale) | 74 |
-| 6 | [Merge Bubbles! - Jue de Puzzle](#6) | Cheer Games LTD | M&A | small ticket | 70 |
+| 1 | [Coin Bounce!](#1) | Mobsmile Games | 86 | unknown | **à reformuler** The lever holds; the sentence misses the studio's track record. |
+
+## M&A — studios établis — 2
+
+*identified company with a real hit (top-grossing chart or > 100,000 ratings on one game); Voodoo Fit score ≥ 70; ticket shown. Max 5.*
+
+| # | Item | Owner | Score | Ticket | Analyst verdict |
+|---|---|---|---|---|---|
+| 2 | [Everyday Puzzles : Mini-Jeux](#2) | Fanatee | 83 | unknown | **à reformuler** Credible M&A on ownership, but the size is understated; needs revenue data. |
+| 3 | [Yarn Loop: Knit Puzzle](#3) | Spyke Games | 74 | large ticket (BeReal-scale) | **KO** A label of a funded group (Spyke, Moon Active): not acquirable separately. |
+
+## Social — jeunes apps sociales — 3
+
+*social / dating apps < 1095 days old, identified owner; ranked on velocity and BeReal/Wizz fit; score ≥ 50. Max 3.*
+
+| # | Item | Owner | Score | Ticket | Analyst verdict |
+|---|---|---|---|---|---|
+| 4 | [frenzy - friends only](#4) | Lapse (Science Fiction) | 74 | mid ticket | **à reformuler** Right lever, wrong size: the funding behind the team changes the ticket. |
+| 5 | [범프 - 친구들의 지도](#5) | amo | 70 | mid ticket | **à reformuler** Relevant target with a sourced ex-Zenly team and a live Korea signal, but the funding figure is wrong and the fit claim generic. |
+| 6 | [setlog](#6) | New Chat Inc. (Devin Doty) | 53 | unknown | **à reformuler** Highly relevant to BeReal/Wizz, but the why understates scale (US+GB+FR ratings only) and mislabels it 'independent'. |
+
+## Relationships to build — 3
+
+*studios with a real hit but a round > $50M, or led by a strategic, in the last 12 months: not acquirable now, worth a relationship. Max 10.*
+
+| # | Item | Owner | Score | Ticket | Analyst verdict |
+|---|---|---|---|---|---|
+| 7 | [Tidy Room!](#7) | Circle Games | 76 | mid ticket | **KO** Freshly Tencent-backed: an acquisition is not a near-term option. |
+| 8 | [Block Out! - Color Sort Puzzle](#8) | Grand Games | 76 | large ticket (BeReal-scale) | **KO** Real hits, but acquiring a near-unicorn 7 months after a $70M growth round is unrealistic. |
+| 9 | [Smash Fest!](#9) | Flow Games | 68 | mid ticket | **KO** Freshly Tencent-funded, one-hit studio: no near-term deal. |
+
 
 ---
 
@@ -55,10 +81,15 @@ Second pass (7 Dec, after the owner, strategic and lever rules): the 6 targets o
 ## 1. Coin Bounce!
 
 - **Publisher:** MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI — 2 apps, 398 ratings (US+GB+FR), scale **indie**
-- **Lever:** Publishing · **Ticket:** unknown · **Score:** 91 (coverage 0.65)
+- **Section:** Publishing — pépites · **section score:** 86
+  - velocity: 82 — 116.5 ratings/day since release (US+GB+FR)
+  - chart climb: 84 — #7 gb-games, +1 places
+  - category fit: 100 — hybrid-casual game: An idle arcade coin-physics game with merge and upgrade meta.
+- **Owner:** Mobsmile Games
+- **Lever:** Publishing · **Ticket:** unknown · **Voodoo Fit score:** 91 (coverage 0.65)
 - **Category:** hybrid-casual game · **Feed:** launches · **Tags:** pre-funding — sign before VCs arrive
-- **Age:** 13 days (released 2026-11-24) · **Velocity:** 115.5 ratings/day since release (US+GB+FR)
-- **Weighted rating:** 4.64 over 1,501 ratings (US+GB+FR)
+- **Age:** 13 days (released 2026-11-24) · **Velocity:** 116.5 ratings/day since release (US+GB+FR)
+- **Weighted rating:** 4.64 over 1,515 ratings (US+GB+FR)
 - **Discovered in:** FR, GB, KR, US
 - **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
 
@@ -70,17 +101,17 @@ Second pass (7 Dec, after the owner, strategic and lever rules): the 6 targets o
 - Entity country: Turkey
 - Evidence (collected 2026-12-07): [developer site](https://mobsmilegames.com/) · [privacy policy](https://mobsmilegames.com/privacy/index.html)
 
-**Why it matters** *(AI summary)*: Publishing: Mobsmile Games is tiny (2 apps, 398 ratings) with no hit yet; Voodoo could sign this idle game and scale it.
+**Why it matters** *(AI summary)*: Publishing: Mobsmile Games is a tiny unfunded Turkish studio with no hit yet; Voodoo could sign Coin Bounce! and test its idle loop.
 
 | Sub-score | Weight | Value | Basis | Justification |
 |---|---|---|---|---|
 | Momentum | 0.30 | 85 | data | #7 on App Store top free (gb-games), on 3 charts. |
-| Category fit | 0.25 | 100 | ai_judgement | hybrid-casual game: Idle arcade coin-physics game with merge upgrades. |
+| Category fit | 0.25 | 100 | ai_judgement | hybrid-casual game: An idle arcade coin-physics game with merge and upgrade meta. |
 | Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
 | Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
 | Acquirability | 0.10 | 85 | data (App Store) | Measured publisher size (funding unknown): MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI, indie: 2 apps and 398 ratings in total on the US+GB+FR App Stores (≤ 3 apps and ≤ 5,755 ratings → indie). Treated as ~$0.5M raised. Momentum 85 against $0.5M (funding factor 100/100). |
 
-**Lever rule (code, measured data):** Small studio (2 apps ≤ 6, 398 ratings in total ≤ 35,970) with no real hit yet: Voodoo would sign the game, not the studio.
+**Lever rule (code, measured data):** Small studio (indie: 2 apps, 398 ratings in total), no real hit yet (best app 392 ratings ≤ 100,000 on US+GB+FR, no app in a top-grossing chart), no funding found: Voodoo would sign the game, not the studio.
 
 **Links**
 
@@ -127,7 +158,9 @@ Commentaire :
 ## 2. Everyday Puzzles : Mini-Jeux
 
 - **Publisher:** Fanatee, Inc. — 8 apps, 828,709 ratings (US+GB+FR), scale **mid**
-- **Lever:** M&A · **Ticket:** unknown · **Score:** 83 (coverage 0.65)
+- **Section:** M&A — studios établis · **section score:** 83
+- **Owner:** Fanatee
+- **Lever:** M&A · **Ticket:** unknown · **Voodoo Fit score:** 83 (coverage 0.65)
 - **Category:** casual/puzzle game · **Feed:** studios · **Tags:** bootstrapped — founder-owned, no VC preferences
 - **Age:** 1783 days (released 2022-01-19) · **Velocity:** 29.5 ratings/day since release (US+GB+FR)
 - **Weighted rating:** 4.73 over 52,540 ratings (US+GB+FR)
@@ -142,17 +175,17 @@ Commentaire :
 - Entity country: Brazil / USA
 - Evidence (collected 2026-12-07): [developer site](http://fanatee.com) · [privacy policy](https://fanatee.com/privacy.html) · contact e-mails: [email removed], [email removed], [email removed]
 
-**Why it matters** *(AI summary)*: M&A: independent Fanatee has a real hit (CodyCross, 518,854 ratings) and a small 8-app catalogue.
+**Why it matters** *(AI summary)*: M&A: Fanatee, an independent studio, already has a real hit in CodyCross (518,854 ratings) with a small 8-app catalogue.
 
 | Sub-score | Weight | Value | Basis | Justification |
 |---|---|---|---|---|
 | Momentum | 0.30 | 90 | data | #5 on App Store top free (fr-games). |
-| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Hub of daily word puzzles, crosswords and sudoku. |
+| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Hub of daily word games, crosswords, sudoku and logic puzzles. |
 | Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
 | Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
 | Acquirability | 0.10 | 44 | data (App Store) | Measured publisher size (funding unknown): Fanatee, Inc., mid: 8 apps and 828,709 ratings in total on the US+GB+FR App Stores (≤ 60 apps and ≤ 2,302,000 ratings → mid). Treated as ~$50M raised. Momentum 90 against $50M (funding factor 49/100). |
 
-**Lever rule (code, measured data):** Studio already has a real hit (CodyCross: Crossword Puzzles: 518,854 ratings ≥ 23,980) and a small catalogue (8 apps ≤ 15).
+**Lever rule (code, measured data):** Studio already has a real hit (CodyCross: Crossword Puzzles: 518,854 ratings > 100,000 on US+GB+FR) and a small catalogue (8 apps ≤ 15).
 
 **Links**
 
@@ -196,75 +229,81 @@ Commentaire :
 ---
 
 <a id="3"></a>
-## 3. Block Out! - Color Sort Puzzle
+## 3. Yarn Loop: Knit Puzzle
 
-- **Publisher:** GRAND GAMES OYUN VE YAZILIM ANONIM SIRKETI — 8 apps, 1,574,969 ratings (US+GB+FR), scale **mid**
-- **Lever:** M&A · **Ticket:** large ticket (BeReal-scale) · **Score:** 76 (coverage 1.0)
-- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** —
-- **Age:** 402 days (released 2025-10-31) · **Velocity:** 1,288.9 ratings/day since release (US+GB+FR)
-- **Weighted rating:** 4.69 over 518,132 ratings (US+GB+FR)
-- **Discovered in:** FR, GB, KR, US
-- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #26 GB (all: US #29, GB #26, FR #61, TR #83) · publisher's other apps: Magic Sort! #27 US, Maze Out! - Tap Puzzle #60 US
+- **Publisher:** Combo Yazilim Anonim Sirketi — 6 apps, 138,845 ratings (US+GB+FR), scale **mid**
+- **Section:** M&A — studios établis · **section score:** 74
+- **Owner:** Spyke Games
+- **Lever:** M&A · **Ticket:** large ticket (BeReal-scale) · **Voodoo Fit score:** 74 (coverage 1.0)
+- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** contact on another company's domain (spykegames.com), strategic shareholder: Moon Active
+- **Age:** 381 days (released 2025-11-21) · **Velocity:** 218.8 ratings/day since release (US+GB+FR)
+- **Weighted rating:** 4.76 over 83,354 ratings (US+GB+FR)
+- **Discovered in:** FR, GB, US
+- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #34 US (all: US #34, GB #39, FR #85) · publisher's other apps: Cube Smash - Puzzle Game #42 GB
 
 **Owner**
 
-- **Grand Games** (independent, Türkiye): Istanbul studio (Magic Sort!), VC-backed (Balderton).
-- Source: [Specter](https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview)
+- **Spyke Games** (label, Türkiye): Combo Games is Spyke Games' experimental label: the privacy policy's only contact is [email removed]; press credits Yarn Loop to Spyke.
+- Source: [Combo privacy policy](https://combo-games.net/pp.html)
+- Source: [Gamigion](https://www.gamigion.com/yarn-loop-knit-puzzle-by-spyke-games-huge-hit-nobody-talks-about/)
+- Source: [PocketGamer.biz](https://www.pocketgamer.biz/the-top-30-turkiye-game-makers-of-2026/)
 - Entity country: Turkey
-- Evidence (collected 2026-12-07): [developer site](https://grand.gs/) · [privacy policy](https://grand.gs/privacy.html) · contact e-mails: [email removed], [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://combo-games.net/) · [privacy policy](https://combo-games.net/pp.html) · contact e-mails: [email removed]
+- ⚠ Contact on another company's domain: **spykegames.com**
 
-**Why it matters** *(AI summary)*: M&A: Grand Games has real hits (Magic Sort! 901K ratings; Block Out! #26 top-grossing GB) with 8 apps, though it raised $103M (Balderton, Bek).
+**Why it matters** *(AI summary)*: M&A: Combo, a label of Spyke Games, hits #34 top-grossing US with Yarn Loop; Spyke's verified $105M funding (Moon Active, Griffin) makes it costly.
 
 | Sub-score | Weight | Value | Basis | Justification |
 |---|---|---|---|---|
-| Momentum | 0.30 | 98 | data | #2 on App Store top free (fr-games), on 3 charts. |
-| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Block-sliding color-matching puzzle. |
-| Monetization headroom | 0.20 | 80 | data | Measured: #26 top-grossing Games GB (ranks {'US': 29, 'GB': 26, 'FR': 61, 'TR': 83}): monetization is proven. |
-| Growth leverage | 0.15 | 30 | data | total funding $103.1M. |
-| Acquirability | 0.10 | 39 | data | Momentum 98 against $103.08M (funding factor 40/100). |
+| Momentum | 0.30 | 92 | data | #4 on App Store top free (fr-games), on 3 charts. |
+| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Color-sorting yarn bobbin puzzle completing knitted patterns. |
+| Monetization headroom | 0.20 | 80 | data | Measured: #34 top-grossing Games US (ranks {'US': 34, 'GB': 39, 'FR': 85}): monetization is proven. |
+| Growth leverage | 0.15 | 30 | data | total funding $105.0M. |
+| Acquirability | 0.10 | 36 | data | Momentum 92 against $105M (funding factor 39/100). |
 
-**Lever rule (code, measured data):** Studio already has a real hit (Magic Sort!: 901,734 ratings ≥ 23,980; Block Out! - Color Sort Puzzle #26 top-grossing Games GB) and a small catalogue (8 apps ≤ 15).
+**Lever rule (code, measured data):** Studio already has a real hit (Yarn Loop: Knit Puzzle: #34 top-grossing Games US) and a small catalogue (6 apps ≤ 15).
 
 **Links**
 
-[App Store US](https://apps.apple.com/us/app/id6752672568) · [App Store GB](https://apps.apple.com/gb/app/id6752672568) · [App Store FR](https://apps.apple.com/fr/app/id6752672568)
+[App Store US](https://apps.apple.com/us/app/id6755183085) · [App Store GB](https://apps.apple.com/gb/app/id6755183085) · [App Store FR](https://apps.apple.com/fr/app/id6755183085)
 
-[Publisher page](https://apps.apple.com/us/developer/id1742757639)
+[Publisher page](https://apps.apple.com/us/developer/id1641699177)
 
 **Funding**
 
-$103.08M raised — key investors: Balderton Capital, Bek Ventures, Laton Ventures
-- 2026-05-11: Series B, $70M, led by Balderton Capital
-- 2025-01-09: Series A, $30.0796M, led by Balderton Capital
-- 2024-07-15: Pre Seed, $3M, led by Bek Ventures
+$105.00M raised — key investors: Moon Active, Griffin Gaming Partners
+- 2024-05-02: strategic investment, $50M, led by Moon Active
+- 2022-01-17: Seed, $55M, led by Griffin Gaming Partners
 
-- Source: [Specter](https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview)
-- Source: User, verified by hand (3 Dec 2026)
+- Source: [TechCrunch](https://techcrunch.com/2022/01/17/turkeys-spyke-raises-55m-in-a-seed-round-to-bring-a-social-twist-to-casual-mobile-games)
+- Source: [tech.eu](https://tech.eu/2024/05/02/turkish-game-developer-spyke-games-secures-50m)
+- Source: [InvestGame](https://investgame.net/news/moon-active-invests-50m-in-spyke-games/)
 
 ### Analyst review
 
-- **Studio:** Grand Games A.Ş. (Istanbul), founded 2024 by the team behind Zen Match at Moon Active.
+- **Studio:** Combo Games (Combo Yazılım A.Ş., Istanbul), described by the press as the experimental label of Spyke Games; privacy contact [email removed].
 - **Country:** Türkiye (Istanbul)
-- **Real size:** About 75 staff (InvestGame, Balderton, May 2026). 8 iOS apps.
-- **Other games:** Magic Sort! (~$45M net IAP in 2025), Car Match (~$13M); ~$58M net IAP in 2025, ~19x year on year; ~$108M cumulative (AppMagic via InvestGame).
-- **Funding:** $103M: pre-seed $3M (Jul 2024, Earlybird Digital East, since renamed Bek Ventures), Series A $30M (Jan 2025, Balderton), Series B $70M (11 May 2026, Balderton Growth Fund). Valuation not disclosed (~6x the Series A level per InvestGame).
-- **Publisher / group:** Self-published, VC-backed only; no strategic shareholder found.
+- **Real size:** Spyke: 94 (Dealroom) to 180+ (Salestools) staff, unverified. 6 apps under the Combo seller.
+- **Other games:** Spyke: Tile Busters. Combo: Knock Out, Cube Smash, Knit Craft, Cluedoku!, Bounce Busters.
+- **Funding:** Spyke: $55M seed (Jan 2022, Griffin Gaming Partners); Moon Active invested $50M for ~15.9% in May 2024 (valuation ~$315M). Yarn Loop: $35M+ IAP since Dec 2025 (PocketGamer.biz).
+- **Publisher / group:** Subsidiary label of Spyke Games, which has Moon Active as a strategic shareholder.
 
-**Lever (M&A) — credible?** Not credible: 7 months after a $70M growth round, with revenue up ~19x, neither founders nor VCs need an exit; the cheque would dwarf Voodoo's usual studio deals. Watch list / benchmark.
+**Lever (M&A) — credible?** M&A is not credible: buying Combo means buying Spyke (~$315M valuation in 2024, strategic shareholder). Publishing is unlikely too: Spyke runs its own UA and live ops. Competitor watch.
 
-**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** "real hits" is generic; "901K ratings" does not say it sums US+GB+FR; "though it raised $103M" understates the blocker (fresh growth round) and leaves out the strongest sourced fact (~$58M IAP in 2025).
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** "Combo Games … a small 6-app catalogue" hides the parent group; "real hit" understates it ($35M+ IAP).
 
-> Proposed rewrite: *Watch: Grand Games (Istanbul, ~75 staff) made ~$58M IAP in 2025 (AppMagic), but a $70M Balderton Series B in May 2026 puts it beyond acquisition range.*
+> Proposed rewrite: *Yarn Loop ($35M+ IAP since Dec 2025) comes from Combo, Spyke Games' experimental label (Moon Active owns ~16% of Spyke): a competitor benchmark, not a target.*
 
-**Analyst verdict: KO** — Real hits, but acquiring a near-unicorn 7 months after a $70M growth round is unrealistic.
+**Analyst verdict: KO** — A label of a funded group (Spyke, Moon Active): not acquirable separately.
 
 Sources:
 
-- [InvestGame](https://investgame.net/news/grand-games-balderton-backs-70m-series-b-as-turkiye-s-hybrid-casual-momentum-accelerates/)
-- [Balderton](https://www.balderton.com/news/grand-games-raises-70m-series-b/)
-- [PocketGamer.biz](https://www.pocketgamer.biz/grand-games-raises-70m-series-b-to-scale-hybrid-casual-gaming/)
-- [TechCrunch](https://techcrunch.com/2025/01/09/grand-games-the-turkish-gaming-startup-behind-pouring-game-magic-sort-drinks-up-30m/)
-- [Naavik](https://naavik.co/digest/why-peak-games-investors-backed-grand-games/)
+- [Combo privacy policy](https://combo-games.net/pp.html)
+- [Gamigion](https://www.gamigion.com/yarn-loop-knit-puzzle-by-spyke-games-huge-hit-nobody-talks-about/)
+- [PocketGamer.biz](https://www.pocketgamer.biz/the-top-30-turkiye-game-makers-of-2026/)
+- [TechCrunch](https://techcrunch.com/2022/01/17/turkeys-spyke-raises-55m-in-a-seed-round-to-bring-a-social-twist-to-casual-mobile-games)
+- [tech.eu](https://tech.eu/2024/05/02/turkish-game-developer-spyke-games-secures-50m)
+- [Dealroom](https://dealroom.co/companies/spyke-games/)
 
 **Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
 
@@ -277,10 +316,14 @@ Commentaire :
 ## 4. frenzy - friends only
 
 - **Publisher:** Fire Apps Ltd — 1 apps, 11,308 ratings (US+GB+FR), scale **small**
-- **Lever:** Social · **Ticket:** mid ticket · **Score:** 74 (coverage 0.8)
+- **Section:** Social — jeunes apps sociales · **section score:** 74
+  - velocity: 67 — 37.5 ratings/day since release (US+GB+FR)
+  - fit: 85 — BeReal/Wizz fit via category: social app: Name positions it as a friends-only social app.
+- **Owner:** Lapse (Science Fiction)
+- **Lever:** Social · **Ticket:** mid ticket · **Voodoo Fit score:** 74 (coverage 0.8)
 - **Category:** social app · **Feed:** studios · **Tags:** —
-- **Age:** 360 days (released 2025-12-12) · **Velocity:** 36.4 ratings/day since release (US+GB+FR)
-- **Weighted rating:** 4.83 over 13,118 ratings (US+GB+FR)
+- **Age:** 360 days (released 2025-12-12) · **Velocity:** 37.5 ratings/day since release (US+GB+FR)
+- **Weighted rating:** 4.83 over 13,489 ratings (US+GB+FR)
 - **Discovered in:** US
 - **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
 
@@ -358,79 +401,79 @@ Commentaire :
 ---
 
 <a id="5"></a>
-## 5. Yarn Loop: Knit Puzzle
+## 5. 범프 - 친구들의 지도
 
-- **Publisher:** Combo Yazilim Anonim Sirketi — 6 apps, 138,845 ratings (US+GB+FR), scale **mid**
-- **Lever:** M&A · **Ticket:** large ticket (BeReal-scale) · **Score:** 74 (coverage 1.0)
-- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** contact on another company's domain (spykegames.com), strategic shareholder: Moon Active
-- **Age:** 381 days (released 2025-11-21) · **Velocity:** 218.8 ratings/day since release (US+GB+FR)
-- **Weighted rating:** 4.76 over 83,354 ratings (US+GB+FR)
-- **Discovered in:** FR, GB, US
-- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #34 US (all: US #34, GB #38, FR #86) · publisher's other apps: Cube Smash - Puzzle Game #41 GB
+- **Publisher:** amo — 2 apps, 23,218 ratings (US+GB+FR), scale **small**
+- **Section:** Social — jeunes apps sociales · **section score:** 70
+  - velocity: 60 — 21.4 ratings/day since release (US+GB+FR)
+  - fit: 85 — BeReal/Wizz fit via category: social app: Real-time location-sharing social map with friends, places and chat.
+- **Owner:** amo
+- **Lever:** Social · **Ticket:** mid ticket · **Voodoo Fit score:** 59 (coverage 0.8)
+- **Category:** social app · **Feed:** studios · **Tags:** —
+- **Age:** 1084 days (released 2023-12-19) · **Velocity:** 21.4 ratings/day since release (US+GB+FR)
+- **Weighted rating:** 4.86 over 23,195 ratings (US+GB+FR)
+- **Discovered in:** KR, VN
+- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
 
 **Owner**
 
-- **Spyke Games** (label, Türkiye): Combo Games is Spyke Games' experimental label: the privacy policy's only contact is [email removed]; press credits Yarn Loop to Spyke.
-- Source: [Combo privacy policy](https://combo-games.net/pp.html)
-- Source: [Gamigion](https://www.gamigion.com/yarn-loop-knit-puzzle-by-spyke-games-huge-hit-nobody-talks-about/)
-- Source: [PocketGamer.biz](https://www.pocketgamer.biz/the-top-30-turkiye-game-makers-of-2026/)
-- Entity country: Turkey
-- Evidence (collected 2026-12-07): [developer site](https://combo-games.net/) · [privacy policy](https://combo-games.net/pp.html) · contact e-mails: [email removed]
-- ⚠ Contact on another company's domain: **spykegames.com**
+- **amo** (independent, France): Paris startup founded by Antoine Martin (Zenly co-founder); VC-backed.
+- Source: [Specter](https://app.tryspecter.com/companies/all/63ec39541e6a68488a2a3e16/overview)
+- Entity country: France
+- Evidence (collected 2026-12-07): [privacy policy](https://www.amo.co/privacy) · contact e-mails: [email removed], [email removed], [email removed]
 
-**Why it matters** *(AI summary)*: M&A: Combo, a label of Spyke Games, has a hit (Yarn Loop #34 top-grossing US); Spyke raised $105M from Moon Active and Griffin, pricing it high.
+**Why it matters** *(AI summary)*: Social: amo, an independent French studio built by the Zenly team and backed by $20M from New Wave, DST Global and Coatue, fits alongside BeReal and Wizz.
 
 | Sub-score | Weight | Value | Basis | Justification |
 |---|---|---|---|---|
-| Momentum | 0.30 | 92 | data | #4 on App Store top free (fr-games), on 3 charts. |
-| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Color-matching yarn bobbin sorting puzzle. |
-| Monetization headroom | 0.20 | 80 | data | Measured: #34 top-grossing Games US (ranks {'US': 34, 'GB': 38, 'FR': 86}): monetization is proven. |
-| Growth leverage | 0.15 | 30 | data | total funding $105.0M. |
-| Acquirability | 0.10 | 36 | data | Momentum 92 against $105M (funding factor 39/100). |
+| Momentum | 0.30 | 60 | data | 21.4 ratings/day since release on US+GB+FR, app 1084 days old (found via #1 on vn-social, local rank not scored). |
+| Category fit | 0.25 | 85 | ai_judgement | social app: Real-time location-sharing social map with friends, places and chat. |
+| Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
+| Growth leverage | 0.15 | 30 | data | total funding $20.0M. |
+| Acquirability | 0.10 | 37 | data | Momentum 60 against $20M (funding factor 61/100). |
 
-**Lever rule (code, measured data):** Studio already has a real hit (Yarn Loop: Knit Puzzle: 81,799 ratings ≥ 23,980; Yarn Loop: Knit Puzzle #34 top-grossing Games US) and a small catalogue (6 apps ≤ 15).
+**Lever rule (code, measured data):** Non-game chart app from a small publisher.
 
 **Links**
 
-[App Store US](https://apps.apple.com/us/app/id6755183085) · [App Store GB](https://apps.apple.com/gb/app/id6755183085) · [App Store FR](https://apps.apple.com/fr/app/id6755183085)
+[App Store US](https://apps.apple.com/us/app/id6471519217) · [App Store GB](https://apps.apple.com/gb/app/id6471519217) · [App Store FR](https://apps.apple.com/fr/app/id6471519217)
 
-[Publisher page](https://apps.apple.com/us/developer/id1641699177)
+[Publisher page](https://apps.apple.com/us/developer/id1687141253)
 
 **Funding**
 
-$105.00M raised — key investors: Moon Active, Griffin Gaming Partners
-- 2024-05-02: strategic investment, $50M, led by Moon Active
-- 2022-01-17: Seed, $55M, led by Griffin Gaming Partners
+$20.00M raised — key investors: New Wave, DST Global, Coatue
+- 2023-03-01: Seed, $20M, led by New Wave
 
-- Source: [TechCrunch](https://techcrunch.com/2022/01/17/turkeys-spyke-raises-55m-in-a-seed-round-to-bring-a-social-twist-to-casual-mobile-games)
-- Source: [tech.eu](https://tech.eu/2024/05/02/turkish-game-developer-spyke-games-secures-50m)
-- Source: [InvestGame](https://investgame.net/news/moon-active-invests-50m-in-spyke-games/)
+- Source: [Specter](https://app.tryspecter.com/companies/all/63ec39541e6a68488a2a3e16/overview) (record "amo", amo.co)
+- Source: [TechCrunch](https://techcrunch.com/?p=2630271) ($20M / €18M, ~€100M valuation, 10 ex-Zenly co-founders)
+- Source: [TradedVC](https://traded.co/vc/deal/amo-raises-18-million-from-new-wave-dst-global-and-coatue-for-social-app-id/)
+- Source: [L'ADN](https://www.ladn.eu/tech-a-suivre/new-wave-le-fonds-damorcage-qui-fait-briller-paris-sur-la-scene-tech-mondiale/)
+- Source: User, verified by hand (7 Dec 2026)
 
 ### Analyst review
 
-- **Studio:** Combo Games (Combo Yazılım A.Ş., Istanbul), described by the press as the experimental label of Spyke Games; privacy contact [email removed].
-- **Country:** Türkiye (Istanbul)
-- **Real size:** Spyke: 94 (Dealroom) to 180+ (Salestools) staff, unverified. 6 apps under the Combo seller.
-- **Other games:** Spyke: Tile Busters. Combo: Knock Out, Cube Smash, Knit Craft, Cluedoku!, Bounce Busters.
-- **Funding:** Spyke: $55M seed (Jan 2022, Griffin Gaming Partners); Moon Active invested $50M for ~15.9% in May 2024 (valuation ~$315M). Yarn Loop: $35M+ IAP since Dec 2025 (PocketGamer.biz).
-- **Publisher / group:** Subsidiary label of Spyke Games, which has Moon Active as a strategic shareholder.
+- **Studio:** amo (Paris), CEO Antoine Martin (Zenly co-founder); 10 co-founders, all ex-Zenly (TechCrunch).
+- **Country:** France (Paris)
+- **Real size:** 'A small team based in Paris', 10 co-founders; headcount not found.
+- **Other games:** Sugar - chat beyond the bubble (few ratings); earlier app ID no longer listed.
+- **Funding:** One round in 2023: $20M (€18M) led by New Wave with Coatue and DST Global, ~€100M valuation (TechCrunch, Nov 2023). No round since found.
+- **Publisher / group:** Self-published. Bump: #2 Korea top free Social, #9 France Social; 4.8 stars (US).
 
-**Lever (M&A) — credible?** M&A is not credible: buying Combo means buying Spyke (~$315M valuation in 2024, strategic shareholder). Publishing is unlikely too: Spyke runs its own UA and live ops. Competitor watch.
+**Lever (Social) — credible?** Strong fit: a friend map from the Zenly team, a use case Voodoo's BeReal/Wizz portfolio lacks. Not an easy buy (~€100M valuation in 2023, DST/Coatue, a founder who already sold once): partnership or minority stake, or watch for a cheaper window; the Korea surge is the trigger to open talks.
 
-**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** "Combo Games … a small 6-app catalogue" hides the parent group; "real hit" understates it ($35M+ IAP).
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** '$18M' mixes currencies (TechCrunch: $20M / €18M); 'independent' unsourced; 'would complement BeReal and Wizz' generic; omits the #2 Korea Social rank.
 
-> Proposed rewrite: *Yarn Loop ($35M+ IAP since Dec 2025) comes from Combo, Spyke Games' experimental label (Moon Active owns ~16% of Spyke): a competitor benchmark, not a target.*
+> Proposed rewrite: *Social: amo, Paris startup of 10 ex-Zenly co-founders (€18M from New Wave, DST, Coatue), makes Bump, a friend map now #2 in Korea's top free Social chart.*
 
-**Analyst verdict: KO** — A label of a funded group (Spyke, Moon Active): not acquirable separately.
+**Analyst verdict: à reformuler** — Relevant target with a sourced ex-Zenly team and a live Korea signal, but the funding figure is wrong and the fit claim generic.
 
 Sources:
 
-- [Combo privacy policy](https://combo-games.net/pp.html)
-- [Gamigion](https://www.gamigion.com/yarn-loop-knit-puzzle-by-spyke-games-huge-hit-nobody-talks-about/)
-- [PocketGamer.biz](https://www.pocketgamer.biz/the-top-30-turkiye-game-makers-of-2026/)
-- [TechCrunch](https://techcrunch.com/2022/01/17/turkeys-spyke-raises-55m-in-a-seed-round-to-bring-a-social-twist-to-casual-mobile-games)
-- [tech.eu](https://tech.eu/2024/05/02/turkish-game-developer-spyke-games-secures-50m)
-- [Dealroom](https://dealroom.co/companies/spyke-games/)
+- [TechCrunch](https://techcrunch.com/?p=2630271)
+- [TechCrunch](https://techcrunch.com/2023/02/06/zenly-co-founder-returns-with-new-social-app-company-amo)
+- [App Store](https://apps.apple.com/us/app/id6471519217)
+- [KR Social chart](https://itunes.apple.com/kr/rss/topfreeapplications/limit=100/genre=6005/json)
 
 **Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
 
@@ -440,72 +483,315 @@ Commentaire :
 ---
 
 <a id="6"></a>
-## 6. Merge Bubbles! - Jue de Puzzle
+## 6. setlog
 
-- **Publisher:** Cheer Games LTD — 6 apps, 37,251 ratings (US+GB+FR), scale **small**
-- **Lever:** M&A · **Ticket:** small ticket · **Score:** 70 (coverage 0.8)
-- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** —
-- **Age:** 208 days (released 2026-05-13) · **Velocity:** 167.5 ratings/day since release (US+GB+FR)
-- **Weighted rating:** 4.91 over 34,843 ratings (US+GB+FR)
-- **Discovered in:** FR
+- **Publisher:** New Chat Inc. — 1 apps, 821 ratings (US+GB+FR), scale **indie**
+- **Section:** Social — jeunes apps sociales · **section score:** 53
+  - velocity: 31 — 2.4 ratings/day since release (US+GB+FR)
+  - fit: 85 — BeReal/Wizz fit via category: social app: Friends camera app for sharing daily moments.
+- **Owner:** New Chat Inc. (Devin Doty)
+- **Lever:** Social · **Ticket:** unknown · **Voodoo Fit score:** 52 (coverage 0.65)
+- **Category:** social app · **Feed:** studios · **Tags:** —
+- **Age:** 348 days (released 2025-12-24) · **Velocity:** 2.4 ratings/day since release (US+GB+FR)
+- **Weighted rating:** 4.68 over 821 ratings (US+GB+FR)
+- **Discovered in:** KR
 - **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
 
 **Owner**
 
-- **Cheer Games (founders Emre Gercel, Kutay Koralturk, Berkay Ozturk, Ertan Unver)** (independent, Spain (Barcelona team; UK company)): UK company 16589043 (inc. 17 Jul 2025); the four co-founders (ex-Lion Studios / AppLovin) are its directors; no person with significant control (no parent). $4.5M pre-seed led by Makers Fund (Mar 2026); ~11 people.
-- Source: [Companies House](https://find-and-update.company-information.service.gov.uk/company/16589043/officers)
-- Source: [PocketGamer.biz](https://www.pocketgamer.biz/cheer-games-raises-45m-pre-seed-to-build-puzzle-franchises)
-- Entity country: Spain (Barcelona team; UK company)
-- Evidence (collected 2026-12-07): [developer site](https://cheer.gs) · [privacy policy](https://cheer.gs/privacy-policy.html) · contact e-mails: [email removed], [email removed]
+- **New Chat Inc. (Devin Doty)** (independent, USA): New York startup behind setlog; founder-CEO Devin Doty (ex-Snapchat); seed backed by Z Venture Capital (amount not disclosed).
+- Source: [PR Times (ZVC seed)](https://prtimes.jp/main/html/rd/p/000000135.000041941.html)
+- Source: [Dealroom](https://app.dealroom.co/companies/new_chat)
+- Entity country: USA
+- Evidence (collected 2026-12-07): [developer site](https://setlog.kr/) · [privacy policy](https://newchat.kr/privacy) · contact e-mails: [email removed], [email removed], [email removed]
 
-**Why it matters** *(AI summary)*: M&A: independent Cheer Games has a hit (Merge Bubbles, 34,817 ratings), small catalogue, and $4.5M from Makers Fund and Play Ventures.
+**Why it matters** *(AI summary)*: Social: a BeReal-like friends camera from independent New Chat Inc. (Devin Doty) with 821 ratings, directly comparable to Voodoo's social portfolio.
 
 | Sub-score | Weight | Value | Basis | Justification |
 |---|---|---|---|---|
-| Momentum | 0.30 | 48 | data | #22 on App Store top free (fr-games). |
-| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Word association game with bubble-merge mechanic. |
+| Momentum | 0.30 | 31 | data | 2.4 ratings/day since release on US+GB+FR, app 348 days old (found via #14 on kr-social, local rank not scored). |
+| Category fit | 0.25 | 85 | ai_judgement | social app: Friends camera app for sharing daily moments. |
 | Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
-| Growth leverage | 0.15 | 100 | data | total funding $4.5M. |
-| Acquirability | 0.10 | 39 | data | Momentum 48 against $4.5M (funding factor 80/100). |
+| Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
+| Acquirability | 0.10 | 31 | data (App Store) | Measured publisher size (funding unknown): New Chat Inc., indie: 1 apps and 821 ratings in total on the US+GB+FR App Stores (≤ 3 apps and ≤ 5,755 ratings → indie). Treated as ~$0.5M raised. Momentum 31 against $0.5M (funding factor 100/100). |
 
-**Lever rule (code, measured data):** Studio already has a real hit (Merge Bubbles - Word Game: 34,817 ratings ≥ 23,980) and a small catalogue (6 apps ≤ 15).
+**Lever rule (code, measured data):** Non-game chart app from a indie publisher.
 
 **Links**
 
-[App Store US](https://apps.apple.com/us/app/id6766297786) · [App Store GB](https://apps.apple.com/gb/app/id6766297786) · [App Store FR](https://apps.apple.com/fr/app/id6766297786)
+[App Store US](https://apps.apple.com/us/app/id6587576438) · [App Store GB](https://apps.apple.com/gb/app/id6587576438) · [App Store FR](https://apps.apple.com/fr/app/id6587576438)
 
-[Publisher page](https://apps.apple.com/us/developer/id1850695385)
+[Publisher page](https://apps.apple.com/us/developer/id1759998417)
 
 **Funding**
 
-$4.50M raised — key investors: Makers Fund, Play Ventures
-- 2026-03-05: Pre Seed, $4.5M, led by Makers Fund
-
-- Source: [Specter](https://app.tryspecter.com/companies/all/68dfda67d14ce5342578d11b/overview)
+Funding: unknown — not checked yet.
 
 ### Analyst review
 
-- **Studio:** Cheer Games (UK company, team in Barcelona); founders Emre Gercel (CEO), Berkay Ozturk, Kutay Koralturk, Ertan Ünver, ex-Lion Studios (Hexa Sort).
-- **Country:** Spain (Barcelona team; UK company)
-- **Real size:** 11 people (Mar 2026). 6 iOS apps, 4 of them under 300 US ratings.
-- **Other games:** Griddle; the founders previously made Hexa Sort ($47M+ IAP, published by Lion Studios / AppLovin).
-- **Funding:** $4.5M pre-seed (Mar 2026), led by Makers Fund with Play Ventures; no valuation disclosed.
-- **Publisher / group:** Self-published, VC-backed; no strategic shareholder found.
+- **Studio:** New Chat Inc. (뉴챗), founder-CEO Devin Doty (ex-Snapchat design engineer, 13 Snap patents); team of 4.
+- **Country:** USA (New York HQ per PR Times) with a Seoul office; launched in Korea, Japan now its largest market.
+- **Real size:** 4 people (PR Times, Impress Watch).
+- **Other games:** None (setlog only; Android since Apr 2026).
+- **Funding:** Seed from Z Venture Capital (LY Corp / LINE Yahoo CVC), 28 Oct 2026; amount and lead undisclosed (an unverified Dealroom snippet names DG Daiwa Ventures as lead). Strategic-led: unknown.
+- **Publisher / group:** #1 Social free and #5 overall free in Japan (7 Dec 2026); 91,167 JP ratings, 7,852 KR; ~1.5M downloads since Dec 2025 (Sensor Tower); 2.79M MAU in Japan (Jul 2026, Business Insider JP); no paid ads; not monetized yet.
 
-**Lever (M&A) — credible?** M&A is premature: a 9-month-old studio whose VCs just funded it to build franchises, with one early-traction title (~35k ratings, not in a top-grossing chart). Publishing, possibly with an option or minority stake, is the credible lever.
+**Lever (Social) — credible?** High priority: a close-friends camera (2-second video every hour, stitched into a daily group vlog) adjacent to BeReal and a fit next to Wizz, with large organic traction in JP/KR and a US push coming. LY's CVC on the cap table makes LINE a natural suitor and a buyout expensive: open a contact / partnership now.
 
-**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** "a hit" is overstated: ~35k ratings and no grossing rank is early traction; "small catalogue" is vague (6 apps, 4 under 300 ratings).
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** '821 ratings' counts US+GB+FR only (91k in Japan); 'independent' misleading with LY's CVC on the cap table; 'BeReal-like' unsourced (press contrasts the two formats).
 
-> Proposed rewrite: *Publishing: Cheer Games (Barcelona, 11 staff, ex-Lion Studios Hexa Sort team) has early traction with Merge Bubbles (~35K ratings since May 2026) and a $4.5M Makers Fund pre-seed.*
+> Proposed rewrite: *setlog by New Chat Inc. (CEO Devin Doty, ex-Snapchat): hourly 2-second videos shared in friend groups; #1 Social free in Japan, 91k JP ratings; seed from Z Venture Capital (LY Corp).*
 
-**Analyst verdict: à reformuler** — Relevant team and title, but 'hit' is overstated and the lever should be Publishing, not M&A.
+**Analyst verdict: à reformuler** — Highly relevant to BeReal/Wizz, but the why understates scale (US+GB+FR ratings only) and mislabels it 'independent'.
 
 Sources:
 
-- [PocketGamer.biz](https://www.pocketgamer.biz/cheer-games-raises-45m-pre-seed-to-build-puzzle-franchises)
-- [Forbes Argentina](https://www.forbesargentina.com/negocios/crearon-juego-ya-facturo-us-47-millones-levantaron-us-45-millones-reinventar-puzzles-mobile-n87499/amp)
-- [GamesBeat](https://gamesbeat.com/cheer-raises-4-5m-for-next-generation-mobile-puzzle-studio/)
-- [iTunes lookup](https://itunes.apple.com/lookup?id=1850695385&entity=software&country=us)
+- [PR Times](https://prtimes.jp/main/html/rd/p/000000135.000041941.html)
+- [Impress Watch](https://www.watch.impress.co.jp/docs/news/2151911.html)
+- [Sensor Tower](https://sensortower.com/ko/blog/setlog-ranks-no-2-among-social-media-apps-by-downloads-in-japan-and-korea)
+- [Business Insider JP](https://www.businessinsider.jp/article/2611-setlog-sns-youth-connection/)
+- [JP Social chart](https://itunes.apple.com/jp/rss/topfreeapplications/limit=100/genre=6005/json)
+
+**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
+
+Commentaire : 
+
+
+---
+
+<a id="7"></a>
+## 7. Tidy Room!
+
+- **Publisher:** Circle Games Teknoloji Anonim Sirketi — 4 apps, 30,914 ratings (US+GB+FR), scale **small**
+- **Section:** Relationships to build · **section score:** 76 · **why not M&A:** round led by strategic Tencent on 2026-09-24 (< 12 months)
+- **Owner:** Circle Games
+- **Lever:** M&A · **Ticket:** mid ticket · **Voodoo Fit score:** 76 (coverage 1.0)
+- **Category:** casual/puzzle game · **Feed:** launches · **Tags:** fast riser, recently funded by strategic
+- **Age:** 19 days (released 2026-11-18) · **Velocity:** 1,327.4 ratings/day since release (US+GB+FR)
+- **Weighted rating:** 4.72 over 25,221 ratings (US+GB+FR)
+- **Discovered in:** FR, GB, KR, US, VN
+- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #60 US (all: US #60, GB #77)
+
+**Owner**
+
+- **Circle Games** (independent, Türkiye): Istanbul studio founded 2024 (Göktürk Balıkcı, CEO); VC-backed, Tencent led its Series A.
+- Source: [Circle Games](https://circle.gs)
+- Source: [PocketGamer.biz](https://www.pocketgamer.biz/circle-games-raises-25m-in-series-a-led-by-tencent/)
+- Entity country: Turkey
+- Evidence (collected 2026-12-07): [developer site](https://circle.gs) · [privacy policy](https://circle.gs/privacy-policy) · contact e-mails: [email removed]
+- ⚠ Recently funded by strategic: Tencent (2026-09-24)
+
+**Why it matters** *(AI summary)*: M&A: Circle Games, a Turkish studio backed by $32.25M from Tencent, BITKRAFT and a16z speedrun, has a real hit with Tidy Room! (#60 top-grossing US) and a small catalogue.
+
+| Sub-score | Weight | Value | Basis | Justification |
+|---|---|---|---|---|
+| Momentum | 0.30 | 100 | data | #1 on App Store top free (us-games), on 3 charts, fast riser (1,327 ratings/day over 19 days since release). |
+| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: A hidden-object tidy-and-sort puzzle game. |
+| Monetization headroom | 0.20 | 70 | data | Measured: #60 top-grossing Games US (ranks {'US': 60, 'GB': 77}): monetization is proven. |
+| Growth leverage | 0.15 | 30 | data | total funding $32.2M. |
+| Acquirability | 0.10 | 55 | data | Momentum 100 against $32.25M (funding factor 55/100). |
+
+**Lever rule (code, measured data):** Studio already has a real hit (Tidy Room!: #60 top-grossing Games US) and a small catalogue (4 apps ≤ 15).
+
+**Links**
+
+[App Store US](https://apps.apple.com/us/app/id6831317859) · [App Store GB](https://apps.apple.com/gb/app/id6831317859) · [App Store FR](https://apps.apple.com/fr/app/id6831317859)
+
+[Publisher page](https://apps.apple.com/us/developer/id1753476109)
+
+**Funding**
+
+$32.25M raised — key investors: Tencent, BITKRAFT Ventures, a16z speedrun
+- 2026-09-24: Series A, $25M, led by Tencent
+- 2025-07-09: Seed, $7.25M, led by BITKRAFT Ventures
+
+- Source: [Specter](https://app.tryspecter.com/companies/all/68363c35e5bc3a57c4cdb44f/overview)
+- Source: User, verified by hand (3 Dec 2026)
+- Source: [egirişim](https://egirisim.com/2025/07/10/turk-oyun-sirketi-circle-games-7-25-milyon-dolar-yatirim-aldi/)
+
+### Analyst review
+
+- **Studio:** Circle Games, Istanbul, started 2024; founders Mustafa Özdemir, Mehmet Ay, Göktürk Balıkcı (CEO), Arda Özarslan.
+- **Country:** Türkiye (Istanbul)
+- **Real size:** 12 people at the seed (Mobidictum); planned to "at least double" after the Series A. 4 iOS apps (Tidy Room!, Sort Express!, Jelly Escape!, Cat Loop!).
+- **Funding:** $32.25M: Seed $7.25M (Jul 2025, led by BITKRAFT); Series A $25M (24 Sep 2026, led by Tencent). Tencent's stake not disclosed.
+- **Publisher / group:** None; self-publishes.
+
+**Lever (M&A) — credible?** M&A is not realistic now. Two months after a Tencent-led $25M Series A, the valuation is likely far above a mid ticket (inference: no valuation is published) and the lead investor probably holds pro-rata or blocking rights. Track it as a competitor and relationship.
+
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** "so it can self-publish" is an unsourced inference; "mid-ticket target" contradicts the stage of the company (fresh Tencent round).
+
+> Proposed rewrite: *Fast-scaling Istanbul puzzle studio (4 apps; Tidy Room! charting 19 days after launch), just raised a $25M Series A led by Tencent: a competitor to watch, not a near-term acquisition.*
+
+**Analyst verdict: KO** — Freshly Tencent-backed: an acquisition is not a near-term option.
+
+Sources:
+
+- [Circle Games](https://circle.gs)
+- [Mobidictum](https://mobidictum.com/circle-games-raises-7-25m/)
+- [PocketGamer.biz](https://www.pocketgamer.biz/circle-games-raises-25m-in-series-a-led-by-tencent/)
+- [PocketGamer.biz](https://www.pocketgamer.biz/turkish-studio-circle-games-raises-725m-to-expand-puzzle-portfolio)
+- [Seedtable](https://seedtable.com/companies/circle-games/funding-rounds/seed-2025-07)
+
+**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
+
+Commentaire : 
+
+
+---
+
+<a id="8"></a>
+## 8. Block Out! - Color Sort Puzzle
+
+- **Publisher:** GRAND GAMES OYUN VE YAZILIM ANONIM SIRKETI — 8 apps, 1,574,969 ratings (US+GB+FR), scale **mid**
+- **Section:** Relationships to build · **section score:** 76 · **why not M&A:** $70M round on 2026-05-11 led by Balderton Capital (< 12 months)
+- **Owner:** Grand Games
+- **Lever:** M&A · **Ticket:** large ticket (BeReal-scale) · **Voodoo Fit score:** 76 (coverage 1.0)
+- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** recent round > $50M
+- **Age:** 402 days (released 2025-10-31) · **Velocity:** 1,291.8 ratings/day since release (US+GB+FR)
+- **Weighted rating:** 4.69 over 519,291 ratings (US+GB+FR)
+- **Discovered in:** FR, GB, KR, US
+- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #28 GB (all: US #29, GB #28, FR #61, TR #91) · publisher's other apps: Magic Sort! #27 US, Maze Out! - Tap Puzzle #61 US
+
+**Owner**
+
+- **Grand Games** (independent, Türkiye): Istanbul studio (Magic Sort!), VC-backed (Balderton).
+- Source: [Specter](https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview)
+- Entity country: Turkey
+- Evidence (collected 2026-12-07): [developer site](https://grand.gs/) · [privacy policy](https://grand.gs/privacy.html) · contact e-mails: [email removed], [email removed]
+
+**Why it matters** *(AI summary)*: M&A: Grand Games, funded with $103M by Balderton, Bek and Laton, has real hits (Magic Sort! #27 US, Block Out! #28 GB) and only 8 apps.
+
+| Sub-score | Weight | Value | Basis | Justification |
+|---|---|---|---|---|
+| Momentum | 0.30 | 98 | data | #2 on App Store top free (us-games), on 3 charts. |
+| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: A color block-sliding sort puzzle game. |
+| Monetization headroom | 0.20 | 80 | data | Measured: #28 top-grossing Games GB (ranks {'US': 29, 'GB': 28, 'FR': 61, 'TR': 91}): monetization is proven. |
+| Growth leverage | 0.15 | 30 | data | total funding $103.1M. |
+| Acquirability | 0.10 | 39 | data | Momentum 98 against $103.08M (funding factor 40/100). |
+
+**Lever rule (code, measured data):** Studio already has a real hit (Magic Sort!: 901,734 ratings > 100,000 on US+GB+FR; Magic Sort! #27 top-grossing Games US) and a small catalogue (8 apps ≤ 15).
+
+**Links**
+
+[App Store US](https://apps.apple.com/us/app/id6752672568) · [App Store GB](https://apps.apple.com/gb/app/id6752672568) · [App Store FR](https://apps.apple.com/fr/app/id6752672568)
+
+[Publisher page](https://apps.apple.com/us/developer/id1742757639)
+
+**Funding**
+
+$103.08M raised — key investors: Balderton Capital, Bek Ventures, Laton Ventures
+- 2026-05-11: Series B, $70M, led by Balderton Capital
+- 2025-01-09: Series A, $30.0796M, led by Balderton Capital
+- 2024-07-15: Pre Seed, $3M, led by Bek Ventures
+
+- Source: [Specter](https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview)
+- Source: User, verified by hand (3 Dec 2026)
+
+### Analyst review
+
+- **Studio:** Grand Games A.Ş. (Istanbul), founded 2024 by the team behind Zen Match at Moon Active.
+- **Country:** Türkiye (Istanbul)
+- **Real size:** About 75 staff (InvestGame, Balderton, May 2026). 8 iOS apps.
+- **Other games:** Magic Sort! (~$45M net IAP in 2025), Car Match (~$13M); ~$58M net IAP in 2025, ~19x year on year; ~$108M cumulative (AppMagic via InvestGame).
+- **Funding:** $103M: pre-seed $3M (Jul 2024, Earlybird Digital East, since renamed Bek Ventures), Series A $30M (Jan 2025, Balderton), Series B $70M (11 May 2026, Balderton Growth Fund). Valuation not disclosed (~6x the Series A level per InvestGame).
+- **Publisher / group:** Self-published, VC-backed only; no strategic shareholder found.
+
+**Lever (M&A) — credible?** Not credible: 7 months after a $70M growth round, with revenue up ~19x, neither founders nor VCs need an exit; the cheque would dwarf Voodoo's usual studio deals. Watch list / benchmark.
+
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** "real hits" is generic; "901K ratings" does not say it sums US+GB+FR; "though it raised $103M" understates the blocker (fresh growth round) and leaves out the strongest sourced fact (~$58M IAP in 2025).
+
+> Proposed rewrite: *Watch: Grand Games (Istanbul, ~75 staff) made ~$58M IAP in 2025 (AppMagic), but a $70M Balderton Series B in May 2026 puts it beyond acquisition range.*
+
+**Analyst verdict: KO** — Real hits, but acquiring a near-unicorn 7 months after a $70M growth round is unrealistic.
+
+Sources:
+
+- [InvestGame](https://investgame.net/news/grand-games-balderton-backs-70m-series-b-as-turkiye-s-hybrid-casual-momentum-accelerates/)
+- [Balderton](https://www.balderton.com/news/grand-games-raises-70m-series-b/)
+- [PocketGamer.biz](https://www.pocketgamer.biz/grand-games-raises-70m-series-b-to-scale-hybrid-casual-gaming/)
+- [TechCrunch](https://techcrunch.com/2025/01/09/grand-games-the-turkish-gaming-startup-behind-pouring-game-magic-sort-drinks-up-30m/)
+- [Naavik](https://naavik.co/digest/why-peak-games-investors-backed-grand-games/)
+
+**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
+
+Commentaire : 
+
+
+---
+
+<a id="9"></a>
+## 9. Smash Fest!
+
+- **Publisher:** Flow Games Bilisim Yazilim ve Pazarlama Anonim Sirketi — 1 apps, 707,177 ratings (US+GB+FR), scale **mid**
+- **Section:** Relationships to build · **section score:** 68 · **why not M&A:** round led by strategic Tencent on 2026-10-13 (< 12 months)
+- **Owner:** Flow Games
+- **Lever:** M&A · **Ticket:** mid ticket · **Voodoo Fit score:** 68 (coverage 0.8)
+- **Category:** hybrid-casual game · **Feed:** studios · **Tags:** recently funded by strategic
+- **Age:** 356 days (released 2025-12-16) · **Velocity:** 1,988.0 ratings/day since release (US+GB+FR)
+- **Weighted rating:** 4.7 over 707,716 ratings (US+GB+FR)
+- **Discovered in:** TR
+- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
+
+**Owner**
+
+- **Flow Games** (independent, Türkiye): Istanbul studio founded 2024 (Mehmet Emin Taşcı, CEO), ~18 staff; Tencent led its $46M funding package.
+- Source: [InvestGame](https://investgame.net/news/tencent-leads-46m-round-in-flow-games-as-turkiye-out-raises-asia-pacific-and-north-america-in-mobile-game-funding/)
+- Entity country: Turkey
+- Evidence (collected 2026-12-07): [developer site](https://www.flowgames.net/) · [privacy policy](https://www.flowgames.net/privacy) · contact e-mails: [email removed]
+- ⚠ Recently funded by strategic: Tencent (2026-10-13)
+
+**Why it matters** *(AI summary)*: M&A: Flow Games has a real hit (707,177 ratings) and one app, but raised $48.5M from Tencent, Makers Fund, Arcadia, raising acquisition price.
+
+| Sub-score | Weight | Value | Basis | Justification |
+|---|---|---|---|---|
+| Momentum | 0.30 | 70 | data | 1,988.0 ratings/day since release on US+GB+FR, app 356 days old (found via #22 on tr-games, local rank not scored); capped at 70: lifetime velocity of an app older than 180 days. |
+| Category fit | 0.25 | 100 | ai_judgement | hybrid-casual game: Simple physics cannon-shooting destruction levels. |
+| Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
+| Growth leverage | 0.15 | 30 | data | total funding $48.5M. |
+| Acquirability | 0.10 | 35 | data | Momentum 70 against $48.5M (funding factor 49/100). |
+
+**Lever rule (code, measured data):** Studio already has a real hit (Smash Fest!: 707,177 ratings > 100,000 on US+GB+FR) and a small catalogue (1 apps ≤ 15).
+
+**Links**
+
+[App Store US](https://apps.apple.com/us/app/id6748084174) · [App Store GB](https://apps.apple.com/gb/app/id6748084174) · [App Store FR](https://apps.apple.com/fr/app/id6748084174)
+
+[Publisher page](https://apps.apple.com/us/developer/id1802554030)
+
+**Funding**
+
+$48.50M raised — key investors: Tencent, Makers Fund, Arcadia Gaming Partners
+- 2026-10-13: funding package, $46M, led by Tencent
+- 2025-07-01: Seed, $2.5M, led by Ludus Ventures
+
+- Source: [Specter](https://app.tryspecter.com/companies/all/6ad067439273513ecaa700ef/overview)
+- Source: [PocketGamer.biz](https://www.pocketgamer.biz/exclusive-turkish-developer-flow-games-raises-46m-in-funding-package-led-by-tencent/)
+- Source: [PocketGamer.biz](https://www.pocketgamer.biz/flow-games-confirms-49m-in-total-funding-from-tencent-and-vc-investors/)
+
+### Analyst review
+
+- **Studio:** Flow Games, Istanbul, founded 2024; Mehmet Emin Taşcı (CEO, ex-Good Job Games), Baturay Üstündağ (CTO, ex-Peak, Fomo Games), Aygün Kaplan (art director, ex-Bigger Games, Dream Games).
+- **Country:** Türkiye (Istanbul)
+- **Real size:** ~18 employees (Specter); 1 app.
+- **Other games:** None. Smash Fest!: #1 free game in the US weeks after launch, 23M+ downloads, ~$8.9M player spending (AppMagic via InvestGame); ~50 clones since June.
+- **Funding:** ~$49M: $2.5M seed (Jul 2025, Ludus) and a $46M funding package (Oct 2026) led by Tencent (about three-quarters of it), with Makers Fund, Arcadia, Ludus. Stake and valuation not disclosed.
+- **Publisher / group:** None; self-published.
+
+**Lever (M&A) — credible?** M&A is not realistic now: Tencent just put ~$34M into an 18-person, one-hit studio, implying a high valuation and likely strategic rights. Not a mid ticket. Monitor and build the relationship; the clone wave adds hit-dependency risk.
+
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** "a fit for Voodoo's growth engine" is generic and unsourced; the sentence omits the fresh Tencent round, which is the decisive fact.
+
+> Proposed rewrite: *Smash Fest! (#1 US free game at launch, 23M+ downloads) made Flow Games a one-hit, 18-person studio that just raised ~$46M led by Tencent: a relationship to build, not a near-term acquisition.*
+
+**Analyst verdict: KO** — Freshly Tencent-funded, one-hit studio: no near-term deal.
+
+Sources:
+
+- [InvestGame](https://investgame.net/news/tencent-leads-46m-round-in-flow-games-as-turkiye-out-raises-asia-pacific-and-north-america-in-mobile-game-funding/)
+- [PocketGamer.biz](https://www.pocketgamer.biz/flow-games-confirms-49m-in-total-funding-from-tencent-and-vc-investors/)
+- [Mobidictum](https://mobidictum.com/flow-games-49-million-funding-tencent-investors/)
+- [Specter](https://app.tryspecter.com/companies/all/6ad067439273513ecaa700ef/overview)
 
 **Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
 

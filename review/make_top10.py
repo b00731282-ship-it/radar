@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 from common import DATA, load_config  # noqa: E402
-from score import select_top  # noqa: E402
+from sections import build, owner_identified  # noqa: E402
 
 SUBS = [("momentum", "Momentum"), ("category_fit", "Category fit"), ("monetization_headroom", "Monetization headroom"),
         ("growth_leverage", "Growth leverage"), ("acquirability", "Acquirability")]
@@ -35,14 +35,25 @@ def esc(s: str) -> str:
 data = json.loads((DATA / "items.json").read_text())
 items, fcfg = data["items"], load_config("funding.yaml")
 weights = load_config("scoring.yaml")["weights"]
-top = select_top(items, 10)
+cfg = load_config("scoring.yaml")
+secs = build(items, cfg)
+ORDER = ("publishing", "ma", "social", "relationships")
+top = [i for k in ORDER for i in secs[k]]
+SEC = {i["id"]: k for k in ORDER for i in secs[k]}
+
+
+def rkey(i):
+    return str(i["_extra"].get("app_id") or i["id"])
+
+
 rv_path = ROOT / "review" / "analyst_review.yaml"
 rv = yaml.safe_load(rv_path.read_text()) if rv_path.exists() else {}
 reviews = {str(k): v for k, v in (rv.get("items") or {}).items()}
-gate = load_config("scoring.yaml")["ranking"]["top_gate"]
-out = [f"# Voodoo Radar — {len(top)} targets this week",
+n_t = sum(len(secs[k]) for k in ORDER[:3])
+out = [f"# Voodoo Radar — {n_t} targets this week, in 3 sections, + {len(secs['relationships'])} relationships to build",
        "",
-       f"Only items with a score ≥ {gate['min_score']} and a resolved owner, at most 10: no place is forced. "
+       "Each section has its own logic (config/scoring.yaml → sections); an item is in one section only and no "
+       "section is padded: it shows only the candidates above its threshold. "
        f"Data from the run of {data['generated_at']}. Scores are computed in code; every sentence marked "
        f"*(AI summary)* was written by the LLM from the item's measured data only.",
        ""]
@@ -50,40 +61,60 @@ if rv:
     out += [f"## Analyst review of the previous top 10 ({rv.get('reviewed_at')}, {rv.get('reviewer')})", "",
             rv.get("summary", "").strip(), "", "**Look at first (as of the review):**", ""]
     out += [f"{n}. {p}" for n, p in enumerate(rv.get("priorities", []), 1)]
-    by_app = {str(i["_extra"].get("app_id")): i for i in items if i["_extra"].get("app_id")}
-    top_ids = {str(i["_extra"].get("app_id")) for i in top}
-    gone = [(by_app.get(a), r) for a, r in reviews.items() if a not in top_ids]
+    by_key = {rkey(i): i for i in items}
+    top_ids = {rkey(i) for i in top}
+    gone = [(by_key.get(a), r) for a, r in reviews.items() if a not in top_ids]
     if gone:
-        out += ["", "**Reviewed items no longer in the top, and the rule that removed them:**", "",
+        out += ["", "**Reviewed items not in any section this week, and why:**", "",
                 "| Item | Analyst verdict | Now |", "|---|---|---|"]
         for i, r in gone:
-            now = (i.get("exclusion") or "below the top 10") if i else "no longer in the charts"
+            now = ((i.get("section") or {}).get("reason") or "below its section's threshold") if i else "no longer in the charts"
             out.append(f"| {esc(i['name'] if i else '?')} | {r['verdict']} | {esc(now)} |")
-    out += ["", f"## This week's {len(top)} targets", "", "| # | Item | Owner | Proposed lever | Analyst verdict | One-line reason |",
-            "|---|---|---|---|---|---|"]
-    for k, i in enumerate(top, 1):
-        r = reviews.get(str(i["_extra"].get("app_id")), {})
-        own = (i.get("owner") or {}).get("owner", "—")
-        out.append(f"| {k} | {esc(i['name'])} | {esc(own)} | {i['voodoo_lever']} | **{r.get('verdict', 'not reviewed yet')}** | "
-                   f"{esc(r.get('justification', ''))} |")
     out += ["", "---", ""]
-out += [
-       "| # | Item | Publisher | Lever | Ticket | Score |",
-       "|---|---|---|---|---|---|"]
-for k, i in enumerate(top, 1):
-    f = i.get("funding") or {}
-    out.append(f"| {k} | [{esc(i['name'])}](#{k}) | {esc(i.get('publisher') or '—')} | {i['voodoo_lever']} | "
-               f"{f.get('ticket', 'unknown')} | {i['score']['total']} |")
+k = 0
+for key in ORDER:
+    sec = cfg["sections"][key]
+    rows = secs[key]
+    rule = {"publishing": f"small studios (indie/small, < ${sec.get('max_funding_usd', 0)/1e6:.0f}M raised or none), solo "
+                          f"developers and self-publishing makers; games < {sec.get('max_age_days')} days; ranked on "
+                          f"recent velocity and chart climb; score ≥ {sec.get('min_score')}",
+            "ma": f"identified company with a real hit (top-grossing chart or > 100,000 ratings on one game); Voodoo Fit "
+                  f"score ≥ {sec.get('min_score')}; ticket shown",
+            "social": f"social / dating apps < {sec.get('max_age_days')} days old, identified owner; ranked on velocity "
+                      f"and BeReal/Wizz fit; score ≥ {sec.get('min_score')}",
+            "relationships": "studios with a real hit but a round > $50M, or led by a strategic, in the last 12 months: "
+                             "not acquirable now, worth a relationship"}[key]
+    out += [f"## {sec['title']} — {len(rows)}", "", f"*{rule}. Max {sec['max']}.*", ""]
+    if not rows:
+        out += ["No candidate passes this week.", ""]
+        continue
+    out += ["| # | Item | Owner | Score | Ticket | Analyst verdict |", "|---|---|---|---|---|---|"]
+    for i in rows:
+        k += 1
+        i["_k"] = k
+        r = reviews.get(rkey(i), {})
+        f = i.get("funding") or {}
+        out.append(f"| {k} | [{esc(i['name'])}](#{k}) | {esc(owner_identified(i))} | {i['section']['score']} | "
+                   f"{f.get('ticket', 'unknown')} | **{r.get('verdict', 'not reviewed yet')}** {esc(r.get('justification', ''))} |")
+    out.append("")
 
-for k, i in enumerate(top, 1):
+for i in top:
+    k = i["_k"]
     sc, pd, f = i["score"], i.get("publisher_data") or {}, i.get("funding") or {}
     v, rt, m = i.get("velocity") or {}, i.get("rating") or {}, i["metrics"]
     out += ["", "---", "", f'<a id="{k}"></a>', f"## {k}. {i['name']}", ""]
     out.append(f"- **Publisher:** {i.get('publisher') or '—'}"
                + (f" — {pd['apps_count']} apps, {pd['ratings_total']:,} ratings (US+GB+FR), scale **{pd['scale']}**"
                   if pd else ""))
+    se = i["section"]
+    out.append(f"- **Section:** {cfg['sections'][SEC[i['id']]]['title']} · **section score:** {se['score']}"
+               + (f" · **why not M&A:** {se['why']}" if SEC[i["id"]] == "relationships" else ""))
+    for name, part in (se.get("parts") or {}).items():
+        if part and part.get("value") is not None:
+            out.append(f"  - {name.replace('_', ' ')}: {part['value']} — {part['why']}")
+    out.append(f"- **Owner:** {owner_identified(i)}")
     out.append(f"- **Lever:** {i['voodoo_lever']} · **Ticket:** {f.get('ticket', 'unknown')} · "
-               f"**Score:** {sc['total']} (coverage {sc['coverage']})")
+               f"**Voodoo Fit score:** {sc['total']} (coverage {sc['coverage']})")
     out.append(f"- **Category:** {i['category']} · **Feed:** {i['feed']} · **Tags:** {', '.join(i.get('tags') or []) or '—'}")
     if v:
         out.append(f"- **Age:** {v['days_since_release']} days (released {v['release_date']}) · **Velocity:** "
@@ -147,7 +178,7 @@ for k, i in enumerate(top, 1):
         out.append(f"Funding: unknown — searched, nothing found. {f.get('note', '')}")
     else:
         out.append("Funding: unknown — not checked yet.")
-    r = reviews.get(str(aid))
+    r = reviews.get(rkey(i))
     if r:
         out += ["", "### Analyst review", ""]
         for key, label in (("studio", "Studio"), ("country", "Country"), ("size", "Real size"),

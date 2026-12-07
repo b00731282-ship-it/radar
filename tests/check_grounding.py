@@ -73,6 +73,10 @@ def name_source(n, fields, context):
     return "prompt (Voodoo context)" if low in context.lower() else None
 
 
+COUNTRY_NAMES = {"Vietnam": "VN", "Turkey": "TR", "Türkiye": "TR", "Korea": "KR", "South Korea": "KR",
+                 "France": "FR", "United States": "US", "US": "US", "UK": "GB", "Britain": "GB"}
+
+
 def check(text, fields, context, label):
     print(f"\n── {label}\n   « {text} »")
     bad = 0
@@ -86,6 +90,9 @@ def check(text, fields, context, label):
             if (m.start() == 0 and n.split()[0] in STOP) or n in STOP or len(n) < 2 or n[0].isdigit():
                 continue
             src = name_source(n, fields, context)
+            if src is None and n in COUNTRY_NAMES:     # "Vietnam" restates the code "vn" given in the input
+                code = name_source(COUNTRY_NAMES[n], fields, context)
+                src = f"{code} (country code {COUNTRY_NAMES[n]})" if code else None
             bad += src is None
             print(f"   name   {n[:40]:>12}  ←  {src or '!! NO SOURCE (review)'}")
     return bad

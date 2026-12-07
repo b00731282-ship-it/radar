@@ -11,12 +11,23 @@ summary: 'Result: 0 OK, 3 à reformuler, 7 KO. The scoring is not at fault on mo
   Second pass (7 Dec, after the owner, strategic and lever rules): the 6 targets of this week include 2 new entrants. Block Out! (Grand
   Games) is KO: a near-unicorn 7 months after a $70M Balderton growth round. Merge Bubbles! (Cheer Games) is ''à reformuler'': Publishing
   rather than M&A. Remaining gap in the rules: a recent large VC growth round (not strategic) does not block M&A; the M&A ''real hit''
-  threshold (~24k ratings) is low for a 9-month-old studio.'
+  threshold (~24k ratings) is low for a 9-month-old studio.
+
+
+  Third pass (7 Dec, three sections): Publishing entrants Drag Bike, Bi Çay?, Mesai and Spire Survivors are KO (a 10M+ Android hit,
+  Turkish-only local sims, an IP-risky fan tribute) and are excluded from the section by analyst verdict. Social: Bump (amo) à reformuler
+  (funding is $20M / €18M); Comentr KO (a website, not an app; the Social section now requires a mobile app). Known blind spots: ratings
+  counted on US+GB+FR only miss home-market hits (Indonesia, Türkiye) and Google Play installs. setlog (third Social entrant) à reformuler:
+  a strong BeReal-adjacent target whose scale is hidden by the US+GB+FR ratings window (91k ratings in Japan).'
 priorities:
 - '**Coin Bounce! (Mobsmile Games)**: the only clean Publishing case. Check Google Play for an existing Android publisher (Venturesis),
   then contact the founders.'
+- '**setlog (New Chat Inc.)**: #1 Social free in Japan, 91k JP ratings, ~1.5M downloads, LY Corp''s CVC just invested: contact before
+  the US push.'
 - '**frenzy (Lapse team)**: strategic for the Social portfolio next to BeReal; a funded team (~$42M), so a partnership or acqui-hire
   discussion, not a small buy.'
+- '**Bump (amo)**: #2 in Korea''s top free Social chart; ex-Zenly team, ~€100M valuation in 2023: open a partnership / minority-stake
+  conversation now.'
 - '**Fanatee (CodyCross)**: founder-owned, no VC found; plausible M&A but mid-to-large and in word games. Needs revenue data (AppMagic
   / Sensor Tower) before any view.'
 - '**Circle Games, Flow Games and Grand Games**: not targets now (fresh Tencent / Balderton growth rounds); worth a relationship as
@@ -285,3 +296,144 @@ items:
     - Forbes Argentina https://www.forbesargentina.com/negocios/crearon-juego-ya-facturo-us-47-millones-levantaron-us-45-millones-reinventar-puzzles-mobile-n87499/amp
     - GamesBeat https://gamesbeat.com/cheer-raises-4-5m-for-next-generation-mobile-puzzle-studio/
     - iTunes lookup https://itunes.apple.com/lookup?id=1850695385&entity=software&country=us
+  '6471519217':
+    studio: amo (Paris), CEO Antoine Martin (Zenly co-founder); 10 co-founders, all ex-Zenly (TechCrunch).
+    country: France (Paris)
+    size: '''A small team based in Paris'', 10 co-founders; headcount not found.'
+    other_games: Sugar - chat beyond the bubble (few ratings); earlier app ID no longer listed.
+    funding: 'One round in 2023: $20M (€18M) led by New Wave with Coatue and DST Global, ~€100M valuation (TechCrunch, Nov 2023). No
+      round since found.'
+    publisher: 'Self-published. Bump: #2 Korea top free Social, #9 France Social; 4.8 stars (US).'
+    lever_judgement: 'Strong fit: a friend map from the Zenly team, a use case Voodoo''s BeReal/Wizz portfolio lacks. Not an easy buy
+      (~€100M valuation in 2023, DST/Coatue, a founder who already sold once): partnership or minority stake, or watch for a cheaper
+      window; the Korea surge is the trigger to open talks.'
+    wording_issues: '''$18M'' mixes currencies (TechCrunch: $20M / €18M); ''independent'' unsourced; ''would complement BeReal and Wizz''
+      generic; omits the #2 Korea Social rank.'
+    rewrite: 'Social: amo, Paris startup of 10 ex-Zenly co-founders (€18M from New Wave, DST, Coatue), makes Bump, a friend map now
+      #2 in Korea''s top free Social chart.'
+    verdict: à reformuler
+    justification: Relevant target with a sourced ex-Zenly team and a live Korea signal, but the funding figure is wrong and the fit
+      claim generic.
+    sources:
+    - TechCrunch https://techcrunch.com/?p=2630271
+    - TechCrunch https://techcrunch.com/2023/02/06/zenly-co-founder-returns-with-new-social-app-company-amo
+    - App Store https://apps.apple.com/us/app/id6471519217
+    - KR Social chart https://itunes.apple.com/kr/rss/topfreeapplications/limit=100/genre=6005/json
+  comentr.com:
+    studio: Solo maker (HN user 'hoodied'); name and company not found.
+    country: 'Not found (WHOIS: US, weak signal).'
+    size: One person.
+    other_games: None; no App Store app found.
+    funding: Not found.
+    publisher: Self-hosted website; communities of 2 to 6 members, content mostly posted by a bot.
+    lever_judgement: 'Not a mobile social app: a Reddit-style web forum with no iOS/Android app and almost no users. No acquisition,
+      partnership or watch case for Voodoo''s mobile-first social portfolio.'
+    wording_issues: '''weak fit'' is a judgement; should state web-only, solo maker, no app.'
+    rewrite: Comentr is a solo maker's web forum (Show HN, 15 points), no mobile app found; communities of 2 to 6 members, content mostly
+      bot-posted.
+    verdict: KO
+    justification: 'Web-only forum, no app, no users: not a mobile social target.'
+    sources:
+    - Show HN https://news.ycombinator.com/item?id=50709791
+    - Comentr https://www.comentr.com/
+    - App Store search https://itunes.apple.com/search?term=comentr&entity=software&country=us
+    exclude_from_section: true
+  '6834298648':
+    studio: Mari Berkembang (Mahesar Iznan Abdillah, Indonesia); 10 games on Google Play, active since 2019 (AppBrain snippet).
+    country: Indonesia
+    size: Solo developer (one named person).
+    other_games: Pro Drag Bike Racing Indonesia, Drag Bike SMK, Ojol Drag Bike Racing, Bus Telolet Basuri…
+    funding: Not found.
+    publisher: Self-published.
+    lever_judgement: 'Not a pépite: already a 10M+ download Android hit in Indonesia (#1 free game on Indonesia''s Play Store, 90.5K
+      reviews) since Aug 2026; a 525 MB realistic, very Indonesian drag racer, not a hybrid-casual loop that travels.'
+    wording_issues: '''no hit yet (48 ratings)'' is false: the 48 are US+GB+FR iOS ratings; Google Play shows 10M+ downloads.'
+    rewrite: 'Mari Berkembang''s Drag Bike 201M Sunmori has 10M+ Google Play downloads (4.6, 90.5K reviews) since Aug 2026, ad-monetized:
+      already a local hit.'
+    verdict: KO
+    justification: 'Already a 10M+ local hit with a localized realistic racer: outside the young-game publishing case.'
+    sources:
+    - Google Play https://play.google.com/store/apps/details?id=com.MariBerkembang.DragBike201mSunmori&hl=en&gl=ID
+    - Industry.co.id https://www.industry.co.id/read/158635/drag-bike-201m-sunmori-5-motor-cara-modifikasi-dan-info-versi-59
+    - App Store VN https://apps.apple.com/vn/app/id6834298648
+    exclude_from_section: true
+  '6840003543':
+    studio: Arctical Intelligence Ltd (App Store artist ARCINTL), UK company, Turkish-language products.
+    country: United Kingdom / Türkiye
+    size: Unknown.
+    other_games: 'Ruhun Gıdası: Kur''an-ı Kerim (6,359 TR ratings), Hipo Campi, Bi Dürüm? (released 6 Dec 2026).'
+    funding: Not found.
+    publisher: Self-published.
+    lever_judgement: 'Weak: the hook is Turkish tea-house culture, Turkish-only; premium unlock (no ads), ratings 3.4–3.7: no retention
+      signal; a global reskin would be a new game.'
+    wording_issues: '''best app 94 ratings'' is false: the studio''s Quran app has 6,359 Turkish ratings (pipeline counts US+GB+FR only).'
+    rewrite: 'Arctical Intelligence''s Bi Çay? is #2 in Turkish top free games 8 days after launch (10K+ Play installs, 3.4–3.7 stars,
+      premium unlock, Turkish-only).'
+    verdict: KO
+    justification: Culturally local, Turkish-only premium game with sub-4 ratings; the studio claim was wrong.
+    sources:
+    - App Store TR https://apps.apple.com/tr/app/id6840003543
+    - Google Play https://play.google.com/store/apps/details?id=com.arcticalintelligence.cayocagi&hl=en&gl=TR
+    - Catalogue TR https://itunes.apple.com/lookup?id=1890700511&entity=software&country=tr
+    exclude_from_section: true
+  '6837317440':
+    studio: İbrahim Özcan (individual seller), brand Blaze Games.
+    country: Türkiye (assumed from product; no address found)
+    size: Solo.
+    other_games: 'GamerPad, PurrLand: Cat Rescue, Spotless (≤ 6 ratings each).'
+    funding: Not found.
+    publisher: Self-published; iOS only.
+    lever_judgement: 'Not credible: an 804 MB open-world driving and business sim on real Istanbul map data, mid-core and local by design;
+      free with no ads or IAP, so no unit-economics signal for UA.'
+    wording_issues: '''no hit'' and ''Voodoo would sign the game'' are generic; omits the #1 TR rank and the absence of monetization.'
+    rewrite: 'Solo developer İbrahim Özcan''s Mesai, an Istanbul delivery sim, is #1 in Turkish top free games after 9 days; 40 ratings
+      (4.1), iOS only, no ads or IAP.'
+    verdict: KO
+    justification: 'Local mid-core sim with no monetization: not a hybrid-casual publishing fit despite the #1 spike.'
+    sources:
+    - App Store TR https://apps.apple.com/tr/app/id6837317440
+    - Game site https://mesai.appscreenstudio.com
+    exclude_from_section: true
+  spire-survivors.slay-spire-survivo.workers.dev:
+    studio: 'HN user sunzhousz, co-founder of Mooncake Labs (acquired by Databricks): a side project, not a game studio.'
+    country: Not found.
+    size: Solo side project.
+    other_games: None.
+    funding: None for the game.
+    publisher: None.
+    lever_judgement: 'Not credible: a self-declared non-commercial Slay the Spire fan tribute reusing Mega Crit names (The Ironclad,
+      Burning Blood, Ascension): high IP risk, no traction (6 points).'
+    wording_issues: '''proven hybrid-casual blend'' unsourced; ''Voodoo could take it to mobile launch'' ignores the IP problem.'
+    rewrite: 'Spire Survivors: non-commercial Slay the Spire × Vampire Survivors fan tribute (6 HN points) reusing Mega Crit names:
+      not signable as is.'
+    verdict: KO
+    justification: High IP risk, no traction, not a studio.
+    sources:
+    - Show HN https://news.ycombinator.com/item?id=50725038
+    - Game https://spire-survivors.slay-spire-survivo.workers.dev/
+    - Databricks https://www.databricks.com/blog/mooncake-labs-joins-databricks-accelerate-vision-lakebase
+    exclude_from_section: true
+  '6587576438':
+    studio: New Chat Inc. (뉴챗), founder-CEO Devin Doty (ex-Snapchat design engineer, 13 Snap patents); team of 4.
+    country: USA (New York HQ per PR Times) with a Seoul office; launched in Korea, Japan now its largest market.
+    size: 4 people (PR Times, Impress Watch).
+    other_games: None (setlog only; Android since Apr 2026).
+    funding: 'Seed from Z Venture Capital (LY Corp / LINE Yahoo CVC), 28 Oct 2026; amount and lead undisclosed (an unverified Dealroom
+      snippet names DG Daiwa Ventures as lead). Strategic-led: unknown.'
+    publisher: '#1 Social free and #5 overall free in Japan (7 Dec 2026); 91,167 JP ratings, 7,852 KR; ~1.5M downloads since Dec 2025
+      (Sensor Tower); 2.79M MAU in Japan (Jul 2026, Business Insider JP); no paid ads; not monetized yet.'
+    lever_judgement: 'High priority: a close-friends camera (2-second video every hour, stitched into a daily group vlog) adjacent to
+      BeReal and a fit next to Wizz, with large organic traction in JP/KR and a US push coming. LY''s CVC on the cap table makes LINE
+      a natural suitor and a buyout expensive: open a contact / partnership now.'
+    wording_issues: '''821 ratings'' counts US+GB+FR only (91k in Japan); ''independent'' misleading with LY''s CVC on the cap table;
+      ''BeReal-like'' unsourced (press contrasts the two formats).'
+    rewrite: 'setlog by New Chat Inc. (CEO Devin Doty, ex-Snapchat): hourly 2-second videos shared in friend groups; #1 Social free
+      in Japan, 91k JP ratings; seed from Z Venture Capital (LY Corp).'
+    verdict: à reformuler
+    justification: Highly relevant to BeReal/Wizz, but the why understates scale (US+GB+FR ratings only) and mislabels it 'independent'.
+    sources:
+    - PR Times https://prtimes.jp/main/html/rd/p/000000135.000041941.html
+    - Impress Watch https://www.watch.impress.co.jp/docs/news/2151911.html
+    - Sensor Tower https://sensortower.com/ko/blog/setlog-ranks-no-2-among-social-media-apps-by-downloads-in-japan-and-korea
+    - Business Insider JP https://www.businessinsider.jp/article/2611-setlog-sns-youth-connection/
+    - JP Social chart https://itunes.apple.com/jp/rss/topfreeapplications/limit=100/genre=6005/json

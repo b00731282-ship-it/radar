@@ -31,6 +31,7 @@ import grossing  # noqa: E402
 import owners  # noqa: E402
 from publishers import enrich_publishers  # noqa: E402
 from score import score_all, select_top  # noqa: E402
+from sections import build_rows  # noqa: E402
 from sources import appstore, betalist, hackernews, producthunt  # noqa: E402
 
 SOURCES = [
@@ -94,6 +95,30 @@ def assign_publisher(items: list) -> None:
         pubs = [it["_extra"].get("developer")] + [m.get("developer") for m in it["_extra"].get("merged", [])]
         pd = it.get("publisher_data")
         it["publisher"] = (pd or {}).get("seller_name") or next((p for p in pubs if p), None)
+
+
+def print_sections(items: list) -> None:
+    secs = build_rows(items)
+    (DATA / "sections.json").write_text(json.dumps({"generated_at": now_iso(), "sections": secs}, indent=1,
+                                                   ensure_ascii=False))
+    for key in ("publishing", "ma", "social", "relationships"):
+        sec = secs[key]
+        thr = f", score ≥ {sec['min_score']}" if key != "relationships" else ""
+        print(f"\n■ {sec['title']}: {len(sec['items'])} (max {sec['max']}{thr})")
+        for k, r in enumerate(sec["items"], 1):
+            head = (f"  {k}. [{r['section_score']}] {r['name'][:38]} — owner: {r['owner']}"
+                    + (f" · {r['ticket']}" if key in ("ma", "relationships") else ""))
+            print(head)
+            bits = [f"{r['age_days']} days old" if r["age_days"] is not None else None,
+                    f"{r['recent_ratings_per_day'] or r['ratings_per_day']}/day" if r["ratings_per_day"] is not None else None,
+                    f"top-grossing {r['top_grossing']}" if r["top_grossing"] else None,
+                    f"${r['raised_usd']/1e6:.1f}M raised" if r["raised_usd"] else "no funding found",
+                    ", ".join(r["tags"]) or None]
+            print("     " + " · ".join(b for b in bits if b))
+            if key == "relationships":
+                print(f"     → why not M&A: {r['reason']}")
+            else:
+                print(f"     → {r['why_voodoo']}")
 
 
 def print_top(items: list, n: int) -> None:
@@ -317,7 +342,7 @@ def main() -> int:
     print("relevant:", sum(1 for i in items if i.get("relevant")), "/ enriched:", sum(1 for i in items if i.get("llm")))
     print_checks(items)
     if args.top:
-        print_top(items, args.top)
+        print_sections(items)
     if args.sample:
         print_sample(items, args.sample)
     return 0 if any(s["ok"] for s in status.values()) else 1

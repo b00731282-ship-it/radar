@@ -326,10 +326,34 @@ def exclusion(it: dict, rk: dict, orules: Optional[dict] = None) -> Optional[str
         ob = owner_block(it, orules)
         if ob:
             return ob
-        sr = it.get("strategic_round")
-        if sr and it["voodoo_lever"] == "M&A":
-            return (f"recently funded by strategic ({', '.join(sr['investors'])}, {sr['date']}): "
-                    f"no M&A within {orules['strategic_round']['window_days']} days")
+    return None
+
+
+def big_recent_round(it: dict, realism: dict, today: Optional[date] = None) -> Optional[dict]:
+    """Largest round above realism.max_round_usd in the window, whatever the investor."""
+    today = today or date.today()
+    best = None
+    for r in (it.get("funding") or {}).get("rounds", []):
+        try:
+            d = date.fromisoformat(str(r.get("date")))
+        except ValueError:
+            continue
+        amt = r.get("amount_usd") or 0
+        if amt > realism["max_round_usd"] and 0 <= (today - d).days <= realism["window_days"] \
+                and (best is None or amt > best["amount_usd"]):
+            best = {"date": str(d), "amount_usd": amt, "lead": r.get("lead") or []}
+    return best
+
+
+def ma_block(it: dict, cfg: dict) -> Optional[str]:
+    """Realism rule: a fresh large round, or a fresh round led by a strategic → not M&A, a relationship to build."""
+    big = big_recent_round(it, cfg["sections"]["ma"]["realism"])
+    if big:
+        return (f"${big['amount_usd']/1e6:.0f}M round on {big['date']}"
+                + (f" led by {', '.join(big['lead'])}" if big["lead"] else "") + " (< 12 months)")
+    sr = it.get("strategic_round")
+    if sr:
+        return f"round led by strategic {', '.join(sr['investors'])} on {sr['date']} (< 12 months)"
     return None
 
 
@@ -387,6 +411,10 @@ def score_all(items: list) -> None:
             it["tags"].append("recently funded by strategic")
         for x in (strategic_shareholders(it, orules["strategic_round"], sr) if orules else []):
             it["tags"].append(f"strategic shareholder: {x}")   # informative: no blocking
+        if "sections" in cfg:
+            it["ma_block"] = ma_block(it, cfg)
+            if big_recent_round(it, cfg["sections"]["ma"]["realism"]):
+                it["tags"].append(f"recent round > ${cfg['sections']['ma']['realism']['max_round_usd']/1e6:.0f}M")
         g = it["metrics"].get("top_grossing")
         if g and re.search(r"\b(no|without (a|any)) (real )?hit|no hit yet|not yet a hit", it.get("why_voodoo") or "", re.I):
             it["lever_rule_violation"] = it.get("lever_rule_violation") or \

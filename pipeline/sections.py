@@ -1,0 +1,274 @@
+"""Three sections, each with its own logic, instead of a single ranking (7 Dec 2026).
+
+  publishing  — pépites: small studios (indie/small, < 5M$ raised or none) and solo developers / self-publishing
+                makers, games released < 180 days ago. Ranked on recent velocity and chart climb (no penalty for a
+                low total of ratings).
+  ma          — established studios: identified company (not a person) with a real hit (top-grossing chart, or
+                > 100,000 ratings on one game). Ranked on the Voodoo Fit score. Realism rule: a round > 50M$, or a
+                round led by a strategic, in the last 12 months → "Relationships to build" instead.
+  social      — young social apps (< 3 years, identified owner, solo developers count). Ranked on velocity and
+                BeReal/Wizz fit (category fit).
+
+An item lands in one section at most (its lever decides which); a section shows only the items above its
+min_score, at most `max`: never padded. All thresholds: config/scoring.yaml → sections.
+"""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from datetime import datetime, timezone
+from typing import Dict, List, Optional
+
+from common import load_config, parse_iso
+
+GAME_CATS = ("hybrid-casual game", "casual/puzzle game", "midcore game")
+SOCIAL_CATS = ("social app", "dating/friendship")
+MAKER_SOURCES = ("producthunt", "hackernews")
+
+
+def _clamp(x: float) -> int:
+    return int(round(max(0.0, min(100.0, x))))
+
+
+def age_days(it: dict) -> Optional[int]:
+    v = it.get("velocity") or {}
+    if v.get("days_since_release") is not None:
+        return v["days_since_release"]
+    if it["source"] in MAKER_SOURCES and it.get("seen_at"):      # launch post date
+        return (datetime.now(timezone.utc) - parse_iso(it["seen_at"])).days
+    return None
+
+
+def owner_identified(it: dict) -> Optional[str]:
+    """Who owns it, or None. A maker who publishes their own launch (Product Hunt, Show HN) counts."""
+    o = it.get("owner") or {}
+    if o.get("status") == "resolved":
+        return o["owner"]
+    if it["source"] in MAKER_SOURCES and not it.get("publisher_data"):
+        m = it["_extra"].get("maker") or ("Show HN author" if it["source"] == "hackernews" else None)
+        return f"{m} (maker, self-published on {it['source']})" if m else None
+    return None
+
+
+def is_person(it: dict) -> bool:
+    o = it.get("owner") or {}
+    return o.get("type") == "individual" or (it["source"] in MAKER_SOURCES and not it.get("publisher_data"))
+
+
+def _velocity_points(it: dict, m: dict) -> Optional[dict]:
+    v = it.get("velocity") or {}
+    rc = v.get("recent")
+    rpd = rc["ratings_per_day"] if rc else v.get("ratings_per_day")
+    if rpd is None:
+        return None
+    pts = _clamp(m["velocity_momentum_base"] + m["velocity_momentum_log_mult"] * math.log10(max(rpd, 0.1)))
+    label = (f"recent {rc['ratings_per_day']:,}/day over {rc['interval_days']} days" if rc
+             else f"{rpd:,} ratings/day since release")
+    return {"value": pts, "why": f"{label} (US+GB+FR)"}
+
+
+def _climb_points(it: dict, c: dict) -> Optional[dict]:
+    m = it["metrics"]
+    charts = {**(m.get("charts") or {}), **(m.get("discovery_charts") or {})}
+    if not charts:
+        return None
+    key, best = min(charts.items(), key=lambda kv: kv[1]["rank"])
+    deltas = [d for ch in charts.values() for d in (ch.get("delta_prev"), ch.get("delta_7d")) if d]
+    climb = max(deltas + [0])
+    pts = _clamp(100 - c["rank_points_per_place"] * (best["rank"] - 1) + c["climb_points_per_place"] * climb)
+    return {"value": pts, "why": f"#{best['rank']} {key}" + (f", +{climb} places" if climb else "")}
+
+
+def _weighted(parts: Dict[str, Optional[dict]], w: Dict[str, float]) -> Optional[int]:
+    avail = {k: p for k, p in parts.items() if p and p.get("value") is not None}
+    tot = sum(w[k] for k in avail)
+    return _clamp(sum(w[k] * p["value"] for k, p in avail.items()) / tot) if tot else None
+
+
+def publishing_score(it: dict, c: dict, cfg: dict) -> dict:
+    fit = (it.get("score") or {}).get("category_fit") or {}
+    vel, climb = _velocity_points(it, cfg["momentum"]), _climb_points(it, c)
+    if vel is None and climb is None:          # Show HN / Product Hunt: their traction (momentum sub-score)
+        mom = (it.get("score") or {}).get("momentum") or {}
+        vel = {"value": mom.get("value"), "why": f"launch traction: {mom.get('why', 'n/a')}"}
+    parts = {"velocity": vel, "chart_climb": climb, "category_fit": {"value": fit.get("value"), "why": fit.get("why")}}
+    return {"value": _weighted(parts, c["weights"]), "parts": parts}
+
+
+def social_score(it: dict, c: dict, cfg: dict) -> dict:
+    fit = (it.get("score") or {}).get("category_fit") or {}
+    vel = _velocity_points(it, cfg["momentum"])
+    if vel is None:
+        mom = (it.get("score") or {}).get("momentum") or {}
+        vel = {"value": mom.get("value"), "why": f"traction: {mom.get('why', 'n/a')}"}
+    parts = {"velocity": vel, "fit": {"value": fit.get("value"), "why": f"BeReal/Wizz fit via category: {fit.get('why')}"}}
+    return {"value": _weighted(parts, c["weights"]), "parts": parts}
+
+
+STORE_HOSTS = ("apps.apple.com", "itunes.apple.com", "play.google.com")
+
+
+def has_mobile_app(it: dict) -> bool:
+    """An App Store item, or a maker post that links to an App Store / Google Play listing."""
+    if it["source"] == "appstore":
+        return True
+    ex = it.get("_extra") or {}
+    links = [it.get("source_url") or "", ex.get("product_url") or "", ex.get("website") or ""]
+    return any(h in (l or "") for l in links for h in STORE_HOSTS)
+
+
+def analyst_exclusions() -> Dict[str, str]:
+    """Items an analyst reviewed online and marked KO with exclude_from_section (review/analyst_review.yaml).
+    The verdict is a recorded human-style judgement with sources, applied by key (App Store id or item id)."""
+    import yaml
+    p = Path(__file__).resolve().parent.parent / "review" / "analyst_review.yaml"
+    if not p.exists():
+        return {}
+    rv = yaml.safe_load(p.read_text()) or {}
+    return {str(k): f"analyst verdict {v.get('verdict')}: {v.get('justification')}"
+            for k, v in (rv.get("items") or {}).items() if v.get("exclude_from_section")}
+
+
+def review_key(it: dict) -> str:
+    return str((it.get("_extra") or {}).get("app_id") or it["id"])
+
+
+STORE_HOSTS = ("apps.apple.com", "itunes.apple.com", "play.google.com")
+
+
+def has_mobile_app(it: dict) -> bool:
+    """An App Store item, or a maker post that links to an App Store / Google Play listing."""
+    if it["source"] == "appstore":
+        return True
+    ex = it.get("_extra") or {}
+    links = [it.get("source_url") or "", ex.get("product_url") or "", ex.get("website") or ""]
+    return any(h in (l or "") for l in links for h in STORE_HOSTS)
+
+
+def analyst_exclusions() -> Dict[str, str]:
+    """Items an analyst reviewed online and marked KO with exclude_from_section (review/analyst_review.yaml),
+    applied by key (App Store id or item id). The verdict and its sources live in that file."""
+    import yaml
+    p = Path(__file__).resolve().parent.parent / "review" / "analyst_review.yaml"
+    if not p.exists():
+        return {}
+    rv = yaml.safe_load(p.read_text()) or {}
+    return {str(k): f"analyst verdict {v.get('verdict')}: {v.get('justification')}"
+            for k, v in (rv.get("items") or {}).items() if v.get("exclude_from_section")}
+
+
+def review_key(it: dict) -> str:
+    return str((it.get("_extra") or {}).get("app_id") or it["id"])
+
+
+def candidate(it: dict, cfg: dict) -> Optional[dict]:
+    """{"section", "score", "why"} or {"section": None, "reason"} for one item."""
+    sc, S = cfg["sections"], it.get("score")
+    if not it.get("top_eligible") or not S:
+        return {"section": None, "reason": it.get("exclusion") or "not eligible"}
+    lever, cat, age, own = it["voodoo_lever"], it.get("category"), age_days(it), owner_identified(it)
+    if not own:
+        return {"section": None, "reason": "owner not identified"}
+    f = it.get("funding") or {}
+    if lever == "M&A":
+        if cat not in GAME_CATS:
+            return {"section": None, "reason": f"M&A section is for game studios (category {cat})"}
+        if is_person(it):
+            return {"section": None, "reason": "solo developer: never M&A"}
+        if it.get("ma_block"):
+            return {"section": "relationships", "score": S["total"], "why": it["ma_block"]}
+        return {"section": "ma", "score": S["total"], "why": "Voodoo Fit score"}
+    if lever == "Publishing":
+        c = sc["publishing"]
+        if cat not in GAME_CATS:
+            return {"section": None, "reason": f"not a game ({cat})"}
+        if age is None or age >= c["max_age_days"]:
+            return {"section": None, "reason": f"released {age} days ago (≥ {c['max_age_days']})"}
+        if (f.get("total_usd") or 0) >= c["max_funding_usd"]:
+            return {"section": None, "reason": f"raised ${f['total_usd']/1e6:.1f}M (≥ ${c['max_funding_usd']/1e6:.0f}M)"}
+        scale = (it.get("publisher_data") or {}).get("scale")
+        if scale and scale not in c["scales"] and not is_person(it):
+            return {"section": None, "reason": f"publisher scale {scale}"}
+        ps = publishing_score(it, c, cfg)
+        return {"section": "publishing", "score": ps["value"], "parts": ps["parts"]}
+    if lever == "Social":
+        c = sc["social"]
+        if cat not in SOCIAL_CATS:
+            return {"section": None, "reason": f"category {cat}"}
+        if c.get("require_mobile_app") and not has_mobile_app(it):
+            return {"section": None, "reason": "no mobile app (web only): the Social section is for mobile apps"}
+        if age is not None and age >= c["max_age_days"]:
+            return {"section": None, "reason": f"released {age} days ago (≥ {c['max_age_days']})"}
+        ss = social_score(it, c, cfg)
+        return {"section": "social", "score": ss["value"], "parts": ss["parts"]}
+    return {"section": None, "reason": f"lever {lever}"}
+
+
+def build(items: List[dict], cfg: Optional[dict] = None, analyst: Optional[Dict[str, str]] = None) -> Dict[str, List[dict]]:
+    """Fill the sections. Sets it["section"] on every item (dict, or None with the reason)."""
+    cfg = cfg or load_config("scoring.yaml")
+    sc, src_cap = cfg["sections"], cfg["ranking"]["diversity"].get("max_per_source", {})
+    pools: Dict[str, List[dict]] = {"publishing": [], "ma": [], "social": [], "relationships": []}
+    ko = analyst_exclusions() if analyst is None else analyst
+    ko = analyst_exclusions() if analyst is None else analyst
+    for it in items:
+        c = candidate(it, cfg) if not it.get("voodoo_portfolio") else {"section": None, "reason": "Voodoo portfolio"}
+        if c and c.get("section") and review_key(it) in ko:
+            c = {"section": None, "reason": ko[review_key(it)], "would_be": c["section"]}
+        if c and c.get("section") and review_key(it) in ko:
+            c = {"section": None, "reason": ko[review_key(it)], "would_be": c["section"], "score": c.get("score")}
+        it["section"] = c
+        if c and c.get("section") and c.get("score") is not None:
+            pools[c["section"]].append(it)
+    out = {}
+    for name, pool in pools.items():
+        c = sc[name]
+        pool.sort(key=lambda i: i["section"]["score"], reverse=True)
+        chosen, owners, per_src = [], set(), {}
+        for it in pool:
+            if len(chosen) >= c["max"]:
+                break
+            if name != "relationships" and it["section"]["score"] < c["min_score"]:
+                it["section"]["below_threshold"] = True
+                continue
+            who = owner_identified(it)
+            if who in owners or per_src.get(it["source"], 0) >= src_cap.get(it["source"], c["max"]):
+                continue
+            owners.add(who)
+            per_src[it["source"]] = per_src.get(it["source"], 0) + 1
+            chosen.append(it)
+        for it in chosen:
+            it["section"]["selected"] = True
+        out[name] = chosen
+    return out
+
+
+def row(it: dict) -> dict:
+    """Serializable summary of a section item (digest, review sheet, console)."""
+    s, f, v = it["section"], it.get("funding") or {}, it.get("velocity") or {}
+    g, pd = it["metrics"].get("top_grossing"), it.get("publisher_data") or {}
+    return {
+        "name": it["name"], "id": it["id"], "url": it["source_url"], "source": it["source"],
+        "publisher": it.get("publisher"), "owner": owner_identified(it),
+        "owner_type": (it.get("owner") or {}).get("type") or ("maker" if is_person(it) else None),
+        "category": it.get("category"), "lever": it.get("voodoo_lever"),
+        "section_score": s.get("score"), "voodoo_fit": (it.get("score") or {}).get("total"),
+        "score_parts": {k: p for k, p in (s.get("parts") or {}).items() if p},
+        "reason": s.get("why"),
+        "ticket": f.get("ticket") or "unknown", "raised_usd": f.get("total_usd"),
+        "key_investors": f.get("key_investors") or [],
+        "age_days": age_days(it), "ratings_per_day": v.get("ratings_per_day"),
+        "recent_ratings_per_day": (v.get("recent") or {}).get("ratings_per_day"),
+        "ratings_us_gb_fr": v.get("app_ratings"),
+        "top_grossing": f"#{g['best_rank']} {g['country']}" if g else None,
+        "publisher_scale": pd.get("scale"),
+        "tags": it.get("tags") or [], "why_voodoo": it.get("why_voodoo"),
+    }
+
+
+def build_rows(items: List[dict], cfg: Optional[dict] = None) -> Dict[str, dict]:
+    cfg = cfg or load_config("scoring.yaml")
+    secs = build(items, cfg)
+    return {k: {"title": cfg["sections"][k]["title"], "max": cfg["sections"][k]["max"],
+                "min_score": cfg["sections"][k].get("min_score"), "items": [row(i) for i in v]}
+            for k, v in secs.items()}

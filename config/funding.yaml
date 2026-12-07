@@ -83,13 +83,14 @@ publishers:
 
   - name: amo
     aliases: [amo, amo sas]      # App Store seller of Bump (범프 - 친구들의 지도). NOT Bump.sh or other "Bump" companies.
-    total_usd: 18000000          # user + TradedVC; Specter records 17.6M$ (EUR round converted)
+    total_usd: 20000000          # TechCrunch (19 Nov 2023): $20M (€18M); "18M" was the euro figure (corrected 7 Dec 2026)
     rounds:
-      - {date: 2023-03-01, type: Seed, type_source: Specter, amount_usd: 18000000, lead: [New Wave], others: [DST Global, Coatue, Banana Capital]}
+      - {date: 2023-03-01, type: Seed, type_source: Specter, amount_usd: 20000000, amount_eur: 18000000, lead: [New Wave], others: [DST Global, Coatue, Banana Capital]}
     key_investors: [New Wave, DST Global, Coatue]
     founder: "Antoine Martin (co-founder of Zenly, sold to Snap)"
     sources:
       - Specter https://app.tryspecter.com/companies/all/63ec39541e6a68488a2a3e16/overview (record "amo", amo.co)
+      - TechCrunch https://techcrunch.com/?p=2630271 ($20M / €18M, ~€100M valuation, 10 ex-Zenly co-founders)
       - TradedVC https://traded.co/vc/deal/amo-raises-18-million-from-new-wave-dst-global-and-coatue-for-social-app-id/
       - L'ADN https://www.ladn.eu/tech-a-suivre/new-wave-le-fonds-damorcage-qui-fait-briller-paris-sur-la-scene-tech-mondiale/
       - User, verified by hand (7 Dec 2026)

@@ -25,7 +25,7 @@ from pydantic import BaseModel  # noqa: E402
 from common import DATA, load_config, now_iso  # noqa: E402
 from enrich import MODEL, PRICES, _usage  # noqa: E402
 from publishers import funding_for, is_game  # noqa: E402
-from score import select_top  # noqa: E402
+from sections import build_rows  # noqa: E402
 
 
 def _norm(s: str) -> str:
@@ -61,7 +61,7 @@ def rising(items: list, n: int = 5, days: int = 60) -> list:
     return out  # fewer than 3 young games: show what exists, never pad
 
 
-def discovery_picks(items: list) -> list:
+def discovery_picks(items: list, exclude: frozenset = frozenset()) -> list:
     """Games found in TR/VN/KR charts, absent or nearly absent from US/GB/FR. No score shown.
     Excludes non-relevant items, Voodoo's own apps, real-money gaming and known groups / giants (Market signal)."""
     c = load_config("scoring.yaml")["discovery_picks"]
@@ -70,6 +70,8 @@ def discovery_picks(items: list) -> list:
         m = i["metrics"]
         dg = {k: v for k, v in (m.get("discovery_charts") or {}).items() if k.endswith("-games")}
         n_us = (i.get("rating") or {}).get("ratings_count") or 0
+        if i["id"] in exclude:            # already in a section: an item appears in one place only
+            continue
         if not dg or m.get("charts") or not i.get("relevant") or i.get("voodoo_portfolio") \
                 or "real-money gaming" in (i.get("tags") or []) or i.get("voodoo_lever") == "Market signal" \
                 or n_us >= c["max_ratings_us_gb_fr"]:
@@ -103,7 +105,9 @@ def facts(items: list) -> dict:
     pats = load_config("legal_forms.yaml")["patterns"]
     chart_games = [i for i in items if i.get("relevant") and i.get("publisher_data") and is_game(i)]
     targets = [i for i in chart_games if i.get("voodoo_lever") in ("M&A", "Publishing")]
-    top = select_top(items, 10)
+    secs = build_rows(items)
+    ids = {r["id"] for k in ("publishing", "ma", "social") for r in secs[k]["items"]}
+    top = [i for i in items if i["id"] in ids]          # this week's section targets (no forced places)
 
     def countries(rows):
         pubs = {i["publisher_data"]["seller_name"]: country_of(i["publisher_data"]["seller_name"], pats) for i in rows}
@@ -152,11 +156,13 @@ def facts(items: list) -> dict:
         "games_released_last_60_days": [
             {"name": i["name"], "category": i["category"], "days": i["velocity"]["days_since_release"],
              "ratings_per_day": i["velocity"]["ratings_per_day"], "lever": i["voodoo_lever"]} for i in recent],
-        "top10_levers": dict(Counter(i["voodoo_lever"] for i in top).most_common()),
-        "top10_tickets_verified": [{"publisher": display_name(i["publisher"], fcfg), "total_usd_m": round(i["funding"]["total_usd"] / 1e6, 2),
+        "targets_per_section": {secs[k]["title"]: len(secs[k]["items"]) for k in ("publishing", "ma", "social")},
+        "relationships_to_build (not M&A: fresh large or strategic-led round)": [
+            {"owner": r["owner"], "reason": r["reason"]} for r in secs["relationships"]["items"]],
+        "section_targets_tickets_verified": [{"publisher": display_name(i["publisher"], fcfg), "total_usd_m": round(i["funding"]["total_usd"] / 1e6, 2),
                                    "ticket": i["funding"]["ticket"], "investors": i["funding"]["key_investors"]} for i in funded],
-        "top10_funding_unknown": sum(1 for i in top if (i.get("funding") or {}).get("total_usd") is None),
-        "investors_in_more_than_one_top10_publisher": {k: v for k, v in inv.items() if v > 1},
+        "section_targets_funding_unknown": sum(1 for i in top if (i.get("funding") or {}).get("total_usd") is None),
+        "investors_in_more_than_one_section_target": {k: v for k, v in inv.items() if v > 1},
         "caveats": ["publisher country inferred from legal form only; 'unknown' when ambiguous",
                     "one day of data: categories are a snapshot, not a trend over time",
                     "ratings are the sum of the US, GB and FR storefronts, not worldwide"],
@@ -169,7 +175,8 @@ class Trend(BaseModel):
 
 SYSTEM = """You write the "Trend of the week" box of a weekly market radar for Voodoo's Growth & M&A team.
 From the JSON facts only, write 2 or 3 sentences (max 70 words) on ONE pattern worth noticing (for example where the
-target publishers come from, which game categories dominate or are launching, or the funding tickets and investors).
+target publishers come from, which game categories dominate or are launching, the funding tickets and investors, or
+the studios listed as relationships to build).
 Rules: use exact figures from the facts, never round, never add a number that is not in the facts, never add outside
 knowledge. If you mention publisher countries, say they come from legal forms. If the facts list a lead investor
 in several target publishers, that is a strong pattern: mention it with the exact rounds, dates and amounts given,
@@ -212,20 +219,24 @@ def main() -> int:
             break
         print(f"  ✗ attempt {attempt + 1} rejected, numbers not in facts: {sorted(bad)}")
     week = datetime.now(timezone.utc).strftime("%G-W%V")
-    rise = rising(items)
-    picks = discovery_picks(items)
+    secs = build_rows(items)
+    picks = discovery_picks(items, frozenset(r["id"] for v in secs.values() for r in v["items"]))
     out = {"week": week, "generated_at": now_iso(), "label": "AI summary", "model": MODEL,
            "text": text, "status": "ok" if text else "rejected: numbers not grounded", "facts": f, "usage": usage,
-           "rising_this_week": {"label": "data (App Store, US+GB+FR)", "items": rise},
+           # Three sections, each with its own logic (pipeline/sections.py), plus the studios to build a relationship
+           # with instead of buying. "Rising this week" is superseded by the Publishing section.
+           "sections": {k: {**v, "label": "scored in code (config/scoring.yaml → sections)"} for k, v in secs.items()},
            "discovery_picks": {"label": "data (App Store TR/VN/KR charts), no score", "items": picks}}
     p = DATA / "digest" / f"trend-{week}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, indent=1, ensure_ascii=False))
-    print(f"\nRising this week (released ≤ 60 days, by ratings/day, US+GB+FR):")
-    for k, r in enumerate(rise, 1):
-        print(f"  {k}. {r['name']} — {r['publisher']} ({r['publisher_scale']}) · {r['ratings_per_day']:,}/day, "
-              f"{r['ratings_us_gb_fr']:,} ratings in {r['days_since_release']} days {r['ratings_by_storefront']} · "
-              f"best chart rank {r['chart_rank_best']} · {r['lever']} · {', '.join(r['tags']) or '—'}")
+    for key in ("publishing", "ma", "social", "relationships"):
+        sec = secs[key]
+        print(f"\n{sec['title']} ({len(sec['items'])}):")
+        for k, r in enumerate(sec["items"], 1):
+            print(f"  {k}. [{r['section_score']}] {r['name']} — {r['owner']}"
+                  + (f" · {r['ticket']}" if key in ("ma", "relationships") else "")
+                  + (f"\n     why not M&A: {r['reason']}" if key == "relationships" else f"\n     {r['why_voodoo']}"))
     print(f"\nDiscovery picks (TR/VN/KR games, < 1,000 ratings on US+GB+FR, no score):")
     for k, r in enumerate(picks, 1):
         print(f"  {k}. {r['name']} — {r['country']} #{r['local_rank']} {r['local_charts']} · {r['publisher']} · "

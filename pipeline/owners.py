@@ -63,8 +63,28 @@ def resolve(seller: Optional[str], ocfg: dict) -> dict:
         if n and n == _norm(e["seller"]):
             return {"status": "unresolved", "owner": "unresolved", "researched": True, "note": e.get("note"),
                     "sources": e.get("sources", []), "checked_at": str(e.get("checked_at"))}
+    if looks_like_person(seller):
+        return {"status": "resolved", "owner": f"{seller} (self-publishing developer)", "type": "individual",
+                "inferred": True, "country": None,
+                "note": "Inferred: the App Store seller is a person's name with no company form (a self-publishing "
+                        "developer). Not researched.", "sources": []}
     return {"status": "unresolved", "owner": "unresolved", "researched": False,
             "note": "Not researched yet (no entry in config/owners.yaml)."}
+
+
+COMPANY_WORDS = LEGAL_WORDS | {"labs", "lab", "technology", "technologies", "tech", "software", "media", "digital",
+                               "interactive", "entertainment", "group", "holdings", "sarl", "bv", "ab", "oy", "srl",
+                               "spa", "kk", "soft", "network", "networks", "solutions", "systems", "ventures",
+                               "fzco", "fze", "llp", "plc", "ug", "kft", "sro", "doo", "jsc", "ooo", "corporation",
+                               "incorporated", "team", "dev", "developers", "agency", "online", "global", "ai"}
+
+
+def looks_like_person(seller: Optional[str]) -> bool:
+    """A seller name of 2-4 alphabetic words and no company word ("Dai Nguyen", "IBRAHIM OZCAN")."""
+    if not seller or re.search(r"[^\w\s'’-]", seller):
+        return False
+    words = _norm(seller).split()
+    return 2 <= len(words) <= 4 and all(w.isalpha() for w in words) and not (set(words) & COMPANY_WORDS)
 
 
 # ── 2. evidence ────────────────────────────────────────────────────────────────────────────────────────────────

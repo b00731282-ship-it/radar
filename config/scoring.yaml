@@ -6,7 +6,7 @@ ranking:
   min_coverage_for_top: 0.6
   # Variable-length top: only items with score >= min_score AND a resolved owner, at most N (no forced places).
   # Items without a researched owner (incl. Product Hunt / HN / BetaList makers) never enter it.
-  top_gate: {min_score: 70, require_resolved_owner: true}
+  top_gate: {min_score: 70, require_resolved_owner: true}   # legacy single ranking (select_top), tests only
   # Lever rules applied on the final category (analyst review, 7 Dec 2026)
   social_categories: ["social app", "dating/friendship"]          # take "Social" instead of a generic M&A
   # Outside every Voodoo lever (games, Social, New Apps = social entertainment, fitness, health, learning):
@@ -132,12 +132,13 @@ publisher_scale:
 # Lever of an App Store chart GAME, decided in code from measured publisher data
 # (giant / known group → Market signal; Voodoo → excluded; non-game chart apps from indie/small/mid → M&A).
 chart_levers:
-  ma:            # a studio that already has a real hit, with a small catalogue
-    min_hit_ratings: 23980     # was 20,000 (× median ratio 1.199 over the 39 chart games); ratings on its best app
+  ma:            # a studio that already has a REAL hit (7 Dec 2026): an app in a top-grossing Games chart,
+                 # OR more than min_hit_ratings US+GB+FR ratings on one game (was 23,980)
+    min_hit_ratings: 100000
     max_apps: 15
-  publishing:    # a small studio with one promising game and few ratings: Voodoo signs the game, not the studio
-    max_apps: 6                # Pickcel / Cheer Games (4 apps, ~240 ratings) and Combo (6 apps) must qualify
-    max_ratings_total: 35970   # was 30,000 (× 1.199, chart games)
+  publishing:    # a small studio (indie/small) or solo developer WITHOUT a real hit and with < 5M$ raised
+                 # (or none / unknown): Voodoo signs the game, not the studio
+    max_funding_usd: 5000000
   # neither → "No clear Voodoo lever"
   # General rule, any publisher: an established NON-GAME app is a market benchmark, not a target.
   established_app:
@@ -150,7 +151,6 @@ chart_levers:
 tickets:
   small_below_usd: 20000000          # < 20M$  → "small ticket"
   large_above_usd: 100000000         # > 100M$ → "large ticket (BeReal-scale)"; in between → "mid ticket"
-  publishing_max_funding_usd: 20000000   # a studio with ≥ 20M$ raised can self-publish: M&A, never Publishing
 
 # Funding tags are informative only: they change neither the score nor the eligibility.
 # Applied when the publisher was searched (Specter + trade press) and no round was found.
@@ -190,3 +190,34 @@ top_grossing:
     - {max_rank: 25, value: 90}
     - {max_rank: 50, value: 80}
     - {max_rank: 100, value: 70}
+
+# Three separate sections replace the single ranking (7 Dec 2026). An item is in one section at most; no place is
+# ever filled with a weak candidate: a section shows only the items above its min_score.
+sections:
+  publishing:
+    title: "Publishing — pépites"
+    max: 5
+    max_age_days: 180            # games released less than 180 days ago (Show HN / Product Hunt: days since the post)
+    max_funding_usd: 5000000     # total raised < 5M$, or none / unknown
+    scales: [indie, small]       # App Store publisher size; solo developers and self-publishing makers qualify too
+    min_score: 50
+    weights: {velocity: 0.5, chart_climb: 0.3, category_fit: 0.2}   # no penalty for a low total of ratings
+    rank_points_per_place: 3     # chart_climb = 100 - 3 × (best rank - 1) + 2 × places climbed (prev run / 7 days)
+    climb_points_per_place: 2
+  ma:
+    title: "M&A — studios établis"
+    max: 5
+    min_score: 70                # Voodoo Fit score
+    realism:                     # → "Relationships to build" instead of M&A
+      max_round_usd: 50000000    # any round above this in the window, whatever the investor
+      window_days: 365           # or a round LED by a strategic investor (owner_rules.strategic_round) in the window
+  social:
+    title: "Social — jeunes apps sociales"
+    max: 3
+    max_age_days: 1095           # less than 3 years old
+    min_score: 50
+    require_mobile_app: true     # an App Store item, or a maker post linking to an App Store / Google Play listing
+    weights: {velocity: 0.6, fit: 0.4}   # fit = category fit (social app 85, dating/friendship 70)
+  relationships:
+    title: "Relationships to build"
+    max: 10
