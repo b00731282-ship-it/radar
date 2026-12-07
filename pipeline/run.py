@@ -99,8 +99,9 @@ def assign_publisher(items: list) -> None:
 def print_top(items: list, n: int) -> None:
     eligible = [i for i in items if i.get("top_eligible")]
     top = select_top(items, n)
-    print(f"\nTop {n} targets (of {len(eligible)} eligible: relevant, coverage >= threshold, a target lever,"
-          f" not Voodoo portfolio; diversity rules applied):")
+    gate = load_config("scoring.yaml")["ranking"]["top_gate"]
+    print(f"\n{len(top)} targets this week (score >= {gate['min_score']}, owner resolved, max {n}; "
+          f"{len(eligible)} items pass the other rules; diversity rules applied):")
     for k, i in enumerate(top, 1):
         s, pd, f, v = i["score"], i.get("publisher_data") or {}, i.get("funding") or {}, i.get("velocity") or {}
         fund = (f"${f['total_usd']/1e6:.2f}M raised — {', '.join(f['key_investors'])}" if f.get("total_usd") is not None

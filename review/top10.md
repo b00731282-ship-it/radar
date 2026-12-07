@@ -1,17 +1,20 @@
-# Voodoo Radar — top 10 review
+# Voodoo Radar — 6 targets this week
 
-Data from the run of 2026-12-07T13:05:11+00:00. Scores are computed in code; every sentence marked *(AI summary)* was written by the LLM from the item's measured data only.
+Only items with a score ≥ 70 and a resolved owner, at most 10: no place is forced. Data from the run of 2026-12-07T13:14:50+00:00. Scores are computed in code; every sentence marked *(AI summary)* was written by the LLM from the item's measured data only.
 
 ## Analyst review of the previous top 10 (2026-12-07, Analyst review (Ghita Targhi) (web research: App Store, iTunes API, studio sites, company registries, gaming press))
 
 Result: 0 OK, 3 à reformuler, 7 KO. The scoring is not at fault on momentum; it is blind to three things the App Store does not show: (1) the group behind an entity (Combo = Spyke Games; HURELAX, Game Spark, Faith Mobile, VoyagerOne are Singapore / Hong Kong entities of unidentified groups); (2) fresh strategic rounds (Circle Games and Flow Games, both Tencent-led in the last 3 months); (3) revenue outside US+GB+FR (Top Lords: $9M in October, flagged "no real hit yet"). Scoring unchanged, as asked. Suggested rules, to decide later: no M&A within 12 months of a strategic-led round; Singapore/HK entities need an identified owner before entering the top; flag labels whose privacy contact is another company's domain.
+
+Second pass (7 Dec, after the owner, strategic and lever rules): the 6 targets of this week include 2 new entrants. Block Out! (Grand Games) is KO: a near-unicorn 7 months after a $70M Balderton growth round. Merge Bubbles! (Cheer Games) is 'à reformuler': Publishing rather than M&A. Remaining gap in the rules: a recent large VC growth round (not strategic) does not block M&A; the M&A 'real hit' threshold (~24k ratings) is low for a 9-month-old studio.
 
 **Look at first (as of the review):**
 
 1. **Coin Bounce! (Mobsmile Games)**: the only clean Publishing case. Check Google Play for an existing Android publisher (Venturesis), then contact the founders.
 2. **frenzy (Lapse team)**: strategic for the Social portfolio next to BeReal; a funded team (~$42M), so a partnership or acqui-hire discussion, not a small buy.
 3. **Fanatee (CodyCross)**: founder-owned, no VC found; plausible M&A but mid-to-large and in word games. Needs revenue data (AppMagic / Sensor Tower) before any view.
-4. **Circle Games and Flow Games**: not targets now (fresh Tencent rounds); worth a relationship as the most dynamic Turkish studios in the top 10.
+4. **Circle Games, Flow Games and Grand Games**: not targets now (fresh Tencent / Balderton growth rounds); worth a relationship as the most dynamic Turkish studios.
+5. **Cheer Games (Merge Bubbles!)**: a Publishing conversation with an experienced ex-Lion Studios team, possibly with an option.
 
 **Reviewed items no longer in the top, and the rule that removed them:**
 
@@ -24,35 +27,27 @@ Result: 0 OK, 3 à reformuler, 7 KO. The scoring is not at fault on momentum; it
 | 폴리스 치프 | KO | Singapore entity without an identified owner |
 | Smash Fest! | KO | recently funded by strategic (Tencent, 2026-10-13): no M&A within 365 days |
 
-## Current top 10
+## This week's 6 targets
 
 | # | Item | Owner | Proposed lever | Analyst verdict | One-line reason |
 |---|---|---|---|---|---|
 | 1 | Coin Bounce! | Mobsmile Games | Publishing | **à reformuler** | The lever holds; the sentence misses the studio's track record. |
-| 2 | Block Out! - Color Sort Puzzle | Grand Games | M&A | **not reviewed yet** |  |
-| 3 | Everyday Puzzles : Mini-Jeux | Fanatee | M&A | **à reformuler** | Credible M&A on ownership, but the size is understated; needs revenue data. |
+| 2 | Everyday Puzzles : Mini-Jeux | Fanatee | M&A | **à reformuler** | Credible M&A on ownership, but the size is understated; needs revenue data. |
+| 3 | Block Out! - Color Sort Puzzle | Grand Games | M&A | **KO** | Real hits, but acquiring a near-unicorn 7 months after a $70M growth round is unrealistic. |
 | 4 | frenzy - friends only | Lapse (Science Fiction) | Social | **à reformuler** | Right lever, wrong size: the funding behind the team changes the ticket. |
 | 5 | Yarn Loop: Knit Puzzle | Spyke Games | M&A | **KO** | A label of a funded group (Spyke, Moon Active): not acquirable separately. |
-| 6 | Rubix Cube Solver & Timer | Dai Nguyen (DotFinger Games, solo developer) | M&A | **not reviewed yet** |  |
-| 7 | Merge Bubbles! - Jue de Puzzle | Cheer Games (founders Emre Gercel, Kutay Koralturk, Berkay Ozturk, Ertan Unver) | M&A | **not reviewed yet** |  |
-| 8 | Drag Bike 201M Sunmori | Mahesar Iznan Abdillah (Mari Berkembang, solo developer) | Publishing | **not reviewed yet** |  |
-| 9 | setlog | New Chat Inc. (Devin Doty) | Social | **not reviewed yet** |  |
-| 10 | Bumpy - International Dating | Bumpy Inc. (Mark Prutskyi, Valentyn Berehovyi) | M&A | **not reviewed yet** |  |
+| 6 | Merge Bubbles! - Jue de Puzzle | Cheer Games (founders Emre Gercel, Kutay Koralturk, Berkay Ozturk, Ertan Unver) | M&A | **à reformuler** | Relevant team and title, but 'hit' is overstated and the lever should be Publishing, not M&A. |
 
 ---
 
 | # | Item | Publisher | Lever | Ticket | Score |
 |---|---|---|---|---|---|
-| 1 | [Coin Bounce!](#1) | MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI | Publishing | unknown | 89 |
-| 2 | [Block Out! - Color Sort Puzzle](#2) | GRAND GAMES OYUN VE YAZILIM ANONIM SIRKETI | M&A | large ticket (BeReal-scale) | 76 |
-| 3 | [Everyday Puzzles : Mini-Jeux](#3) | Fanatee, Inc. | M&A | unknown | 76 |
+| 1 | [Coin Bounce!](#1) | MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI | Publishing | unknown | 91 |
+| 2 | [Everyday Puzzles : Mini-Jeux](#2) | Fanatee, Inc. | M&A | unknown | 83 |
+| 3 | [Block Out! - Color Sort Puzzle](#3) | GRAND GAMES OYUN VE YAZILIM ANONIM SIRKETI | M&A | large ticket (BeReal-scale) | 76 |
 | 4 | [frenzy - friends only](#4) | Fire Apps Ltd | Social | mid ticket | 74 |
 | 5 | [Yarn Loop: Knit Puzzle](#5) | Combo Yazilim Anonim Sirketi | M&A | large ticket (BeReal-scale) | 74 |
-| 6 | [Rubix Cube Solver & Timer](#6) | Dai Nguyen | M&A | unknown | 70 |
-| 7 | [Merge Bubbles! - Jue de Puzzle](#7) | Cheer Games LTD | M&A | small ticket | 67 |
-| 8 | [Drag Bike 201M Sunmori](#8) | Mahesar iznan Abdillah | Publishing | unknown | 64 |
-| 9 | [setlog](#9) | New Chat Inc. | Social | unknown | 60 |
-| 10 | [Bumpy - International Dating](#10) | Bumpy Inc. | M&A | unknown | 60 |
+| 6 | [Merge Bubbles! - Jue de Puzzle](#6) | Cheer Games LTD | M&A | small ticket | 70 |
 
 ---
 
@@ -60,7 +55,7 @@ Result: 0 OK, 3 à reformuler, 7 KO. The scoring is not at fault on momentum; it
 ## 1. Coin Bounce!
 
 - **Publisher:** MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI — 2 apps, 398 ratings (US+GB+FR), scale **indie**
-- **Lever:** Publishing · **Ticket:** unknown · **Score:** 89 (coverage 0.85)
+- **Lever:** Publishing · **Ticket:** unknown · **Score:** 91 (coverage 0.65)
 - **Category:** hybrid-casual game · **Feed:** launches · **Tags:** pre-funding — sign before VCs arrive
 - **Age:** 13 days (released 2026-11-24) · **Velocity:** 115.5 ratings/day since release (US+GB+FR)
 - **Weighted rating:** 4.64 over 1,501 ratings (US+GB+FR)
@@ -75,13 +70,13 @@ Result: 0 OK, 3 à reformuler, 7 KO. The scoring is not at fault on momentum; it
 - Entity country: Turkey
 - Evidence (collected 2026-12-07): [developer site](https://mobsmilegames.com/) · [privacy policy](https://mobsmilegames.com/privacy/index.html)
 
-**Why it matters** *(AI summary)*: Publishing: Mobsmile Games is a tiny studio with no hit yet; Voodoo could sign Coin Bounce! and scale its idle-physics loop with UA.
+**Why it matters** *(AI summary)*: Publishing: Mobsmile Games is tiny (2 apps, 398 ratings) with no hit yet; Voodoo could sign this idle game and scale it.
 
 | Sub-score | Weight | Value | Basis | Justification |
 |---|---|---|---|---|
 | Momentum | 0.30 | 85 | data | #7 on App Store top free (gb-games), on 3 charts. |
-| Category fit | 0.25 | 100 | ai_judgement | hybrid-casual game: Idle arcade coin-physics game with merge and upgrade meta. |
-| Monetization headroom | 0.20 | 85 | ai_judgement | high: Idle/merge format suits rewarded ads and IAP; no monetization visible in input. |
+| Category fit | 0.25 | 100 | ai_judgement | hybrid-casual game: Idle arcade coin-physics game with merge upgrades. |
+| Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
 | Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
 | Acquirability | 0.10 | 85 | data (App Store) | Measured publisher size (funding unknown): MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI, indie: 2 apps and 398 ratings in total on the US+GB+FR App Stores (≤ 3 apps and ≤ 5,755 ratings → indie). Treated as ~$0.5M raised. Momentum 85 against $0.5M (funding factor 100/100). |
 
@@ -129,63 +124,10 @@ Commentaire :
 ---
 
 <a id="2"></a>
-## 2. Block Out! - Color Sort Puzzle
-
-- **Publisher:** GRAND GAMES OYUN VE YAZILIM ANONIM SIRKETI — 8 apps, 1,574,969 ratings (US+GB+FR), scale **mid**
-- **Lever:** M&A · **Ticket:** large ticket (BeReal-scale) · **Score:** 76 (coverage 1.0)
-- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** —
-- **Age:** 402 days (released 2025-10-31) · **Velocity:** 1,288.9 ratings/day since release (US+GB+FR)
-- **Weighted rating:** 4.69 over 518,132 ratings (US+GB+FR)
-- **Discovered in:** FR, GB, KR, US
-- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #26 GB (all: US #29, GB #26, FR #61, TR #83) · publisher's other apps: Magic Sort! #27 US, Maze Out! - Tap Puzzle #60 US
-
-**Owner**
-
-- **Grand Games** (independent, Türkiye): Istanbul studio (Magic Sort!), VC-backed (Balderton).
-- Source: [Specter](https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview)
-- Entity country: Turkey
-- Evidence (collected 2026-12-07): [developer site](https://grand.gs/) · [privacy policy](https://grand.gs/privacy.html) · contact e-mails: [email removed], [email removed]
-
-**Why it matters** *(AI summary)*: M&A: Grand Games has proven hits (Block Out! #26 GB, Magic Sort! #27 US) and 8 apps, but $103M raised (Balderton, Bek, Laton) means a large ticket.
-
-| Sub-score | Weight | Value | Basis | Justification |
-|---|---|---|---|---|
-| Momentum | 0.30 | 98 | data | #2 on App Store top free (fr-games), on 3 charts. |
-| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Block-sliding color-sort puzzle game. |
-| Monetization headroom | 0.20 | 80 | data | Measured: #26 top-grossing Games GB (ranks {'US': 29, 'GB': 26, 'FR': 61, 'TR': 83}): monetization is proven. |
-| Growth leverage | 0.15 | 30 | data | total funding $103.1M. |
-| Acquirability | 0.10 | 39 | data | Momentum 98 against $103.08M (funding factor 40/100). |
-
-**Lever rule (code, measured data):** Studio already has a real hit (Magic Sort!: 901,734 ratings ≥ 23,980; Block Out! - Color Sort Puzzle #26 top-grossing Games GB) and a small catalogue (8 apps ≤ 15).
-
-**Links**
-
-[App Store US](https://apps.apple.com/us/app/id6752672568) · [App Store GB](https://apps.apple.com/gb/app/id6752672568) · [App Store FR](https://apps.apple.com/fr/app/id6752672568)
-
-[Publisher page](https://apps.apple.com/us/developer/id1742757639)
-
-**Funding**
-
-$103.08M raised — key investors: Balderton Capital, Bek Ventures, Laton Ventures
-- 2026-05-11: Series B, $70M, led by Balderton Capital
-- 2025-01-09: Series A, $30.0796M, led by Balderton Capital
-- 2024-07-15: Pre Seed, $3M, led by Bek Ventures
-
-- Source: [Specter](https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview)
-- Source: User, verified by hand (3 Dec 2026)
-
-**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
-
-Commentaire : 
-
-
----
-
-<a id="3"></a>
-## 3. Everyday Puzzles : Mini-Jeux
+## 2. Everyday Puzzles : Mini-Jeux
 
 - **Publisher:** Fanatee, Inc. — 8 apps, 828,709 ratings (US+GB+FR), scale **mid**
-- **Lever:** M&A · **Ticket:** unknown · **Score:** 76 (coverage 0.85)
+- **Lever:** M&A · **Ticket:** unknown · **Score:** 83 (coverage 0.65)
 - **Category:** casual/puzzle game · **Feed:** studios · **Tags:** bootstrapped — founder-owned, no VC preferences
 - **Age:** 1783 days (released 2022-01-19) · **Velocity:** 29.5 ratings/day since release (US+GB+FR)
 - **Weighted rating:** 4.73 over 52,540 ratings (US+GB+FR)
@@ -205,8 +147,8 @@ Commentaire :
 | Sub-score | Weight | Value | Basis | Justification |
 |---|---|---|---|---|
 | Momentum | 0.30 | 90 | data | #5 on App Store top free (fr-games). |
-| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Hub of daily word and logic puzzles like crosswords and sudoku. |
-| Monetization headroom | 0.20 | 55 | ai_judgement | medium: Ad/IAP-friendly daily puzzle format; current monetization unclear from input. |
+| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Hub of daily word puzzles, crosswords and sudoku. |
+| Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
 | Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
 | Acquirability | 0.10 | 44 | data (App Store) | Measured publisher size (funding unknown): Fanatee, Inc., mid: 8 apps and 828,709 ratings in total on the US+GB+FR App Stores (≤ 60 apps and ≤ 2,302,000 ratings → mid). Treated as ~$50M raised. Momentum 90 against $50M (funding factor 49/100). |
 
@@ -253,6 +195,84 @@ Commentaire :
 
 ---
 
+<a id="3"></a>
+## 3. Block Out! - Color Sort Puzzle
+
+- **Publisher:** GRAND GAMES OYUN VE YAZILIM ANONIM SIRKETI — 8 apps, 1,574,969 ratings (US+GB+FR), scale **mid**
+- **Lever:** M&A · **Ticket:** large ticket (BeReal-scale) · **Score:** 76 (coverage 1.0)
+- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** —
+- **Age:** 402 days (released 2025-10-31) · **Velocity:** 1,288.9 ratings/day since release (US+GB+FR)
+- **Weighted rating:** 4.69 over 518,132 ratings (US+GB+FR)
+- **Discovered in:** FR, GB, KR, US
+- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** #26 GB (all: US #29, GB #26, FR #61, TR #83) · publisher's other apps: Magic Sort! #27 US, Maze Out! - Tap Puzzle #60 US
+
+**Owner**
+
+- **Grand Games** (independent, Türkiye): Istanbul studio (Magic Sort!), VC-backed (Balderton).
+- Source: [Specter](https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview)
+- Entity country: Turkey
+- Evidence (collected 2026-12-07): [developer site](https://grand.gs/) · [privacy policy](https://grand.gs/privacy.html) · contact e-mails: [email removed], [email removed]
+
+**Why it matters** *(AI summary)*: M&A: Grand Games has real hits (Magic Sort! 901K ratings; Block Out! #26 top-grossing GB) with 8 apps, though it raised $103M (Balderton, Bek).
+
+| Sub-score | Weight | Value | Basis | Justification |
+|---|---|---|---|---|
+| Momentum | 0.30 | 98 | data | #2 on App Store top free (fr-games), on 3 charts. |
+| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Block-sliding color-matching puzzle. |
+| Monetization headroom | 0.20 | 80 | data | Measured: #26 top-grossing Games GB (ranks {'US': 29, 'GB': 26, 'FR': 61, 'TR': 83}): monetization is proven. |
+| Growth leverage | 0.15 | 30 | data | total funding $103.1M. |
+| Acquirability | 0.10 | 39 | data | Momentum 98 against $103.08M (funding factor 40/100). |
+
+**Lever rule (code, measured data):** Studio already has a real hit (Magic Sort!: 901,734 ratings ≥ 23,980; Block Out! - Color Sort Puzzle #26 top-grossing Games GB) and a small catalogue (8 apps ≤ 15).
+
+**Links**
+
+[App Store US](https://apps.apple.com/us/app/id6752672568) · [App Store GB](https://apps.apple.com/gb/app/id6752672568) · [App Store FR](https://apps.apple.com/fr/app/id6752672568)
+
+[Publisher page](https://apps.apple.com/us/developer/id1742757639)
+
+**Funding**
+
+$103.08M raised — key investors: Balderton Capital, Bek Ventures, Laton Ventures
+- 2026-05-11: Series B, $70M, led by Balderton Capital
+- 2025-01-09: Series A, $30.0796M, led by Balderton Capital
+- 2024-07-15: Pre Seed, $3M, led by Bek Ventures
+
+- Source: [Specter](https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview)
+- Source: User, verified by hand (3 Dec 2026)
+
+### Analyst review
+
+- **Studio:** Grand Games A.Ş. (Istanbul), founded 2024 by the team behind Zen Match at Moon Active.
+- **Country:** Türkiye (Istanbul)
+- **Real size:** About 75 staff (InvestGame, Balderton, May 2026). 8 iOS apps.
+- **Other games:** Magic Sort! (~$45M net IAP in 2025), Car Match (~$13M); ~$58M net IAP in 2025, ~19x year on year; ~$108M cumulative (AppMagic via InvestGame).
+- **Funding:** $103M: pre-seed $3M (Jul 2024, Earlybird Digital East, since renamed Bek Ventures), Series A $30M (Jan 2025, Balderton), Series B $70M (11 May 2026, Balderton Growth Fund). Valuation not disclosed (~6x the Series A level per InvestGame).
+- **Publisher / group:** Self-published, VC-backed only; no strategic shareholder found.
+
+**Lever (M&A) — credible?** Not credible: 7 months after a $70M growth round, with revenue up ~19x, neither founders nor VCs need an exit; the cheque would dwarf Voodoo's usual studio deals. Watch list / benchmark.
+
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** "real hits" is generic; "901K ratings" does not say it sums US+GB+FR; "though it raised $103M" understates the blocker (fresh growth round) and leaves out the strongest sourced fact (~$58M IAP in 2025).
+
+> Proposed rewrite: *Watch: Grand Games (Istanbul, ~75 staff) made ~$58M IAP in 2025 (AppMagic), but a $70M Balderton Series B in May 2026 puts it beyond acquisition range.*
+
+**Analyst verdict: KO** — Real hits, but acquiring a near-unicorn 7 months after a $70M growth round is unrealistic.
+
+Sources:
+
+- [InvestGame](https://investgame.net/news/grand-games-balderton-backs-70m-series-b-as-turkiye-s-hybrid-casual-momentum-accelerates/)
+- [Balderton](https://www.balderton.com/news/grand-games-raises-70m-series-b/)
+- [PocketGamer.biz](https://www.pocketgamer.biz/grand-games-raises-70m-series-b-to-scale-hybrid-casual-gaming/)
+- [TechCrunch](https://techcrunch.com/2025/01/09/grand-games-the-turkish-gaming-startup-behind-pouring-game-magic-sort-drinks-up-30m/)
+- [Naavik](https://naavik.co/digest/why-peak-games-investors-backed-grand-games/)
+
+**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
+
+Commentaire : 
+
+
+---
+
 <a id="4"></a>
 ## 4. frenzy - friends only
 
@@ -274,13 +294,13 @@ Commentaire :
 - Entity country: United Kingdom
 - Evidence (collected 2026-12-07): [developer site](https://yap.app) · [privacy policy](https://yap.app/privacy) · contact e-mails: [email removed]
 
-**Why it matters** *(AI summary)*: Social: frenzy belongs to Lapse (Science Fiction), whose $42.3M funding (Greylock, DST Global, GV) makes it a BeReal/Wizz competitor to benchmark rather than an independent target.
+**Why it matters** *(AI summary)*: Social: a chart friends-only app owned by Lapse (group, $42.3M raised from Greylock, DST Global, GV), relevant to BeReal/Wizz positioning.
 
 | Sub-score | Weight | Value | Basis | Justification |
 |---|---|---|---|---|
 | Momentum | 0.30 | 95 | data | #3 on App Store top free (us-overall). |
-| Category fit | 0.25 | 85 | ai_judgement | social app: A 'friends only' app, positioned as a private social network. |
-| Monetization headroom | 0.20 | n/a | n/a | Input gives no description of features or monetization. |
+| Category fit | 0.25 | 85 | ai_judgement | social app: Name positions it as a friends-only social app. |
+| Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
 | Growth leverage | 0.15 | 30 | data | total funding $42.3M. |
 | Acquirability | 0.10 | 49 | data | Momentum 95 against $42.3M (funding factor 51/100). |
 
@@ -342,7 +362,7 @@ Commentaire :
 
 - **Publisher:** Combo Yazilim Anonim Sirketi — 6 apps, 138,845 ratings (US+GB+FR), scale **mid**
 - **Lever:** M&A · **Ticket:** large ticket (BeReal-scale) · **Score:** 74 (coverage 1.0)
-- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** contact on another company's domain (spykegames.com)
+- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** contact on another company's domain (spykegames.com), strategic shareholder: Moon Active
 - **Age:** 381 days (released 2025-11-21) · **Velocity:** 218.8 ratings/day since release (US+GB+FR)
 - **Weighted rating:** 4.76 over 83,354 ratings (US+GB+FR)
 - **Discovered in:** FR, GB, US
@@ -358,12 +378,12 @@ Commentaire :
 - Evidence (collected 2026-12-07): [developer site](https://combo-games.net/) · [privacy policy](https://combo-games.net/pp.html) · contact e-mails: [email removed]
 - ⚠ Contact on another company's domain: **spykegames.com**
 
-**Why it matters** *(AI summary)*: M&A: Combo, a label of Spyke Games (verified $105M from Moon Active, Griffin), has a hit at #34 top-grossing US with a 6-app catalogue.
+**Why it matters** *(AI summary)*: M&A: Combo, a label of Spyke Games, has a hit (Yarn Loop #34 top-grossing US); Spyke raised $105M from Moon Active and Griffin, pricing it high.
 
 | Sub-score | Weight | Value | Basis | Justification |
 |---|---|---|---|---|
 | Momentum | 0.30 | 92 | data | #4 on App Store top free (fr-games), on 3 charts. |
-| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Color-sorting yarn puzzle with conveyor and bobbin capacity mechanics. |
+| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Color-matching yarn bobbin sorting puzzle. |
 | Monetization headroom | 0.20 | 80 | data | Measured: #34 top-grossing Games US (ranks {'US': 34, 'GB': 38, 'FR': 86}): monetization is proven. |
 | Growth leverage | 0.15 | 30 | data | total funding $105.0M. |
 | Acquirability | 0.10 | 36 | data | Momentum 92 against $105M (funding factor 39/100). |
@@ -420,57 +440,10 @@ Commentaire :
 ---
 
 <a id="6"></a>
-## 6. Rubix Cube Solver & Timer
-
-- **Publisher:** Dai Nguyen — 5 apps, 69,681 ratings (US+GB+FR), scale **small**
-- **Lever:** M&A · **Ticket:** unknown · **Score:** 70 (coverage 0.85)
-- **Category:** casual/puzzle game · **Feed:** studios · **Tags:** —
-- **Age:** 1788 days (released 2022-01-14) · **Velocity:** 39.0 ratings/day since release (US+GB+FR)
-- **Weighted rating:** 4.22 over 69,672 ratings (US+GB+FR)
-- **Discovered in:** VN
-- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
-
-**Owner**
-
-- **Dai Nguyen (DotFinger Games, solo developer)** (individual, Vietnam): Individual developer account (trader address Thanh Xuan, Hanoi); copyright '© DotFinger Games'; about 5 apps. No company or parent found.
-- Source: [App Store DK trader info](https://apps.apple.com/dk/app/id1604603007)
-- Entity country: Vietnam
-- Evidence (collected 2026-12-07): [developer site](https://dotfingergames.com) · [privacy policy](http://azcube.fun/private-privacy/)
-
-**Why it matters** *(AI summary)*: M&A: the studio already has a real hit (Cube Solver, 69,672 ratings) and a small 5-app catalogue whose monetization Voodoo could deepen.
-
-| Sub-score | Weight | Value | Basis | Justification |
-|---|---|---|---|---|
-| Momentum | 0.30 | 68 | data | 39.0 ratings/day since release on US+GB+FR, app 1788 days old (found via #11 on vn-games, local rank not scored). |
-| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Playable 3D Rubik's Cube puzzle with solver and timer features. |
-| Monetization headroom | 0.20 | 55 | ai_judgement | medium: Puzzle format is ad-friendly, but the current monetization is unclear from the input. |
-| Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
-| Acquirability | 0.10 | 54 | data (App Store) | Measured publisher size (funding unknown): Dai Nguyen, small: 5 apps and 69,681 ratings in total on the US+GB+FR App Stores (≤ 15 apps and ≤ 115,100 ratings → small). Treated as ~$5M raised. Momentum 68 against $5M (funding factor 79/100). |
-
-**Lever rule (code, measured data):** Studio already has a real hit (Cube Solver - Solve any Cube: 69,672 ratings ≥ 23,980) and a small catalogue (5 apps ≤ 15).
-
-**Links**
-
-[App Store US](https://apps.apple.com/us/app/id1604603007) · [App Store GB](https://apps.apple.com/gb/app/id1604603007) · [App Store FR](https://apps.apple.com/fr/app/id1604603007)
-
-[Publisher page](https://apps.apple.com/us/developer/id1329167105)
-
-**Funding**
-
-Funding: unknown — not checked yet.
-
-**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
-
-Commentaire : 
-
-
----
-
-<a id="7"></a>
-## 7. Merge Bubbles! - Jue de Puzzle
+## 6. Merge Bubbles! - Jue de Puzzle
 
 - **Publisher:** Cheer Games LTD — 6 apps, 37,251 ratings (US+GB+FR), scale **small**
-- **Lever:** M&A · **Ticket:** small ticket · **Score:** 67 (coverage 1.0)
+- **Lever:** M&A · **Ticket:** small ticket · **Score:** 70 (coverage 0.8)
 - **Category:** casual/puzzle game · **Feed:** studios · **Tags:** —
 - **Age:** 208 days (released 2026-05-13) · **Velocity:** 167.5 ratings/day since release (US+GB+FR)
 - **Weighted rating:** 4.91 over 34,843 ratings (US+GB+FR)
@@ -485,13 +458,13 @@ Commentaire :
 - Entity country: Spain (Barcelona team; UK company)
 - Evidence (collected 2026-12-07): [developer site](https://cheer.gs) · [privacy policy](https://cheer.gs/privacy-policy.html) · contact e-mails: [email removed], [email removed]
 
-**Why it matters** *(AI summary)*: M&A: independent Cheer Games has a real hit (Merge Bubbles, 34,817 ratings) and only 6 apps; backed by Makers Fund and Play Ventures ($4.5M verified).
+**Why it matters** *(AI summary)*: M&A: independent Cheer Games has a hit (Merge Bubbles, 34,817 ratings), small catalogue, and $4.5M from Makers Fund and Play Ventures.
 
 | Sub-score | Weight | Value | Basis | Justification |
 |---|---|---|---|---|
 | Momentum | 0.30 | 48 | data | #22 on App Store top free (fr-games). |
-| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Word-association puzzle where bubbles with related words are merged into categories. |
-| Monetization headroom | 0.20 | 55 | ai_judgement | medium: Word puzzles suit ads and IAP, but current monetization is not visible in the input. |
+| Category fit | 0.25 | 90 | ai_judgement | casual/puzzle game: Word association game with bubble-merge mechanic. |
+| Monetization headroom | 0.20 | n/a | n/a | Not in a top-grossing Games chart (US/GB/FR/KR/TR/VN): monetization not measured. |
 | Growth leverage | 0.15 | 100 | data | total funding $4.5M. |
 | Acquirability | 0.10 | 39 | data | Momentum 48 against $4.5M (funding factor 80/100). |
 
@@ -510,149 +483,29 @@ $4.50M raised — key investors: Makers Fund, Play Ventures
 
 - Source: [Specter](https://app.tryspecter.com/companies/all/68dfda67d14ce5342578d11b/overview)
 
-**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
+### Analyst review
 
-Commentaire : 
+- **Studio:** Cheer Games (UK company, team in Barcelona); founders Emre Gercel (CEO), Berkay Ozturk, Kutay Koralturk, Ertan Ünver, ex-Lion Studios (Hexa Sort).
+- **Country:** Spain (Barcelona team; UK company)
+- **Real size:** 11 people (Mar 2026). 6 iOS apps, 4 of them under 300 US ratings.
+- **Other games:** Griddle; the founders previously made Hexa Sort ($47M+ IAP, published by Lion Studios / AppLovin).
+- **Funding:** $4.5M pre-seed (Mar 2026), led by Makers Fund with Play Ventures; no valuation disclosed.
+- **Publisher / group:** Self-published, VC-backed; no strategic shareholder found.
 
+**Lever (M&A) — credible?** M&A is premature: a 9-month-old studio whose VCs just funded it to build franchises, with one early-traction title (~35k ratings, not in a top-grossing chart). Publishing, possibly with an option or minority stake, is the credible lever.
 
----
+**"Why it matters" wording (sentence as reviewed; it may have been regenerated since):** "a hit" is overstated: ~35k ratings and no grossing rank is early traction; "small catalogue" is vague (6 apps, 4 under 300 ratings).
 
-<a id="8"></a>
-## 8. Drag Bike 201M Sunmori
+> Proposed rewrite: *Publishing: Cheer Games (Barcelona, 11 staff, ex-Lion Studios Hexa Sort team) has early traction with Merge Bubbles (~35K ratings since May 2026) and a $4.5M Makers Fund pre-seed.*
 
-- **Publisher:** Mahesar iznan Abdillah — 1 apps, 48 ratings (US+GB+FR), scale **indie**
-- **Lever:** Publishing · **Ticket:** unknown · **Score:** 64 (coverage 0.85)
-- **Category:** hybrid-casual game · **Feed:** launches · **Tags:** —
-- **Age:** 23 days (released 2026-11-14) · **Velocity:** 2.1 ratings/day since release (US+GB+FR)
-- **Weighted rating:** 4.04 over 48 ratings (US+GB+FR)
-- **Discovered in:** VN
-- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
+**Analyst verdict: à reformuler** — Relevant team and title, but 'hit' is overstated and the lever should be Publishing, not M&A.
 
-**Owner**
+Sources:
 
-- **Mahesar Iznan Abdillah (Mari Berkembang, solo developer)** (individual, Indonesia): Indonesian Android engineer publishing his own games as Mari Berkembang (LinkedIn); seller site titled MariBerkembang.
-- Source: [Seller site](https://mahesariznan.github.io)
-- Source: [LinkedIn](https://id.linkedin.com/in/mahesariznan)
-- Entity country: Indonesia
-- Evidence (collected 2026-12-07): [developer site](https://mahesariznan.github.io) · [privacy policy](https://privacypolicyperpanjangsimdkijakarta.blogspot.com/2026/08/drag-bike-201m-sunmori-privacy-policy.html) · contact e-mails: [email removed]
-
-**Why it matters** *(AI summary)*: Publishing: a solo Indonesian developer with no real hit yet, so Voodoo would sign and scale this game rather than buy the studio.
-
-| Sub-score | Weight | Value | Basis | Justification |
-|---|---|---|---|---|
-| Momentum | 0.30 | 30 | data | 2.1 ratings/day since release on US+GB+FR, app 23 days old (found via #6 on vn-games, local rank not scored). |
-| Category fit | 0.25 | 100 | ai_judgement | hybrid-casual game: Drag-bike racing game with simple race modes and modification progression. |
-| Monetization headroom | 0.20 | 85 | ai_judgement | high: Racing with bike modifications suits ads and IAP; input shows no visible monetization. |
-| Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
-| Acquirability | 0.10 | 30 | data (App Store) | Measured publisher size (funding unknown): Mahesar iznan Abdillah, indie: 1 apps and 48 ratings in total on the US+GB+FR App Stores (≤ 3 apps and ≤ 5,755 ratings → indie). Treated as ~$0.5M raised. Momentum 30 against $0.5M (funding factor 100/100). |
-
-**Lever rule (code, measured data):** Small studio (1 apps ≤ 6, 48 ratings in total ≤ 35,970) with no real hit yet: Voodoo would sign the game, not the studio.
-
-**Links**
-
-[App Store US](https://apps.apple.com/us/app/id6834298648) · [App Store GB](https://apps.apple.com/gb/app/id6834298648) · [App Store FR](https://apps.apple.com/fr/app/id6834298648)
-
-[Publisher page](https://apps.apple.com/us/developer/id6834298650)
-
-**Funding**
-
-Funding: unknown — not checked yet.
-
-**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
-
-Commentaire : 
-
-
----
-
-<a id="9"></a>
-## 9. setlog
-
-- **Publisher:** New Chat Inc. — 1 apps, 821 ratings (US+GB+FR), scale **indie**
-- **Lever:** Social · **Ticket:** unknown · **Score:** 60 (coverage 0.85)
-- **Category:** social app · **Feed:** studios · **Tags:** —
-- **Age:** 348 days (released 2025-12-24) · **Velocity:** 2.4 ratings/day since release (US+GB+FR)
-- **Weighted rating:** 4.68 over 821 ratings (US+GB+FR)
-- **Discovered in:** KR
-- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
-
-**Owner**
-
-- **New Chat Inc. (Devin Doty)** (independent, USA): New York startup behind setlog; founder-CEO Devin Doty (ex-Snapchat); seed backed by Z Venture Capital (amount not disclosed).
-- Source: [PR Times (ZVC seed)](https://prtimes.jp/main/html/rd/p/000000135.000041941.html)
-- Source: [Dealroom](https://app.dealroom.co/companies/new_chat)
-- Entity country: USA
-- Evidence (collected 2026-12-07): [developer site](https://setlog.kr/) · [privacy policy](https://newchat.kr/privacy) · contact e-mails: [email removed], [email removed], [email removed]
-
-**Why it matters** *(AI summary)*: Social: indie friends-camera app (821 ratings) close to BeReal's format; measured lever is M&A, fitting Voodoo's social portfolio.
-
-| Sub-score | Weight | Value | Basis | Justification |
-|---|---|---|---|---|
-| Momentum | 0.30 | 31 | data | 2.4 ratings/day since release on US+GB+FR, app 348 days old (found via #15 on kr-social, local rank not scored). |
-| Category fit | 0.25 | 85 | ai_judgement | social app: Friends camera app for sharing everyday moments with close friends. |
-| Monetization headroom | 0.20 | 85 | ai_judgement | high: Social sharing format with no visible monetization in input. |
-| Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
-| Acquirability | 0.10 | 31 | data (App Store) | Measured publisher size (funding unknown): New Chat Inc., indie: 1 apps and 821 ratings in total on the US+GB+FR App Stores (≤ 3 apps and ≤ 5,755 ratings → indie). Treated as ~$0.5M raised. Momentum 31 against $0.5M (funding factor 100/100). |
-
-**Lever rule (code, measured data):** Non-game chart app from a indie publisher.
-
-**Links**
-
-[App Store US](https://apps.apple.com/us/app/id6587576438) · [App Store GB](https://apps.apple.com/gb/app/id6587576438) · [App Store FR](https://apps.apple.com/fr/app/id6587576438)
-
-[Publisher page](https://apps.apple.com/us/developer/id1759998417)
-
-**Funding**
-
-Funding: unknown — not checked yet.
-
-**Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
-
-Commentaire : 
-
-
----
-
-<a id="10"></a>
-## 10. Bumpy - International Dating
-
-- **Publisher:** Bumpy Inc. — 2 apps, 56,804 ratings (US+GB+FR), scale **small**
-- **Lever:** M&A · **Ticket:** unknown · **Score:** 60 (coverage 0.85)
-- **Category:** dating/friendship · **Feed:** studios · **Tags:** —
-- **Age:** 2685 days (released 2019-08-01) · **Velocity:** 20.9 ratings/day since release (US+GB+FR)
-- **Weighted rating:** 4.52 over 56,214 ratings (US+GB+FR)
-- **Discovered in:** TR
-- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** not in a top-grossing chart
-
-**Owner**
-
-- **Bumpy Inc. (Mark Prutskyi, Valentyn Berehovyi)** (independent, Ukraine): Founder-run dating startup (CEO Mark Prutskyi, CTO Valentyn Berehovyi); ~7 staff in 2022, no outside funding then.
-- Source: [dev.ua](https://dev.ua/en/news/zminyly-nazvu-tomu-shcho-vyiavylosia-shcho-vona-oznachaie-supersupertrakh-yak-aitishnyk-z-khartsyzka-zarobliaie-shchomisiatsia-13-000-zavdiaky-deitynh-startapu)
-- Source: [Crunchbase](https://crunchbase.com/organization/bumpy)
-- Entity country: Ukraine
-- Evidence (collected 2026-12-07): [developer site](https://bumpy.app) · [privacy policy](https://www.bumpy.app/privacy-policy)
-
-**Why it matters** *(AI summary)*: M&A: a charting non-game app from small independent publisher Bumpy Inc. whose growth could be scaled with Voodoo's engine.
-
-| Sub-score | Weight | Value | Basis | Justification |
-|---|---|---|---|---|
-| Momentum | 0.30 | 60 | data | 20.9 ratings/day since release on US+GB+FR, app 2685 days old (found via #20 on tr-social, local rank not scored). |
-| Category fit | 0.25 | 70 | ai_judgement | dating/friendship: International dating app for finding love or friendship across countries. |
-| Monetization headroom | 0.20 | 55 | ai_judgement | medium: Dating is a proven IAP format, but current monetization is not detailed in the input. |
-| Growth leverage | 0.15 | n/a | n/a | No funding or headcount data yet (Specter, phase 4). |
-| Acquirability | 0.10 | 47 | data (App Store) | Measured publisher size (funding unknown): Bumpy Inc., small: 2 apps and 56,804 ratings in total on the US+GB+FR App Stores (≤ 15 apps and ≤ 115,100 ratings → small). Treated as ~$5M raised. Momentum 60 against $5M (funding factor 79/100). |
-
-**Lever rule (code, measured data):** Non-game chart app from a small publisher.
-
-**Links**
-
-[App Store US](https://apps.apple.com/us/app/id1455336523) · [App Store GB](https://apps.apple.com/gb/app/id1455336523) · [App Store FR](https://apps.apple.com/fr/app/id1455336523)
-
-[Publisher page](https://apps.apple.com/us/developer/id1690587326)
-
-**Funding**
-
-Funding: unknown — not checked yet.
+- [PocketGamer.biz](https://www.pocketgamer.biz/cheer-games-raises-45m-pre-seed-to-build-puzzle-franchises)
+- [Forbes Argentina](https://www.forbesargentina.com/negocios/crearon-juego-ya-facturo-us-47-millones-levantaron-us-45-millones-reinventar-puzzles-mobile-n87499/amp)
+- [GamesBeat](https://gamesbeat.com/cheer-raises-4-5m-for-next-generation-mobile-puzzle-studio/)
+- [iTunes lookup](https://itunes.apple.com/lookup?id=1850695385&entity=software&country=us)
 
 **Your verdict :** ☐ OK  ☐ KO  ☐ à reformuler
 

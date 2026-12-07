@@ -5,7 +5,13 @@ summary: 'Result: 0 OK, 3 à reformuler, 7 KO. The scoring is not at fault on mo
   Kong entities of unidentified groups); (2) fresh strategic rounds (Circle Games and Flow Games, both Tencent-led in the last 3 months);
   (3) revenue outside US+GB+FR (Top Lords: $9M in October, flagged "no real hit yet"). Scoring unchanged, as asked. Suggested rules,
   to decide later: no M&A within 12 months of a strategic-led round; Singapore/HK entities need an identified owner before entering
-  the top; flag labels whose privacy contact is another company''s domain.'
+  the top; flag labels whose privacy contact is another company''s domain.
+
+
+  Second pass (7 Dec, after the owner, strategic and lever rules): the 6 targets of this week include 2 new entrants. Block Out! (Grand
+  Games) is KO: a near-unicorn 7 months after a $70M Balderton growth round. Merge Bubbles! (Cheer Games) is ''à reformuler'': Publishing
+  rather than M&A. Remaining gap in the rules: a recent large VC growth round (not strategic) does not block M&A; the M&A ''real hit''
+  threshold (~24k ratings) is low for a 9-month-old studio.'
 priorities:
 - '**Coin Bounce! (Mobsmile Games)**: the only clean Publishing case. Check Google Play for an existing Android publisher (Venturesis),
   then contact the founders.'
@@ -13,8 +19,9 @@ priorities:
   discussion, not a small buy.'
 - '**Fanatee (CodyCross)**: founder-owned, no VC found; plausible M&A but mid-to-large and in word games. Needs revenue data (AppMagic
   / Sensor Tower) before any view.'
-- '**Circle Games and Flow Games**: not targets now (fresh Tencent rounds); worth a relationship as the most dynamic Turkish studios
-  in the top 10.'
+- '**Circle Games, Flow Games and Grand Games**: not targets now (fresh Tencent / Balderton growth rounds); worth a relationship as
+  the most dynamic Turkish studios.'
+- '**Cheer Games (Merge Bubbles!)**: a Publishing conversation with an experienced ex-Lion Studios team, possibly with an option.'
 items:
   6825053673:
     studio: Mobsmile Games (Izmir), games offshoot of the Mobsmile app-development agency; founders Barış Sarıkaya and Serhat Aydın.
@@ -234,3 +241,47 @@ items:
     - PocketGamer.biz https://www.pocketgamer.biz/flow-games-confirms-49m-in-total-funding-from-tencent-and-vc-investors/
     - Mobidictum https://mobidictum.com/flow-games-49-million-funding-tencent-investors/
     - Specter https://app.tryspecter.com/companies/all/6ad067439273513ecaa700ef/overview
+  6752672568:
+    studio: Grand Games A.Ş. (Istanbul), founded 2024 by the team behind Zen Match at Moon Active.
+    country: Türkiye (Istanbul)
+    size: About 75 staff (InvestGame, Balderton, May 2026). 8 iOS apps.
+    other_games: Magic Sort! (~$45M net IAP in 2025), Car Match (~$13M); ~$58M net IAP in 2025, ~19x year on year; ~$108M cumulative
+      (AppMagic via InvestGame).
+    funding: '$103M: pre-seed $3M (Jul 2024, Earlybird Digital East, since renamed Bek Ventures), Series A $30M (Jan 2025, Balderton),
+      Series B $70M (11 May 2026, Balderton Growth Fund). Valuation not disclosed (~6x the Series A level per InvestGame).'
+    publisher: Self-published, VC-backed only; no strategic shareholder found.
+    lever_judgement: 'Not credible: 7 months after a $70M growth round, with revenue up ~19x, neither founders nor VCs need an exit;
+      the cheque would dwarf Voodoo''s usual studio deals. Watch list / benchmark.'
+    wording_issues: '"real hits" is generic; "901K ratings" does not say it sums US+GB+FR; "though it raised $103M" understates the
+      blocker (fresh growth round) and leaves out the strongest sourced fact (~$58M IAP in 2025).'
+    rewrite: 'Watch: Grand Games (Istanbul, ~75 staff) made ~$58M IAP in 2025 (AppMagic), but a $70M Balderton Series B in May 2026
+      puts it beyond acquisition range.'
+    verdict: KO
+    justification: Real hits, but acquiring a near-unicorn 7 months after a $70M growth round is unrealistic.
+    sources:
+    - InvestGame https://investgame.net/news/grand-games-balderton-backs-70m-series-b-as-turkiye-s-hybrid-casual-momentum-accelerates/
+    - Balderton https://www.balderton.com/news/grand-games-raises-70m-series-b/
+    - PocketGamer.biz https://www.pocketgamer.biz/grand-games-raises-70m-series-b-to-scale-hybrid-casual-gaming/
+    - TechCrunch https://techcrunch.com/2025/01/09/grand-games-the-turkish-gaming-startup-behind-pouring-game-magic-sort-drinks-up-30m/
+    - Naavik https://naavik.co/digest/why-peak-games-investors-backed-grand-games/
+  6766297786:
+    studio: Cheer Games (UK company, team in Barcelona); founders Emre Gercel (CEO), Berkay Ozturk, Kutay Koralturk, Ertan Ünver, ex-Lion
+      Studios (Hexa Sort).
+    country: Spain (Barcelona team; UK company)
+    size: 11 people (Mar 2026). 6 iOS apps, 4 of them under 300 US ratings.
+    other_games: Griddle; the founders previously made Hexa Sort ($47M+ IAP, published by Lion Studios / AppLovin).
+    funding: $4.5M pre-seed (Mar 2026), led by Makers Fund with Play Ventures; no valuation disclosed.
+    publisher: Self-published, VC-backed; no strategic shareholder found.
+    lever_judgement: 'M&A is premature: a 9-month-old studio whose VCs just funded it to build franchises, with one early-traction title
+      (~35k ratings, not in a top-grossing chart). Publishing, possibly with an option or minority stake, is the credible lever.'
+    wording_issues: '"a hit" is overstated: ~35k ratings and no grossing rank is early traction; "small catalogue" is vague (6 apps,
+      4 under 300 ratings).'
+    rewrite: 'Publishing: Cheer Games (Barcelona, 11 staff, ex-Lion Studios Hexa Sort team) has early traction with Merge Bubbles (~35K
+      ratings since May 2026) and a $4.5M Makers Fund pre-seed.'
+    verdict: à reformuler
+    justification: Relevant team and title, but 'hit' is overstated and the lever should be Publishing, not M&A.
+    sources:
+    - PocketGamer.biz https://www.pocketgamer.biz/cheer-games-raises-45m-pre-seed-to-build-puzzle-franchises
+    - Forbes Argentina https://www.forbesargentina.com/negocios/crearon-juego-ya-facturo-us-47-millones-levantaron-us-45-millones-reinventar-puzzles-mobile-n87499/amp
+    - GamesBeat https://gamesbeat.com/cheer-raises-4-5m-for-next-generation-mobile-puzzle-studio/
+    - iTunes lookup https://itunes.apple.com/lookup?id=1850695385&entity=software&country=us

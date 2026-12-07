@@ -39,8 +39,10 @@ top = select_top(items, 10)
 rv_path = ROOT / "review" / "analyst_review.yaml"
 rv = yaml.safe_load(rv_path.read_text()) if rv_path.exists() else {}
 reviews = {str(k): v for k, v in (rv.get("items") or {}).items()}
-out = [f"# Voodoo Radar — top 10 review",
+gate = load_config("scoring.yaml")["ranking"]["top_gate"]
+out = [f"# Voodoo Radar — {len(top)} targets this week",
        "",
+       f"Only items with a score ≥ {gate['min_score']} and a resolved owner, at most 10: no place is forced. "
        f"Data from the run of {data['generated_at']}. Scores are computed in code; every sentence marked "
        f"*(AI summary)* was written by the LLM from the item's measured data only.",
        ""]
@@ -57,7 +59,7 @@ if rv:
         for i, r in gone:
             now = (i.get("exclusion") or "below the top 10") if i else "no longer in the charts"
             out.append(f"| {esc(i['name'] if i else '?')} | {r['verdict']} | {esc(now)} |")
-    out += ["", "## Current top 10", "", "| # | Item | Owner | Proposed lever | Analyst verdict | One-line reason |",
+    out += ["", f"## This week's {len(top)} targets", "", "| # | Item | Owner | Proposed lever | Analyst verdict | One-line reason |",
             "|---|---|---|---|---|---|"]
     for k, i in enumerate(top, 1):
         r = reviews.get(str(i["_extra"].get("app_id")), {})

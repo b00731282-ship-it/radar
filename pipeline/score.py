@@ -123,6 +123,8 @@ def monetization(item: dict, table: dict, tg: Optional[dict] = None) -> dict:
         v = next(r["value"] for r in tg["monetization_by_rank"] if g["best_rank"] <= r["max_rank"])
         return {"value": v, "basis": "data",
                 "why": f"Measured: #{g['best_rank']} top-grossing Games {g['country']} (ranks {g['ranks']}): monetization is proven."}
+    if tg:  # not in any top-grossing chart: not measured, never a low score (young games are not penalized)
+        return NA(f"Not in a top-grossing Games chart ({'/'.join(c.upper() for c in tg['countries'])}): monetization not measured.")
     llm = item.get("llm")
     if not llm or llm["monetization"]["level"] == "unknown":
         return NA(llm["monetization"]["why"] if llm else "Not assessed yet.")
@@ -218,7 +220,16 @@ def voodoo_owner(publisher: Optional[str], portfolio: dict) -> Optional[str]:
     return None
 
 
-def lever_violation(it: dict) -> Optional[str]:
+def category_lever(lever: Optional[str], category: Optional[str], rk: dict) -> Optional[str]:
+    """Lever after the category rules: out-of-scope categories → no clear lever; social / dating → Social."""
+    if lever in ("M&A", "Publishing", "New Apps", "Social") and category in rk.get("out_of_scope_categories", []):
+        return "No clear Voodoo lever"
+    if lever == "M&A" and category in rk.get("social_categories", ["social app"]):
+        return "Social"
+    return lever
+
+
+def lever_violation(it: dict, rk: Optional[dict] = None) -> Optional[str]:
     """Code-side check of the lever rules the LLM must follow. A violating item is flagged and kept
     out of the top/digest; its LLM text is left untouched."""
     llm = it.get("llm") or {}
@@ -226,9 +237,8 @@ def lever_violation(it: dict) -> Optional[str]:
     pd = it.get("publisher_data")
     on_chart = it["metrics"].get("charts") or it["metrics"].get("discovery_charts")
     if pd and llm.get("relevant") and on_chart and pd.get("lever_rule"):
-        want = pd["lever_rule"]["lever"]
-        if want == "M&A" and it.get("category") == "social app":
-            want = "Social"
+        want = category_lever(pd["lever_rule"]["lever"], it.get("category"),
+                              rk or {"social_categories": ["social app"]})
         if lever != want:
             return f"chart item: measured rule gives {want}, LLM gave {lever}"
         return None
@@ -254,6 +264,17 @@ def is_real_money(it: dict, cfg: dict) -> bool:
     text = " ".join([it.get("name") or "", it.get("tagline") or "", (it.get("_extra") or {}).get("summary") or ""]).lower()
     pub = _norm((it.get("publisher_data") or {}).get("seller_name") or it.get("publisher"))
     return any(k in text for k in cfg["keywords"]) or pub in {_norm(p) for p in cfg["publishers"]}
+
+
+def strategic_shareholders(it: dict, sr: dict, blocking: Optional[dict]) -> list:
+    """Strategic investors in any round (lead or not) other than the blocking recent lead: informative only."""
+    names = {_norm(x): x for x in sr["investors"]}
+    out = []
+    for r in (it.get("funding") or {}).get("rounds", []):
+        for x in (r.get("lead") or []) + (r.get("others") or []):
+            if _norm(x) in names and x not in out and not (blocking and x in blocking["investors"]):
+                out.append(x)
+    return out
 
 
 def strategic_round(it: dict, sr: dict, today: Optional[date] = None) -> Optional[dict]:
@@ -323,6 +344,11 @@ def score_all(items: list) -> None:
         it["relevant"] = llm["relevant"] if llm else None
         it["why_voodoo"] = llm["why_voodoo"] if llm else ""
         it["voodoo_lever"] = llm["voodoo_lever"] if llm else None
+        new = category_lever(it["voodoo_lever"], it["category"], cfg["ranking"])
+        it["lever_override"] = None
+        if llm and new != it["voodoo_lever"]:
+            it["lever_override"] = f"{it['voodoo_lever']} → {new} (category '{it['category']}')"
+            it["voodoo_lever"] = new
         if llm and not it.get("tagline"):
             it["tagline"] = llm["one_liner"]
             it["tagline_is_ai"] = True
@@ -341,7 +367,7 @@ def score_all(items: list) -> None:
         if "early prototype" in it["tags"] and sc["total"] is not None and sc["total"] > cap_p:
             sc["uncapped_total"], sc["total"] = sc["total"], cap_p
             sc["cap_note"] = f"Early prototype: score capped at {cap_p} (was {sc['uncapped_total']})."
-        it["lever_rule_violation"] = lever_violation(it)
+        it["lever_rule_violation"] = lever_violation(it, rk)
         if is_real_money(it, rk["real_money_gaming"]):
             it["tags"].append("real-money gaming")
         if fast_riser(it, cfg["momentum"]):
@@ -359,6 +385,8 @@ def score_all(items: list) -> None:
         it["strategic_round"] = {**sr, "date": str(sr["date"])} if sr else None
         if sr:
             it["tags"].append("recently funded by strategic")
+        for x in (strategic_shareholders(it, orules["strategic_round"], sr) if orules else []):
+            it["tags"].append(f"strategic shareholder: {x}")   # informative: no blocking
         g = it["metrics"].get("top_grossing")
         if g and re.search(r"\b(no|without (a|any)) (real )?hit|no hit yet|not yet a hit", it.get("why_voodoo") or "", re.I):
             it["lever_rule_violation"] = it.get("lever_rule_violation") or \
@@ -389,13 +417,16 @@ def rank(pool: list) -> list:
 
 
 def select_top(items: list, n: int, cfg: Optional[dict] = None) -> list:
-    """Top-n targets with diversity: at least one item per required feed (when one is eligible), at most
+    """Up to n targets (variable length: only score >= ranking.top_gate.min_score with a resolved owner), with diversity: at least one item per required feed (when one is eligible), at most
     max_per_category per category, max_per_source per source, max_per_publisher per known publisher.
     Used for the top list and the digest proposals."""
     cfg = cfg or load_config("scoring.yaml")
     div = cfg["ranking"]["diversity"]
     cap, src_cap, pub_cap = div["max_per_category"], div.get("max_per_source", {}), div.get("max_per_publisher", n)
-    pool = rank([i for i in items if i.get("top_eligible")])
+    gate = cfg["ranking"].get("top_gate") or {}
+    pool = rank([i for i in items if i.get("top_eligible")
+                 and i["score"]["total"] >= gate.get("min_score", 0)
+                 and (not gate.get("require_resolved_owner") or (i.get("owner") or {}).get("status") == "resolved")])
     chosen, per_cat, per_src, per_pub = [], {}, {}, {}
 
     def ok(i):

@@ -4,6 +4,14 @@ ranking:
   # Items whose available weights sum below this are kept in the feeds but excluded from the top list
   # and from the digest proposals (too little data to rank confidently).
   min_coverage_for_top: 0.6
+  # Variable-length top: only items with score >= min_score AND a resolved owner, at most N (no forced places).
+  # Items without a researched owner (incl. Product Hunt / HN / BetaList makers) never enter it.
+  top_gate: {min_score: 70, require_resolved_owner: true}
+  # Lever rules applied on the final category (analyst review, 7 Dec 2026)
+  social_categories: ["social app", "dating/friendship"]          # take "Social" instead of a generic M&A
+  # Outside every Voodoo lever (games, Social, New Apps = social entertainment, fitness, health, learning):
+  # an M&A / Publishing / New Apps / Social lever on these categories becomes "No clear Voodoo lever".
+  out_of_scope_categories: ["other", "consumer AI – utility"]
   # Levers that make an item a non-target: kept in the feeds, never in the top or the digest.
   non_target_levers: ["No clear Voodoo lever", "Market signal"]
   ineligible_ma_categories: ["other"]      # an M&A target outside Voodoo's categories stays in the feeds only
@@ -172,7 +180,8 @@ owner_rules:
                 Ubisoft, Miniclip, Supercell, AppLovin, Unity, Rovio, Playrix, Dream Games, Lilith Games,
                 ByteDance, Alibaba, Krafton, Riot Games, Epic Games, Roblox, Snap, Meta, Google]
 
-# Top-grossing Games charts: monetization signal (data), replaces the AI monetization judgement when present
+# Top-grossing Games charts: the ONLY monetization measure. Absent from every chart → monetization n/a (weight
+# re-normalized), so a game too young to gross is not penalized. Present → value by best rank below.
 top_grossing:
   countries: [us, gb, fr, kr, tr, vn]
   limit: 100

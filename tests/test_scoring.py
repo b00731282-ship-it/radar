@@ -213,7 +213,8 @@ class TestExclusions(unittest.TestCase):
         self.assertFalse(it["top_eligible"])
         other = item(llm_=llm(lever="M&A", category="other"))
         score_all([other])
-        self.assertIn("category 'other'", other["exclusion"])
+        self.assertFalse(other["top_eligible"])            # out-of-scope category → no clear lever
+        self.assertEqual(other["voodoo_lever"], "No clear Voodoo lever")
 
     def test_min_coverage(self):
         rk = CFG["ranking"]
@@ -259,24 +260,24 @@ class TestDiversity(unittest.TestCase):
                   "category": kw.get("category", f"cat{k}"), "source": kw.get("source", "appstore"),
                   "feed": kw.get("feed", "studios"), "voodoo_lever": kw.get("lever", "Publishing"),
                   "metrics": {"charts": kw.get("charts", {})}, "publisher": kw.get("publisher", f"pub{k}{score}"),
-                  "publisher_data": kw.get("pd", {"x": 1})}
+                  "publisher_data": kw.get("pd", {"x": 1}), "owner": {"status": "resolved"}}
             out.append(it)
         return out
 
     def test_max_3_show_hn(self):
         hn = self.eligible(6, 99, source="hackernews", tags=["early prototype"], publisher=None, pd=None)
-        top = select_top(hn + self.eligible(10, 50), 10, CFG)
+        top = select_top(hn + self.eligible(10, 90), 10, CFG)
         self.assertEqual(sum(1 for i in top if i["source"] == "hackernews"), 3)
 
     def test_max_5_per_category(self):
         same = self.eligible(8, 99, category="casual/puzzle game")
-        top = select_top(same + self.eligible(10, 50), 10, CFG)
+        top = select_top(same + self.eligible(10, 90), 10, CFG)
         self.assertEqual(sum(1 for i in top if i["category"] == "casual/puzzle game"),
                          CFG["ranking"]["diversity"]["max_per_category"])
 
     def test_one_item_per_publisher(self):
         same_pub = self.eligible(3, 99, publisher="Combo")
-        top = select_top(same_pub + self.eligible(10, 50), 10, CFG)
+        top = select_top(same_pub + self.eligible(10, 90), 10, CFG)
         self.assertEqual(sum(1 for i in top if i["publisher"] == "Combo"), 1)
 
     def test_prototype_never_ahead_of_chart_ma(self):
@@ -355,6 +356,48 @@ class TestOwnerRules(unittest.TestCase):
         it = self.scored(dict(self.RES), grossing={"best_rank": 12, "country": "KR", "ranks": {"KR": 12}},
                          why="Publishing: small studio with no real hit yet.")
         self.assertFalse(it["top_eligible"])                # "no hit" wording on a grossing game is refused
+
+    def test_solo_developer_never_ma(self):
+        from publishers import individual_override
+        s = pdata(apps=4, total=60000, best=30000)
+        rule = chart_lever(item(), s, LEVERS, TCFG)
+        self.assertEqual(rule["lever"], "M&A")
+        solo = {"status": "resolved", "type": "individual", "owner": "Jane Doe"}
+        self.assertEqual(individual_override(item(), rule, solo, s)["lever"], "Publishing")
+        app = item(charts={"us-overall": {"rank": 3}}, genres=("Utilities",))
+        self.assertEqual(individual_override(app, rule, solo, s)["lever"], "No clear Voodoo lever")
+        self.assertEqual(individual_override(item(), rule, dict(solo, type="independent"), s)["lever"], "M&A")
+
+    def test_dating_social_and_utility_out_of_scope(self):
+        it = self.scored(dict(self.RES))
+        it = item(pd=None, llm_=llm(lever="M&A", category="dating/friendship"), charts={})
+        it["owner"] = dict(self.RES)
+        score_all([it])
+        self.assertEqual(it["voodoo_lever"], "Social")
+        it = item(pd=None, llm_=llm(lever="M&A", category="consumer AI – utility"), charts={})
+        score_all([it])
+        self.assertEqual(it["voodoo_lever"], "No clear Voodoo lever")
+
+    def test_monetization_na_without_grossing(self):
+        it = self.scored(dict(self.RES))
+        self.assertIsNone(it["score"]["monetization_headroom"]["value"])
+        self.assertEqual(it["score"]["monetization_headroom"]["basis"], "n/a")
+
+    def test_strategic_shareholder_tag_without_block(self):
+        it = self.scored(dict(self.RES), rounds=[{"date": "2024-05-02", "lead": ["Moon Active"], "amount_usd": 50e6}])
+        self.assertIn("strategic shareholder: Moon Active", it["tags"])
+        self.assertNotIn("recently funded by strategic", it["tags"])
+        self.assertTrue(it["top_eligible"])
+
+    def test_variable_length_top(self):
+        hi = self.scored(dict(self.RES))
+        hi["score"]["total"] = 80
+        lo = self.scored(dict(self.RES))
+        lo["score"]["total"], lo["publisher"] = 65, "Other"
+        no_owner = self.scored(dict(self.RES))
+        no_owner["owner"], no_owner["publisher"], no_owner["score"]["total"] = {"status": "unresolved"}, "X", 90
+        top = select_top([hi, lo, no_owner], 10, CFG)
+        self.assertEqual(top, [hi])
 
     def test_funding_looked_up_on_owner_first(self):
         fc = load_config("funding.yaml")

@@ -214,6 +214,17 @@ def established_app_override(item: dict, rule: Optional[dict], days_out: Optiona
     return rule
 
 
+def individual_override(item: dict, rule: Optional[dict], owner: dict, s: dict) -> Optional[dict]:
+    """A solo developer (a person, not a company) is never M&A: Publishing for a game, else no clear lever."""
+    if not rule or rule["lever"] != "M&A" or owner.get("status") != "resolved" or owner.get("type") != "individual":
+        return rule
+    game = is_game(item)
+    return {"lever": "Publishing" if game else "No clear Voodoo lever",
+            "why": f"Solo developer ({owner['owner']}: a person, not a company): never M&A; "
+                   + ("Voodoo would sign the game." if game else "not a game, so no clear lever.")
+                   + f" Measured: {s['apps_count']} apps, {s['ratings_total']:,} ratings (US+GB+FR)."}
+
+
 def _chart_lever(item: dict, s: dict, cfg: dict) -> Optional[dict]:
     scale = s["scale"]
     if scale == "voodoo":
@@ -343,6 +354,7 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
         s["lever_rule"] = chart_lever(it, s, scoring["chart_levers"], tcfg)
         s["lever_rule"] = established_app_override(it, s["lever_rule"], days_out, app["app_ratings"],
                                                     scoring["chart_levers"]["established_app"])
+        s["lever_rule"] = individual_override(it, s["lever_rule"], o, s)
         it["velocity"] = {
             "app_ratings": app.get("app_ratings"), "release_date": rel, "days_since_release": days_out,
             "ratings_per_day": round(app["app_ratings"] / max(days_out, 1), 1) if days_out is not None else None,

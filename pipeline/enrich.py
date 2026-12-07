@@ -19,16 +19,18 @@ from pydantic import BaseModel
 from common import DATA, now_iso
 
 MODEL = "claude-opus-5-5"
-PROMPT_VERSION = "v11"
+PROMPT_VERSION = "v12"
 # Irrelevant items from these versions are carried over unchanged: v4 and v5 only changed the lever list,
 # the lever rules and the game taxonomy rules, none of which can make an out-of-scope item relevant.
 CARRY_OVER_IRRELEVANT_FROM = ("v3", "v4", "v5")
 # Any item (relevant or not) whose exact input is unchanged is carried over: v7-v9 only changed the rules for
 # App Store chart items (and v9 adds verified funding), so the items they affect always get a different input.
-CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9", "v10")
+CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9", "v10", "v11")
 # v11 adds owner / top-grossing fields and their rules: only items carrying them get a new input.
 # v10 only changed the lever of social apps (Social instead of M&A): those are never carried over.
-NO_CARRY_CATEGORIES = ("social app",)
+# v12 changed the category of game-companion utilities and the lever of dating apps: games and dating apps are
+# re-classified rather than carried over.
+NO_CARRY_CATEGORIES = ("social app", "dating/friendship", "casual/puzzle game", "hybrid-casual game")
 USAGE_LOG = DATA / "cache" / "usage.jsonl"
 # USD per million tokens (the LLM API list prices, Dec 2026). Unknown models are logged without a cost.
 PRICES = {"claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20}}
@@ -85,6 +87,7 @@ enterprise software, government or banking apps, and anything a mobile consumer 
 - category: exactly one value from the fixed taxonomy. Use "other" when none fits. Game categories are strict:
   * A game category applies only to something actually playable as a game. Interactive toys, visualizations, \
 simulations of real-world data, web experiments and demos are NOT games: use "other".
+  * Utilities around games (solvers, timers, trackers, guides, cheats, scorekeepers) are not games: use "other".
   * Tools for making games are not games: "consumer AI – creative" if it is a consumer-facing AI creation app, otherwise "other".
   * "hybrid-casual game": simple core mechanic (arcade, runner, physics, io, idle, simple sports or action) with light \
 progression or meta layers. Simple arcade, sports and action casual games go here.
@@ -107,8 +110,12 @@ apps (e.g. BeReal), and aims to work directly with external game publishers, App
 goes through AppLovin mediation, not Helix. Helix is NOT a prototyping tool.
   * "Publishing": partnering with external studios to take hybrid-casual games from prototype to global launch.
   * "New Apps": Voodoo's zero-to-one team building mass-market consumer AI apps (social entertainment, fitness, health, learning).
-  * "Social": Voodoo's social apps portfolio (BeReal, Wizz). Every relevant item in the "social app" category \
-takes "Social" rather than a generic "M&A".
+  * "Social": Voodoo's social apps portfolio (BeReal, Wizz). Every relevant item in the "social app" or \
+"dating/friendship" category takes "Social" rather than a generic "M&A".
+  * Out of scope: a non-game product in category "other" or "consumer AI – utility" fits no Voodoo lever (New Apps \
+covers only social entertainment, fitness, health and learning): "No clear Voodoo lever", whatever \
+publisher_measured.lever says.
+  * A solo developer (owner.type "individual") is never "M&A": publisher_measured.lever already applies this.
   * "M&A": buying an app or studio whose product is proven but whose growth or monetization is underexploited.
   * "Market signal": a hit from a large or established player. Not a target, but a trend benchmark.
   Rules for choosing between them:
@@ -123,7 +130,8 @@ owner_scale is "indie" or "small" (never "unknown", "mid" or "large") and no kno
 App Store, with a size class). Use it, do not estimate: set owner_scale.level to "indie", "small" or "mid" when \
 publisher_measured.scale is that value, and to "large" when it is "giant" or "known_group". For a relevant chart \
 item, the lever is already decided from measured data in publisher_measured.lever: use exactly that value \
-(one exception: when it is "M&A" and the category is "social app", use "Social"), and \
+(exceptions: when it is "M&A" and the category is "social app" or "dating/friendship", use "Social"; when the \
+category is "other" or "consumer AI – utility", use "No clear Voodoo lever"), and \
 base why_voodoo on publisher_measured.lever_reason. "Publishing" there means Voodoo would sign the game, not buy \
 the studio; "M&A" means the studio already has a real hit and a small catalogue. If the item is irrelevant, use \
 "No clear Voodoo lever" as usual.
