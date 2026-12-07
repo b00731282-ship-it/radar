@@ -50,7 +50,25 @@ def momentum(item: dict, c: dict) -> dict:
         parts.append(c["hn_base"] + c["hn_log_mult"] * math.log10(max(pts, 1)))
         reasons.append(f"{pts} points / {m.get('hn_comments') or 0} comments on Show HN")
 
+    dc = m.get("discovery_charts") or {}
+    if dc and not charts:
+        k, best = min(dc.items(), key=lambda kv: kv[1]["rank"])
+        rpd = (item.get("velocity") or {}).get("ratings_per_day")
+        if rpd is not None:   # discovery-only: momentum from US+GB+FR velocity, never from the local rank
+            v = c["velocity_momentum_base"] + c["velocity_momentum_log_mult"] * math.log10(max(rpd, 1))
+            why = (f"{rpd:,} ratings/day since release on US+GB+FR (found via #{best['rank']} on {k}, "
+                   f"local rank not scored)")
+            fr = fast_riser(item, c)
+            if fr:
+                v += c["velocity_bonus"]
+                why += f", fast riser ({fr})"
+            parts.append(v)
+            reasons.append(why)
+
     if not parts:
+        if dc:
+            k, best = min(dc.items(), key=lambda kv: kv[1]["rank"])
+            return NA(f"Discovery chart only (#{best['rank']} on {k}) and no US/GB/FR velocity: not scored.")
         return NA("No traction metric in the sources (Product Hunt/BetaList feeds carry no votes).")
 
     v = max(parts)
@@ -64,7 +82,7 @@ def fast_riser(item: dict, c: dict) -> Optional[str]:
     """Reason string if the item is a young App Store game with strong velocity, else None."""
     v = item.get("velocity") or {}
     days = v.get("days_since_release")
-    charts = item["metrics"].get("charts") or {}
+    charts = {**(item["metrics"].get("charts") or {}), **(item["metrics"].get("discovery_charts") or {})}
     is_game = any(k.endswith("-games") for k in charts) or "Games" in ((item.get("_extra") or {}).get("genres") or [])
     if not is_game or days is None or days > c["velocity_recent_days"]:
         return None
@@ -186,7 +204,8 @@ def lever_violation(it: dict) -> Optional[str]:
     llm = it.get("llm") or {}
     lever, owner = llm.get("voodoo_lever"), (llm.get("owner_scale") or {}).get("level")
     pd = it.get("publisher_data")
-    if pd and llm.get("relevant") and it["metrics"].get("charts") and pd.get("lever_rule"):
+    on_chart = it["metrics"].get("charts") or it["metrics"].get("discovery_charts")
+    if pd and llm.get("relevant") and on_chart and pd.get("lever_rule"):
         want = pd["lever_rule"]["lever"]
         if want == "M&A" and it.get("category") == "social app":
             want = "Social"
@@ -269,6 +288,9 @@ def score_all(items: list) -> None:
             it["tags"].append("real-money gaming")
         if fast_riser(it, cfg["momentum"]):
             it["tags"].append("fast riser")
+        rt = (it.get("rating") or {}).get("weighted")
+        if rt is not None and rt < cfg["ratings"]["low_rating_alert"]:
+            it["tags"].append("low rating")   # alert only: not in the score
         it["exclusion"] = exclusion(it, rk)
         it["top_eligible"] = it["exclusion"] is None
         ft = funding_tag(it, cfg["funding_tags"])

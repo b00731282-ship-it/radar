@@ -20,6 +20,7 @@ SNAP_DIR = DATA / "snapshots" / "appstore"
 
 OVERALL_URL = "https://rss.marketingtools.apple.com/api/v2/{cc}/apps/top-free/{n}/apps.json"
 GAMES_URL = "https://itunes.apple.com/{cc}/rss/topfreeapplications/limit={n}/genre=6014/json"
+GENRE_URL = "https://itunes.apple.com/{cc}/rss/topfreeapplications/limit={n}/genre={g}/json"
 
 
 def _overall(cc: str, n: int) -> List[dict]:
@@ -34,8 +35,8 @@ def _overall(cc: str, n: int) -> List[dict]:
     return rows
 
 
-def _games(cc: str, n: int) -> List[dict]:
-    data = http_json(GAMES_URL.format(cc=cc, n=n))
+def _games(cc: str, n: int, genre: int = 6014) -> List[dict]:
+    data = http_json(GENRE_URL.format(cc=cc, n=n, g=genre))
     rows = []
     for rank, e in enumerate(data["feed"].get("entry", []), start=1):
         link = next((l["attributes"]["href"] for l in e["link"] if l["attributes"].get("rel") == "alternate"), "")
@@ -45,7 +46,7 @@ def _games(cc: str, n: int) -> List[dict]:
             "developer": e.get("im:artist", {}).get("label", ""),
             "icon": images[-1]["label"] if images else "", "url": link.split("?")[0],
             "release_date": (e.get("im:releaseDate", {}).get("label") or "")[:10] or None,
-            "genres": [e.get("category", {}).get("attributes", {}).get("label", "Games")],
+            "genres": [e.get("category", {}).get("attributes", {}).get("label", "Games" if genre == 6014 else "")],
             "summary": (e.get("summary", {}).get("label") or "")[:600],
         })
     return rows
@@ -72,15 +73,26 @@ def _snapshot_days_ago(today: date, days: int, slack: int = 2) -> Tuple[Optional
 
 
 def fetch(cfg: dict, lookback_days: int) -> List[dict]:
+    """Scored charts (`countries`) go to metrics.charts and feed momentum. Discovery charts (`discovery_countries`)
+    go to metrics.discovery_charts: they bring items in and are shown, but are never scored."""
     n = cfg.get("limit", 25)
     today = datetime.now(timezone.utc).date()
     charts: Dict[str, List[dict]] = {}
     errors = []
-    for cc in cfg["countries"]:
-        for kind, fn in (("overall", _overall), ("games", _games)):
+    discovery = set(cfg.get("discovery_countries", []))
+    dg = cfg.get("discovery_genres", {"games": 6014})
+    keep = set(cfg.get("discovery_overall_keep_genres", []))
+    for cc in list(cfg["countries"]) + sorted(discovery):
+        kinds = [("overall", lambda c, k: _overall(c, k))]
+        kinds += [(name, (lambda g: lambda c, k: _games(c, k, g))(g)) for name, g in dg.items()] \
+            if cc in discovery else [("games", lambda c, k: _games(c, k))]
+        for kind, fn in kinds:
             key = f"{cc}-{kind}"
             try:
-                charts[key] = fn(cc, n)
+                rows = fn(cc, n)
+                if cc in discovery and kind == "overall" and keep:  # ranks stay the real overall ranks
+                    rows = [r for r in rows if keep & set(r["genres"])]
+                charts[key] = rows
             except Exception as exc:  # one chart failing must not kill the others
                 errors.append(f"{key}: {exc}")
     if not charts:
@@ -136,13 +148,14 @@ def fetch(cfg: dict, lookback_days: int) -> List[dict]:
                     source_url=url,
                     seen_at=now,
                     feed="launches" if is_new else "studios",
-                    metrics={"charts": {}},
+                    metrics={"charts": {}, "discovery_charts": {}},
                     extra={"app_id": r["app_id"], "developer": r["developer"], "release_date": released,
                            "genres": r["genres"], "summary": r.get("summary", ""),
                            "snapshot_compared": old_day.isoformat() if old_day else None},
                 )
             it = items[key]
-            it["metrics"]["charts"][chart_key] = chart_info
+            bucket = "discovery_charts" if chart_key.split("-")[0] in discovery else "charts"
+            it["metrics"][bucket][chart_key] = chart_info
             # Prefer the US store URL as the canonical link
             if chart_key.startswith("us-"):
                 it["source_url"] = r["url"]
@@ -150,10 +163,12 @@ def fetch(cfg: dict, lookback_days: int) -> List[dict]:
             if r.get("summary") and not it["_extra"].get("summary"):
                 it["_extra"]["summary"] = r["summary"]
 
-    # Roll up: best rank, best 7-day climb
+    # Roll up (scored charts only): best rank, best 7-day climb. Discovery-only items keep these null.
     for it in items.values():
-        ch = it["metrics"]["charts"].values()
-        it["metrics"]["chart_rank"] = min(c["rank"] for c in ch)
+        m = it["metrics"]
+        m["discovered_in"] = sorted({k.split("-")[0].upper() for k in list(m["charts"]) + list(m["discovery_charts"])})
+        ch = m["charts"].values()
+        it["metrics"]["chart_rank"] = min((c["rank"] for c in ch), default=None)
         deltas = [c["delta_7d"] for c in ch if c["delta_7d"] is not None]
         it["metrics"]["chart_rank_delta_7d"] = max(deltas) if deltas else None
         dp = [c["delta_prev"] for c in ch if c["delta_prev"] is not None]

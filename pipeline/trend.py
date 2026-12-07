@@ -61,6 +61,29 @@ def rising(items: list, n: int = 5, days: int = 60) -> list:
     return out  # fewer than 3 young games: show what exists, never pad
 
 
+def discovery_picks(items: list) -> list:
+    """Games found in TR/VN/KR charts, absent or nearly absent from US/GB/FR. No score shown.
+    Excludes non-relevant items, Voodoo's own apps, real-money gaming and known groups / giants (Market signal)."""
+    c = load_config("scoring.yaml")["discovery_picks"]
+    rows = []
+    for i in items:
+        m = i["metrics"]
+        dg = {k: v for k, v in (m.get("discovery_charts") or {}).items() if k.endswith("-games")}
+        n_us = (i.get("rating") or {}).get("ratings_count") or 0
+        if not dg or m.get("charts") or not i.get("relevant") or i.get("voodoo_portfolio") \
+                or "real-money gaming" in (i.get("tags") or []) or i.get("voodoo_lever") == "Market signal" \
+                or n_us >= c["max_ratings_us_gb_fr"]:
+            continue
+        best_k, best = min(dg.items(), key=lambda kv: kv[1]["rank"])
+        rows.append({"name": i["name"], "country": best_k.split("-")[0].upper(), "local_rank": best["rank"],
+                     "local_charts": {k: v["rank"] for k, v in (m.get("discovery_charts") or {}).items()},
+                     "publisher": i.get("publisher"), "category": i.get("category"),
+                     "lever": i.get("voodoo_lever"), "ratings_us_gb_fr": n_us if i.get("rating") else "not available",
+                     "one_liner": (i.get("llm") or {}).get("one_liner"), "url": i["source_url"]})
+    rows.sort(key=lambda r: r["local_rank"])
+    return rows[:c["count"]]
+
+
 def facts(items: list) -> dict:
     pats = load_config("legal_forms.yaml")["patterns"]
     chart_games = [i for i in items if i.get("relevant") and i.get("publisher_data") and is_game(i)]
@@ -79,7 +102,7 @@ def facts(items: list) -> dict:
     inv = Counter(x for i in funded for x in i["funding"]["key_investors"])
     return {
         "date": datetime.now(timezone.utc).date().isoformat(),
-        "scope": "App Store top-25 free charts (overall + games) in US, FR, GB, plus Show HN / Product Hunt / BetaList",
+        "scope": "App Store top-25 free charts (overall + games) in US, FR, GB (scored) and TR, VN, KR (discovery only), plus Show HN / Product Hunt / BetaList",
         "chart_games_relevant": len(chart_games),
         "chart_game_publishers": a_n,
         "chart_game_publishers_by_country_legal_form": a_c,
@@ -139,9 +162,11 @@ def main() -> int:
         print(f"  ✗ attempt {attempt + 1} rejected, numbers not in facts: {sorted(bad)}")
     week = datetime.now(timezone.utc).strftime("%G-W%V")
     rise = rising(items)
+    picks = discovery_picks(items)
     out = {"week": week, "generated_at": now_iso(), "label": "AI summary", "model": MODEL,
            "text": text, "status": "ok" if text else "rejected: numbers not grounded", "facts": f, "usage": usage,
-           "rising_this_week": {"label": "data (App Store, US+GB+FR)", "items": rise}}
+           "rising_this_week": {"label": "data (App Store, US+GB+FR)", "items": rise},
+           "discovery_picks": {"label": "data (App Store TR/VN/KR charts), no score", "items": picks}}
     p = DATA / "digest" / f"trend-{week}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, indent=1, ensure_ascii=False))
@@ -150,6 +175,10 @@ def main() -> int:
         print(f"  {k}. {r['name']} — {r['publisher']} ({r['publisher_scale']}) · {r['ratings_per_day']:,}/day, "
               f"{r['ratings_us_gb_fr']:,} ratings in {r['days_since_release']} days {r['ratings_by_storefront']} · "
               f"best chart rank {r['chart_rank_best']} · {r['lever']} · {', '.join(r['tags']) or '—'}")
+    print(f"\nDiscovery picks (TR/VN/KR games, < 1,000 ratings on US+GB+FR, no score):")
+    for k, r in enumerate(picks, 1):
+        print(f"  {k}. {r['name']} — {r['country']} #{r['local_rank']} {r['local_charts']} · {r['publisher']} · "
+              f"{r['category']} · US+GB+FR ratings: {r['ratings_us_gb_fr']} · {r['lever']}\n     {r['one_liner']}")
     print(f"\nTrend of the week ({week}, AI summary):\n{text or '— rejected, nothing published —'}")
     print(f"\ncost ${usage['cost_usd']}  → {p}")
     return 0 if text else 1

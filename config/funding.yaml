@@ -55,6 +55,7 @@ checked_not_found:
   - {seller: Combo Yazilim Anonim Sirketi, note: "combo-games.net not in Specter; no trade-press article"}
   - {seller: Faith Mobile Limited, note: "faithmobile.online not in Specter; no trade-press article"}
   - {seller: Fire Apps Ltd, note: "yap.app not in Specter; no article"}
+  - {seller: "Fanatee, Inc.", note: "fanatee.com in Specter (5fae621ab4cdd835549f7525): founded 2013, São Paulo, 145 employees, no funding round, no acquisition. Only a 250k$ debt line (Braavo Capital, Sep 2017) on Caplight, not equity: privately held (checked 7 Dec 2026)"}
   - {seller: Variko Inc, note: "golazoapp.io not in Specter; no article"}
   - {seller: MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI, note: "Specter profile with no recorded round"}
   - {seller: PICKCEL GAMES OYUN VE YAZILIM ANONIM SIRKETI, note: "Specter profile with no recorded round"}

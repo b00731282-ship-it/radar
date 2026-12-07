@@ -63,10 +63,15 @@ def _lookup_apps(ids: List[str], ccs: List[str]) -> Dict[str, dict]:
                     "artist_id": str(r["artistId"]), "artist_name": r.get("artistName"),
                     "seller_name": r.get("sellerName"), "seller_url": r.get("sellerUrl"),
                     "release_date": (r.get("releaseDate") or "")[:10] or None,
-                    "storefronts": list(ccs), "ratings_by_cc": {}, "fetched_at": now_iso()})
+                    "storefronts": list(ccs), "ratings_by_cc": {}, "avg_by_cc": {}, "fetched_at": now_iso()})
                 e["ratings_by_cc"][cc] = int(r.get("userRatingCount") or 0)
+                if r.get("averageUserRating") is not None:
+                    e["avg_by_cc"][cc] = float(r["averageUserRating"])
     for e in out.values():
         e["app_ratings"] = sum(e["ratings_by_cc"].values())
+        w = {c: e["ratings_by_cc"][c] for c in e["avg_by_cc"] if e["ratings_by_cc"].get(c)}
+        e["rating_weighted"] = (round(sum(e["avg_by_cc"][c] * n for c, n in w.items()) / sum(w.values()), 2)
+                                if w else None)
     return out
 
 
@@ -167,8 +172,9 @@ def funding_for(seller: Optional[str], fcfg: dict, tcfg: dict) -> dict:
 
 
 def is_game(item: dict) -> bool:
-    charts = item["metrics"].get("charts") or {}
-    return any(k.endswith("-games") for k in charts) or "Games" in (item["_extra"].get("genres") or [])
+    m = item["metrics"]
+    charts = {**(m.get("charts") or {}), **(m.get("discovery_charts") or {})}
+    return any(k.endswith("-games") for k in charts)  # discovery "-social" charts are not games or "Games" in (item["_extra"].get("genres") or [])
 
 
 def chart_lever(item: dict, s: dict, cfg: dict, tcfg: Optional[dict] = None) -> Optional[dict]:
@@ -231,8 +237,11 @@ def enrich_publishers(items: List[dict]) -> dict:
     def ok(e, d):  # cached on the same storefront base and fresh enough
         return bool(e) and e.get("storefronts") == ccs and _fresh(e, d)
 
+    def ok_app(e, d):
+        return ok(e, d) and "rating_weighted" in e
+
     store = [i for i in items if i["_extra"].get("app_id")]
-    ids = sorted({str(i["_extra"]["app_id"]) for i in store if not ok(cache["apps"].get(str(i["_extra"]["app_id"])),
+    ids = sorted({str(i["_extra"]["app_id"]) for i in store if not ok_app(cache["apps"].get(str(i["_extra"]["app_id"])),
                                                                          cfg.get("app_cache_days", 0))})
     if ids:
         try:
@@ -284,4 +293,11 @@ def enrich_publishers(items: List[dict]) -> dict:
             "chart_new_entry_prev": it["metrics"].get("chart_new_entry_prev"),
         }
         it["publisher_data"] = s
+    # Weighted rating (US+GB+FR), informative only. Set for every App Store app found in those storefronts.
+    for it in store:
+        app = cache["apps"].get(str(it["_extra"]["app_id"]))
+        it["rating"] = None if not app else {
+            "weighted": app.get("rating_weighted"), "ratings_count": app.get("app_ratings"),
+            "by_storefront": {c: {"avg": app["avg_by_cc"].get(c), "count": app["ratings_by_cc"].get(c)}
+                              for c in app["ratings_by_cc"]}, "base": base}
     return stats

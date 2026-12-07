@@ -59,9 +59,14 @@ momentum:
   # or places climbed since the previous run. A "fast riser" gets a momentum bonus, so a
   # young game can rank even with few ratings in total. Calibrated 3 Dec 2026: Tidy Room! 790/day, Slice Away! 16/day.
   velocity_recent_days: 60
-  velocity_strong_ratings_per_day: 100
+  velocity_strong_ratings_per_day: 120   # was 100 (× 1.199, chart games; the ≤60-day sample, n=5, is too small)
   velocity_strong_climb_since_prev_run: 5
   velocity_bonus: 10
+  # Discovery-only items (TR/VN/KR charts, absent from the scored charts): momentum from velocity, never from the
+  # local rank: 20 + 30*log10(ratings/day on US+GB+FR), capped at 100 (1/day = 20, 10/day = 50, 100/day = 80).
+  # No velocity (not on US/GB/FR) → n/a.
+  velocity_momentum_base: 20
+  velocity_momentum_log_mult: 30
   # Hacker News: 20 + 30*log10(points), capped at 100 (5 pts ≈ 41, 50 ≈ 71, 300 ≈ 94)
   hn_base: 20
   hn_log_mult: 30
@@ -103,21 +108,22 @@ publisher_scale:
   # Apple counts ratings per storefront: every count (app, publisher total, best app) is the SUM of these storefronts,
   # the same base for all items, whatever chart the item came from.
   storefronts: [us, gb, fr]
-  # Calibrated on 3 Dec 2026 on SINGLE-storefront counts; NOT yet recalibrated for the US+GB+FR sum (see PROGRESS.md).
-  indie: {max_apps: 3,  max_ratings_total: 5000}       # e.g. Mobsmile (2 apps, 29 ratings)
-  small: {max_apps: 15, max_ratings_total: 100000}     # e.g. Circle Games (4 apps, 25k), Combo (6 apps, 5k)
-  mid:   {max_apps: 60, max_ratings_total: 2000000}    # e.g. Grand Games (8 apps, 1.3M), Zego (38 apps, 0.85M)
+  # Recalibrated 7 Dec 2026 for the US+GB+FR sum: old single-storefront thresholds × median ratio (sum / single
+  # storefront) over the 95 App Store items of the 3 Dec run = 1.151. Mean (3.391) rejected: skewed by FR/GB-charting apps.
+  indie: {max_apps: 3,  max_ratings_total: 5755}       # was 5,000       # e.g. Mobsmile (2 apps, 29 ratings)
+  small: {max_apps: 15, max_ratings_total: 115100}     # was 100,000     # e.g. Circle Games (4 apps, 25k), Combo (6 apps, 5k)
+  mid:   {max_apps: 60, max_ratings_total: 2302000}    # was 2,000,000    # e.g. Grand Games (8 apps, 1.3M), Zego (38 apps, 0.85M)
   # above mid → giant                                  # e.g. Oakever (36 apps, 5.7M), Goodroid (114 apps)
 
 # Lever of an App Store chart GAME, decided in code from measured publisher data
 # (giant / known group → Market signal; Voodoo → excluded; non-game chart apps from indie/small/mid → M&A).
 chart_levers:
   ma:            # a studio that already has a real hit, with a small catalogue
-    min_hit_ratings: 20000     # ratings on its single best app (Bus Fever Party!: 35k → hit)
+    min_hit_ratings: 23980     # was 20,000 (× median ratio 1.199 over the 39 chart games); ratings on its best app
     max_apps: 15
   publishing:    # a small studio with one promising game and few ratings: Voodoo signs the game, not the studio
     max_apps: 6                # Pickcel / Cheer Games (4 apps, ~240 ratings) and Combo (6 apps) must qualify
-    max_ratings_total: 30000   # Circle Games (4 apps, 25.5k ratings, best app 12.4k: no hit yet) qualifies
+    max_ratings_total: 35970   # was 30,000 (× 1.199, chart games)
   # neither → "No clear Voodoo lever"
 
 # Deal size from verified total funding (config/funding.yaml). Funding never removes a studio from the targets
@@ -133,3 +139,13 @@ funding_tags:
   bootstrapped_min_scale: mid    # publisher scale ≥ this (indie < small < mid < giant) → "bootstrapped", else "pre-funding"
   pre_funding: "pre-funding — sign before VCs arrive"
   bootstrapped: "bootstrapped — founder-owned, no VC preferences"
+
+# Weighted App Store rating (sum of rating × ratings count per storefront / total count, US+GB+FR).
+# Informative only: never part of the score. Below the threshold → alert tag "low rating".
+ratings:
+  low_rating_alert: 4.0
+
+# Digest "Discovery picks": games found in the TR/VN/KR charts that are absent or nearly absent from US/GB/FR.
+discovery_picks:
+  max_ratings_us_gb_fr: 1000       # "nearly absent": fewer ratings than this on US+GB+FR (or not available there)
+  count: 5

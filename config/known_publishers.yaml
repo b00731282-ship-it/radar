@@ -35,3 +35,18 @@ groups:
   - {name: Spotify, aliases: [spotify, spotify ab]}
   - {name: Shopify, aliases: [shopify inc]}
   - {name: Temu (PDD), aliases: [whaleco inc, temu]}
+
+  # Added 7 Dec 2026 (user decision): large Asian/global game groups that a small App Store catalogue makes look "mid".
+  - {name: Tencent, aliases: [tencent mobile international limited, tencent mobile international ltd, tencent games, tencent technology shenzhen company limited, level infinite, proxima beta pte limited, proxima beta]}
+  - {name: Konami, aliases: [konami, konami digital entertainment co ltd, konami digital entertainment, konami amusement]}
+  - {name: Garena / Sea, aliases: [garena international i private limited, garena international ii private limited, garena, garena online private limited, sea limited]}
+  - {name: HoYoverse (COGNOSPHERE), aliases: [cognosphere pte ltd, cognosphere llc, hoyoverse, mihoyo, mihoyo limited]}
+  - {name: NetEase, aliases: [netease games, netease inc, netease information technology corporation, netease hong kong limited, netease interactive entertainment pte ltd]}
+  - {name: Krafton, aliases: [krafton inc, krafton]}
+  - {name: Nexon, aliases: [nexon company, nexon co ltd, nexon korea corporation, nexon america inc, nexon m inc, nexon]}
+  - {name: NCSoft, aliases: [ncsoft corporation, ncsoft, nc soft corporation, ncsoft corp]}
+  - {name: Netmarble, aliases: [netmarble corporation, netmarble, netmarble corp]}
+  - {name: Com2uS, aliases: [com2us corp, com2us corporation, com2us, com2us holdings]}
+  - {name: Kakao Games, aliases: [kakao games corp, kakao games corporation, kakao games]}
+  - {name: Smilegate, aliases: [smilegate megaport, smilegate holdings, smilegate entertainment inc, smilegate]}
+  - {name: VNG, aliases: [vng corporation, vnggames co ltd, vng games, vng corp]}

@@ -9,7 +9,12 @@ hackernews:
   min_points: 5              # drop zero-traction Show HN posts
   max_pages: 10
 appstore:
-  countries: [us, fr, gb]
+  countries: [us, fr, gb]            # scored charts: rank feeds momentum
+  discovery_countries: [tr, vn, kr]  # discovery only: rank never scored; momentum from US+GB+FR velocity
+  # In discovery countries: Games chart, Social Networking chart, and the overall chart kept only for apps whose
+  # genre is one of these (drops banks, government and shopping apps).
+  discovery_genres: {games: 6014, social: 6005}
+  discovery_overall_keep_genres: ["Games", "Social Networking"]
   limit: 25
 betalist:
   feed: https://feeds.feedburner.com/BetaList   # linked from betalist.com <head>

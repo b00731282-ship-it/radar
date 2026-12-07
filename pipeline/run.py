@@ -108,7 +108,12 @@ def print_top(items: list, n: int) -> None:
         print(f" {star}{k:>2}. [{s['total']}] {i['name'][:40]}  —  {i.get('voodoo_lever')}"
               f"{' · ' + ticket if i.get('voodoo_lever') in ('M&A', 'Social') else ''}"
               f"{'  [' + ', '.join(i['tags']) + ']' if i.get('tags') else ''}")
+        rt = i.get("rating") or {}
+        disc = i["metrics"].get("discovered_in") or []
         print(f"      publisher: {i.get('publisher') or '—'} ({size}) · {i['category']}")
+        if i.get("source") == "appstore":
+            print(f"      rating: {rt.get('weighted') if rt.get('weighted') is not None else 'n/a'} "
+                  f"(weighted over {rt.get('ratings_count') or 0:,} ratings, US+GB+FR) · discovered in: {', '.join(disc)}")
         print(f"      {fund}")
         if v:
             dp = v.get("chart_rank_delta_prev")
@@ -123,6 +128,16 @@ def print_checks(items: list) -> None:
     print(f"\nVoodoo portfolio items (tagged, not scored): {len(port)}")
     for i in port:
         print(f"  - {i['name']}  ({i['publisher']} → {i['voodoo_portfolio']})  {i['source_url']}")
+    new = [i for i in items if i["metrics"].get("discovery_charts") and not i["metrics"].get("charts")]
+    print(f"\nFound only via discovery charts (TR/VN/KR, not scored on rank): {len(new)}")
+    for i in sorted(new, key=lambda i: -((i.get("score") or {}).get("total") or 0)):
+        rt, pd = (i.get("rating") or {}).get("weighted"), i.get("publisher_data") or {}
+        sc = i.get("score") or {}
+        print(f"  - {i['name'][:34]:34s} {', '.join(i['metrics']['discovered_in']):8s} "
+              f"{'game' if any(k.endswith('-games') for k in i['metrics']['discovery_charts']) else 'app ':4s} "
+              f"rel={'y' if i.get('relevant') else 'n'} score={sc.get('total')} cov={sc.get('coverage')} "
+              f"lever={i.get('voodoo_lever')} rating={rt} pub={(pd.get('seller_name') or i.get('publisher') or '—')[:28]} "
+              f"({pd.get('scale', 'no US/GB/FR data')})")
     rm = [i for i in items if "real-money gaming" in (i.get("tags") or [])]
     print(f"Real-money gaming (tagged, never a target): {len(rm)}: " + ", ".join(i["name"][:30] for i in rm))
     bad = [i for i in items if i.get("lever_rule_violation")]
@@ -157,6 +172,7 @@ def main() -> int:
         for it in items:  # recompute everything downstream of ingestion
             it["metrics"]["total_funding_usd"] = None
             it.pop("velocity", None)
+            it.pop("rating", None)
             for k in ("llm", "score", "top_eligible", "category", "relevant", "why_voodoo", "voodoo_lever",
                       "publisher_data", "publisher", "tags", "lever_rule_violation", "voodoo_portfolio",
                       "funding", "exclusion"):
