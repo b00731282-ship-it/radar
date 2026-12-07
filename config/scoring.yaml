@@ -160,3 +160,24 @@ ratings:
 discovery_picks:
   max_ratings_us_gb_fr: 1000       # "nearly absent": fewer ratings than this on US+GB+FR (or not available there)
   count: 5
+
+# Owner gate and strategic-round rule (analyst review, 7 Dec 2026)
+owner_rules:
+  require_resolved_owner: true        # App Store items: owner unresolved → kept out of the top, tag "owner unresolved"
+  sg_hk_countries: [Singapore, Hong Kong]
+  strategic_round:
+    window_days: 365                  # no M&A within 12 months of a round LED (or co-led) by a strategic investor
+    investors: [Tencent, NetEase, Moon Active, Playtika, Krafton, Nexon, NCSoft, Netmarble, Com2uS, Kakao Games,
+                Sea, Garena, Sony, Microsoft, Savvy Games Group, Embracer, Scopely, Zynga, Take-Two, Electronic Arts,
+                Ubisoft, Miniclip, Supercell, AppLovin, Unity, Rovio, Playrix, Dream Games, Lilith Games,
+                ByteDance, Alibaba, Krafton, Riot Games, Epic Games, Roblox, Snap, Meta, Google]
+
+# Top-grossing Games charts: monetization signal (data), replaces the AI monetization judgement when present
+top_grossing:
+  countries: [us, gb, fr, kr, tr, vn]
+  limit: 100
+  monetization_by_rank:              # best rank across the countries → monetization sub-score (basis: data)
+    - {max_rank: 10, value: 100}
+    - {max_rank: 25, value: 90}
+    - {max_rank: 50, value: 80}
+    - {max_rank: 100, value: 70}

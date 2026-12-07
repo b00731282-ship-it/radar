@@ -1,6 +1,9 @@
 # Verified funding per publisher. Matched on the App Store sellerName (normalized, exact).
 # Filled by hand from Specter and trade press until the Specter API integration (phase 4).
 # No entry, or an entry under `checked_not_found`, means "funding: unknown". Never estimate here.
+# Funding belongs to the OWNER (config/owners.yaml), not to the App Store seller account: the pipeline looks up the
+# owner group first, then the seller name. Research the owner (e.g. Spyke Games for the seller "Combo Yazilim",
+# Lapse for "Fire Apps Ltd"), never just the account name.
 # Round `type` is shown only when a listed source gives it explicitly (`type_source`); otherwise type is null and
 # the round is described by `label` (e.g. "funding package"). `lead` with 2+ names = co-led.
 # `lead_disputed`: sources disagree on who led → the digest says "backed", never "led" / "co-led".
@@ -92,11 +95,36 @@ publishers:
       - User, verified by hand (7 Dec 2026)
     checked_at: 2026-12-07
 
+  - name: Spyke Games
+    aliases: [spyke games, spyke]     # owner of the label Combo Games (seller "Combo Yazilim Anonim Sirketi")
+    total_usd: 105000000
+    valuation_usd_approx: 315000000   # implied by Moon Active's ~15.9% for $50M (May 2024)
+    rounds:
+      - {date: 2024-05-02, type: null, label: strategic investment, type_source: "tech.eu / InvestGame: Moon Active invests $50M for ~15.9%", amount_usd: 50000000, lead: [Moon Active], others: []}
+      - {date: 2022-01-17, type: Seed, type_source: TechCrunch, amount_usd: 55000000, lead: [Griffin Gaming Partners], others: []}
+    key_investors: [Moon Active, Griffin Gaming Partners]
+    sources:
+      - TechCrunch https://techcrunch.com/2022/01/17/turkeys-spyke-raises-55m-in-a-seed-round-to-bring-a-social-twist-to-casual-mobile-games
+      - tech.eu https://tech.eu/2024/05/02/turkish-game-developer-spyke-games-secures-50m
+      - InvestGame https://investgame.net/news/moon-active-invests-50m-in-spyke-games/
+    checked_at: 2026-12-07
+  - name: Lapse
+    aliases: [lapse, lapse ltd, lapse (science fiction), science fiction]   # owner of Fire Apps Ltd (frenzy)
+    total_usd: 42300000          # tech.eu "bringing the company's funding to $42.3 million"; itemised rounds below sum to 31.4M
+    rounds:
+      - {date: 2024-02-27, type: Series A, type_source: Sifted, amount_usd: 30000000, lead: [Greylock, DST Global], others: [GV, Octopus Ventures, Speedinvest]}
+      - {date: "2021", type: Seed, type_source: tech.eu, amount_usd: 1400000, lead: [], others: []}
+    key_investors: [Greylock, DST Global, GV]
+    sources:
+      - Sifted https://sifted.eu/articles/lapse-series-a-30m
+      - tech.eu https://tech.eu/2024/02/27/nostalgic-photo-sharing-app-capturing-100-million-memories-monthly/
+      - TechCrunch https://techcrunch.com/2024/02/27/lapse-the-app-turning-your-phone-into-an-old-school-camera-snaps-up-30m
+      - tech.eu https://tech.eu/brief/capitalising-on-the-smaller-internet-and-nostalgia-photo-app-lapse-raises-1-4-million/
+    checked_at: 2026-12-07
+
 # Checked in Specter (by App Store seller domain) and trade press on 2026-12-03, nothing found → funding unknown.
 checked_not_found:
-  - {seller: Combo Yazilim Anonim Sirketi, note: "combo-games.net not in Specter; no trade-press article"}
   - {seller: Faith Mobile Limited, note: "faithmobile.online not in Specter; no trade-press article"}
-  - {seller: Fire Apps Ltd, note: "yap.app not in Specter; no article"}
   - {seller: "Fanatee, Inc.", note: "fanatee.com in Specter (5fae621ab4cdd835549f7525): founded 2013, São Paulo, 145 employees, no funding round, no acquisition. Only a 250k$ debt line (Braavo Capital, Sep 2017) on Caplight, not equity: privately held (checked 7 Dec 2026)"}
   - {seller: HAPPENY TECHNOLOGY PTE. LTD., note: "widgetable.net and 'Widgetable' not in Specter; no trade-press article (7 Dec 2026)"}
   - {seller: VoyagerOne Distribution Limited, note: "no seller domain on the App Store; not in Specter; press only lists its games (7 Dec 2026)"}

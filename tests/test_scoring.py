@@ -286,5 +286,83 @@ class TestDiversity(unittest.TestCase):
         self.assertEqual(order[0]["voodoo_lever"], "M&A")
 
 
+class TestOwnerRules(unittest.TestCase):
+    """Analyst-review rules (7 Dec 2026): owner gate, Singapore/HK, strategic round, foreign contact domain,
+    top-grossing signal, owner-first funding."""
+
+    def scored(self, owner, lever="M&A", rounds=None, grossing=None, why="test"):
+        pd = pdata(apps=4, total=60000, best=30000)
+        pd["lever_rule"] = {"lever": lever, "why": "test"}
+        f = {"status": "verified", "total_usd": 5e6, "ticket": "small ticket", "key_investors": [],
+             "rounds": rounds or []} if rounds is not None else None
+        it = item(pd=pd, funding=f, llm_=llm(lever=lever))
+        it["llm"]["why_voodoo"] = why
+        it["owner"] = owner
+        it["metrics"]["top_grossing"] = grossing
+        score_all([it])
+        return it
+
+    RES = {"status": "resolved", "owner": "Test Group", "type": "independent", "country": "Türkiye"}
+
+    def test_unresolved_owner_kept_out_and_tagged(self):
+        it = self.scored({"status": "unresolved", "owner": "unresolved", "researched": True})
+        self.assertFalse(it["top_eligible"])
+        self.assertIn("owner unresolved", it["tags"])
+        self.assertTrue(self.scored(dict(self.RES))["top_eligible"])
+
+    def test_singapore_hk_named(self):
+        it = self.scored({"status": "unresolved", "owner": "unresolved", "entity_country": "Singapore"})
+        self.assertEqual(it["exclusion"], "Singapore entity without an identified owner")
+        it = self.scored({"status": "unresolved", "owner": "unresolved",
+                          "entity_country": "Hong Kong (mentioned on the seller's own pages)"})
+        self.assertEqual(it["exclusion"], "Hong Kong entity without an identified owner")
+
+    def test_strategic_round_blocks_ma_within_window(self):
+        from datetime import date, timedelta
+        recent = str(date.today() - timedelta(days=60))
+        old = str(date.today() - timedelta(days=CFG["owner_rules"]["strategic_round"]["window_days"] + 30))
+        it = self.scored(dict(self.RES), rounds=[{"date": recent, "lead": ["Tencent"], "amount_usd": 25e6}])
+        self.assertIn("recently funded by strategic", it["tags"])
+        self.assertFalse(it["top_eligible"])
+        it = self.scored(dict(self.RES), rounds=[{"date": old, "lead": ["Tencent"], "amount_usd": 25e6}])
+        self.assertTrue(it["top_eligible"])
+        it = self.scored(dict(self.RES), rounds=[{"date": recent, "lead": ["Balderton Capital"], "amount_usd": 25e6}])
+        self.assertTrue(it["top_eligible"])                 # a VC is not a strategic investor
+        it = self.scored(dict(self.RES), lever="Publishing",
+                         rounds=[{"date": recent, "lead": ["Tencent"], "amount_usd": 2e6}])
+        self.assertTrue(it["top_eligible"])                 # the rule only blocks M&A
+
+    def test_foreign_contact_domain_flag(self):
+        from owners import foreign_contact_domains
+        ocfg = load_config("owners.yaml")
+        ev = {"developer_site": "https://combo-games.net/", "privacy_policy": "https://combo-games.net/pp.html",
+              "pages": {"privacy_policy": {"emails": ["[email removed]", "[email removed]", "[email removed]"]}}}
+        self.assertEqual(foreign_contact_domains("Combo Yazilim Anonim Sirketi", ev, ocfg), ["spykegames.com"])
+        ev["pages"]["privacy_policy"]["emails"] = ["[email removed]"]
+        self.assertEqual(foreign_contact_domains("Combo Yazilim Anonim Sirketi", ev, ocfg), [])
+        it = self.scored(dict(self.RES, foreign_contact_domains=["spykegames.com"]))
+        self.assertIn("contact on another company's domain (spykegames.com)", it["tags"])
+
+    def test_top_grossing_is_a_hit_and_monetization_data(self):
+        s = pdata(apps=1, total=900, best=900)
+        self.assertEqual(chart_lever(item(), s, LEVERS, TCFG)["lever"], "Publishing")
+        s["grossing_apps"] = [{"app_id": "1", "name": "Hit", "best_rank": 12, "country": "KR"}]
+        r = chart_lever(item(), s, LEVERS, TCFG)
+        self.assertEqual(r["lever"], "M&A")
+        self.assertIn("top-grossing", r["why"])
+        it = self.scored(dict(self.RES), grossing={"best_rank": 12, "country": "KR", "ranks": {"KR": 12}})
+        self.assertEqual(it["score"]["monetization_headroom"]["basis"], "data")
+        it = self.scored(dict(self.RES), grossing={"best_rank": 12, "country": "KR", "ranks": {"KR": 12}},
+                         why="Publishing: small studio with no real hit yet.")
+        self.assertFalse(it["top_eligible"])                # "no hit" wording on a grossing game is refused
+
+    def test_funding_looked_up_on_owner_first(self):
+        fc = load_config("funding.yaml")
+        f = funding_for("Combo Yazilim Anonim Sirketi", fc, TCFG, owner="Spyke Games")
+        self.assertEqual((f["funded_entity"], f["matched_via"]), ("Spyke Games", "owner"))
+        f = funding_for("Fire Apps Ltd", fc, TCFG, owner="Lapse (Science Fiction)")
+        self.assertEqual(f["funded_entity"], "Lapse")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

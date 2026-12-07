@@ -6,6 +6,8 @@ None means n/a: its weight is dropped and the other weights are re-normalized. N
 from __future__ import annotations
 
 import math
+import re
+from datetime import date
 from typing import Optional
 
 from common import load_config
@@ -113,7 +115,14 @@ def category_fit(item: dict, table: dict) -> dict:
     return {"value": table.get(cat, 0), "why": f"{cat}: {llm['category_why']}", "basis": "ai_judgement"}
 
 
-def monetization(item: dict, table: dict) -> dict:
+def monetization(item: dict, table: dict, tg: Optional[dict] = None) -> dict:
+    """Measured first: a game in a top-grossing Games chart has proven monetization (basis data, value by best
+    rank from config). Otherwise the AI judgement of the format."""
+    g = item["metrics"].get("top_grossing")
+    if g and tg:
+        v = next(r["value"] for r in tg["monetization_by_rank"] if g["best_rank"] <= r["max_rank"])
+        return {"value": v, "basis": "data",
+                "why": f"Measured: #{g['best_rank']} top-grossing Games {g['country']} (ranks {g['ranks']}): monetization is proven."}
     llm = item.get("llm")
     if not llm or llm["monetization"]["level"] == "unknown":
         return NA(llm["monetization"]["why"] if llm else "Not assessed yet.")
@@ -181,7 +190,7 @@ def score_item(item: dict, cfg: Optional[dict] = None) -> dict:
     subs = {
         "momentum": mom,
         "category_fit": category_fit(item, cfg["category_fit"]),
-        "monetization_headroom": monetization(item, cfg["monetization_headroom"]),
+        "monetization_headroom": monetization(item, cfg["monetization_headroom"], cfg.get("top_grossing")),
         "growth_leverage": growth_leverage(item, cfg["growth_leverage"]),
         "acquirability": acquirability(item, mom, cfg["acquirability"]),
     }
@@ -247,7 +256,37 @@ def is_real_money(it: dict, cfg: dict) -> bool:
     return any(k in text for k in cfg["keywords"]) or pub in {_norm(p) for p in cfg["publishers"]}
 
 
-def exclusion(it: dict, rk: dict) -> Optional[str]:
+def strategic_round(it: dict, sr: dict, today: Optional[date] = None) -> Optional[dict]:
+    """Most recent round led or co-led by a strategic investor within the window, else None."""
+    today = today or date.today()
+    names = {_norm(x) for x in sr["investors"]}
+    best = None
+    for r in (it.get("funding") or {}).get("rounds", []):
+        try:
+            d = date.fromisoformat(str(r.get("date")))
+        except ValueError:
+            continue                      # year-only dates cannot prove a round inside the window
+        leads = [x for x in (r.get("lead") or []) if _norm(x) in names]
+        if leads and 0 <= (today - d).days <= sr["window_days"] and (best is None or d > best["date"]):
+            best = {"date": d, "investors": leads, "amount_usd": r.get("amount_usd")}
+    return best
+
+
+def owner_block(it: dict, orules: dict) -> Optional[str]:
+    """App Store items need an identified owner to enter the top (Singapore / Hong Kong entities: same rule,
+    named explicitly)."""
+    o = it.get("owner")
+    if not it.get("publisher_data") or not orules.get("require_resolved_owner") or not o:
+        return None
+    if o["status"] == "resolved":
+        return None
+    c = (o.get("entity_country") or "").split(" (")[0]
+    if c in orules["sg_hk_countries"]:
+        return f"{c} entity without an identified owner"
+    return "owner unresolved" + ("" if o.get("researched") else " (not researched yet)")
+
+
+def exclusion(it: dict, rk: dict, orules: Optional[dict] = None) -> Optional[str]:
     """Why an item is kept out of the top / digest (it always stays in the feeds). None = eligible."""
     llm, sc = it.get("llm"), it.get("score") or {}
     if not llm or not llm["relevant"]:
@@ -262,6 +301,14 @@ def exclusion(it: dict, rk: dict) -> Optional[str]:
         return f"M&A target in category '{it['category']}'"
     if it.get("lever_rule_violation"):
         return f"lever rule violation: {it['lever_rule_violation']}"
+    if orules:
+        ob = owner_block(it, orules)
+        if ob:
+            return ob
+        sr = it.get("strategic_round")
+        if sr and it["voodoo_lever"] == "M&A":
+            return (f"recently funded by strategic ({', '.join(sr['investors'])}, {sr['date']}): "
+                    f"no M&A within {orules['strategic_round']['window_days']} days")
     return None
 
 
@@ -302,7 +349,21 @@ def score_all(items: list) -> None:
         rt = (it.get("rating") or {}).get("weighted")
         if rt is not None and rt < cfg["ratings"]["low_rating_alert"]:
             it["tags"].append("low rating")   # alert only: not in the score
-        it["exclusion"] = exclusion(it, rk)
+        orules = cfg.get("owner_rules")
+        o = it.get("owner") or {}
+        if it.get("publisher_data") and o.get("status") == "unresolved":
+            it["tags"].append("owner unresolved")
+        for d in o.get("foreign_contact_domains") or []:
+            it["tags"].append(f"contact on another company's domain ({d})")
+        sr = strategic_round(it, orules["strategic_round"]) if orules else None
+        it["strategic_round"] = {**sr, "date": str(sr["date"])} if sr else None
+        if sr:
+            it["tags"].append("recently funded by strategic")
+        g = it["metrics"].get("top_grossing")
+        if g and re.search(r"\b(no|without (a|any)) (real )?hit|no hit yet|not yet a hit", it.get("why_voodoo") or "", re.I):
+            it["lever_rule_violation"] = it.get("lever_rule_violation") or \
+                f"why_voodoo says 'no hit' but the game is #{g['best_rank']} top-grossing {g['country']}"
+        it["exclusion"] = exclusion(it, rk, orules)
         it["top_eligible"] = it["exclusion"] is None
         ft = funding_tag(it, cfg["funding_tags"])
         if ft:  # informative only: set after score and eligibility, changes neither

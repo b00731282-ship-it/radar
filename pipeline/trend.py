@@ -192,7 +192,9 @@ def main() -> int:
     fcfg, tcfg = load_config("funding.yaml"), load_config("scoring.yaml")["tickets"]
     for i in items:
         if i.get("publisher_data"):
-            i["funding"] = funding_for(i["publisher_data"].get("seller_name"), fcfg, tcfg)
+            o = i.get("owner") or {}
+            i["funding"] = funding_for(i["publisher_data"].get("seller_name"), fcfg, tcfg,
+                                       owner=o.get("owner") if o.get("status") == "resolved" else None)
     f = facts(items)
     allowed = numbers(json.dumps(f))
     client = anthropic.Anthropic()

@@ -19,13 +19,14 @@ from pydantic import BaseModel
 from common import DATA, now_iso
 
 MODEL = "claude-opus-5-5"
-PROMPT_VERSION = "v10"
+PROMPT_VERSION = "v11"
 # Irrelevant items from these versions are carried over unchanged: v4 and v5 only changed the lever list,
 # the lever rules and the game taxonomy rules, none of which can make an out-of-scope item relevant.
 CARRY_OVER_IRRELEVANT_FROM = ("v3", "v4", "v5")
 # Any item (relevant or not) whose exact input is unchanged is carried over: v7-v9 only changed the rules for
 # App Store chart items (and v9 adds verified funding), so the items they affect always get a different input.
-CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9")
+CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9", "v10")
+# v11 adds owner / top-grossing fields and their rules: only items carrying them get a new input.
 # v10 only changed the lever of social apps (Social instead of M&A): those are never carried over.
 NO_CARRY_CATEGORIES = ("social app",)
 USAGE_LOG = DATA / "cache" / "usage.jsonl"
@@ -136,6 +137,8 @@ generic one by default. Irrelevant items always get "No clear Voodoo lever".
 Hard rules:
 - Never invent facts: no download counts, revenue, funding, team size, ratings or dates that are not in the input.
 - Funding: only "funding_verified" may be cited (amount, ticket, investors). When it is absent, say nothing about funding.
+- "owner" (researched by hand) names who really owns the App Store account. When owner.type is "label", "group" or "publisher", name the owner in why_voodoo (e.g. "Combo, a label of Spyke Games"); funding_verified then belongs to that owner, say so. Never present such an account as a small independent studio.
+- "top_grossing" (measured) means the game is in a top-grossing Games chart: never describe it, or its publisher, as having "no hit" or "no real hit yet"; cite its best rank and country.
 - Each "why" must be grounded in the input fields; if the input is thin, say so ("Input only gives a tagline; …").
 - For irrelevant items keep every field short; why_voodoo may say it is out of scope.
 - Return exactly one result per input item, same ids."""
@@ -165,10 +168,21 @@ def _llm_input(item: dict) -> dict:
                                          "best_app": pd.get("top_app_name"), "best_app_ratings": pd.get("max_app_ratings"),
                                          "lever": (pd.get("lever_rule") or {}).get("lever"),
                                          "lever_reason": (pd.get("lever_rule") or {}).get("why")}
+    o = item.get("owner") or {}
+    if pd and o.get("status") == "resolved":
+        payload["owner"] = {"name": o["owner"], "type": o["type"], "country": o.get("country")}
+    g = item["metrics"].get("top_grossing")
+    if g:
+        payload["top_grossing"] = {"best_rank": g["best_rank"], "country": g["country"]}
+    if pd and pd.get("grossing_apps"):
+        payload.setdefault("publisher_measured", {})["apps_in_top_grossing"] = \
+            [{"name": a["name"], "best_rank": a["best_rank"], "country": a["country"]} for a in pd["grossing_apps"][:3]]
     f = item.get("funding") or {}
     if f.get("status") == "verified":  # only verified funding is ever sent; unknown funding is simply absent
         payload["funding_verified"] = {"total_usd": f["total_usd"], "ticket": f["ticket"],
                                        "key_investors": f["key_investors"]}
+        if f.get("matched_via") == "owner":
+            payload["funding_verified"]["funded_entity"] = f["funded_entity"]
     return {k: v for k, v in payload.items() if v not in (None, [], "")}
 
 

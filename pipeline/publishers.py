@@ -19,6 +19,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from common import DATA, http_json, load_config, now_iso, parse_iso
+from grossing import index as grossing_index
+from owners import resolve as resolve_owner
 
 LOOKUP = "https://itunes.apple.com/lookup"
 CACHE_PATH = DATA / "cache" / "publishers.json"
@@ -156,15 +158,21 @@ def ticket(total_usd: Optional[float], cfg: dict) -> str:
     return "mid ticket"
 
 
-def funding_for(seller: Optional[str], fcfg: dict, tcfg: dict) -> dict:
-    """Verified funding of a publisher from config/funding.yaml, or status "unknown". Never estimated."""
-    n = _norm(seller)
-    for e in fcfg.get("publishers", []):
-        if n and n in {_norm(a) for a in e["aliases"]}:
+def funding_for(seller: Optional[str], fcfg: dict, tcfg: dict, owner: Optional[str] = None) -> dict:
+    """Verified funding from config/funding.yaml, or status "unknown". Never estimated.
+    The OWNER group (config/owners.yaml) is looked up first, then the App Store seller name: funding belongs to the
+    company that owns the account (e.g. Spyke Games for the seller "Combo Yazilim")."""
+    for name, via in ((owner, "owner"), (seller, "seller")):
+        n = _norm(name)
+        e = next((e for e in fcfg.get("publishers", []) if n and n in {_norm(a) for a in e["aliases"] + [e["name"]]}),
+                 None)
+        if e:
             return {"status": "verified", "total_usd": e["total_usd"], "ticket": ticket(e["total_usd"], tcfg),
+                    "funded_entity": e["name"], "matched_via": via,
                     "key_investors": e.get("key_investors", []),
                     "rounds": [{**r, "date": str(r.get("date"))} for r in e.get("rounds", [])],
                     "sources": e.get("sources", []), "checked_at": str(e.get("checked_at"))}
+    n = _norm(seller)
     note = next((c["note"] for c in fcfg.get("checked_not_found", []) if _norm(c["seller"]) == n), None)
     if note:  # searched (Specter + trade press) and no round found
         return {"status": "searched_none", "total_usd": None, "ticket": "unknown", "note": note}
@@ -215,11 +223,17 @@ def _chart_lever(item: dict, s: dict, cfg: dict) -> Optional[dict]:
     if not is_game(item):
         return {"lever": "M&A", "why": f"Non-game chart app from a {scale} publisher."}
     ma, pub = cfg["ma"], cfg["publishing"]
-    hit = s["max_app_ratings"] >= ma["min_hit_ratings"]
+    gross = s.get("grossing_apps") or []
+    # A real hit = enough ratings on US+GB+FR, OR any app of the publisher in a top-grossing Games chart
+    hit = s["max_app_ratings"] >= ma["min_hit_ratings"] or bool(gross)
     if hit and s["apps_count"] <= ma["max_apps"]:
+        g = min(gross, key=lambda a: a["best_rank"]) if gross else None
+        proof = (f"{g['name']}: #{g['best_rank']} top-grossing Games {g['country']}" if g and
+                 s["max_app_ratings"] < ma["min_hit_ratings"] else
+                 f"{s['top_app_name']}: {s['max_app_ratings']:,} ratings ≥ {ma['min_hit_ratings']:,}"
+                 + (f"; {g['name']} #{g['best_rank']} top-grossing Games {g['country']}" if g else ""))
         return {"lever": "M&A",
-                "why": (f"Studio already has a real hit ({s['top_app_name']}: {s['max_app_ratings']:,} ratings "
-                        f"≥ {ma['min_hit_ratings']:,}) and a small catalogue ({s['apps_count']} apps ≤ {ma['max_apps']}).")}
+                "why": f"Studio already has a real hit ({proof}) and a small catalogue ({s['apps_count']} apps ≤ {ma['max_apps']})."}
     if scale in ("indie", "small") and s["apps_count"] <= pub["max_apps"] and s["ratings_total"] <= pub["max_ratings_total"]:
         return {"lever": "Publishing",
                 "why": (f"Small studio ({s['apps_count']} apps ≤ {pub['max_apps']}, {s['ratings_total']:,} ratings in total "
@@ -235,8 +249,10 @@ def _chart_lever(item: dict, s: dict, cfg: dict) -> Optional[dict]:
     return {"lever": "No clear Voodoo lever", "why": f"Neither Publishing nor M&A: {reason}."}
 
 
-def enrich_publishers(items: List[dict]) -> dict:
+def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dict:
     scoring = load_config("scoring.yaml")
+    ocfg = load_config("owners.yaml")
+    _, gross_by_artist = grossing_index(grossing)
     cfg = scoring["publisher_scale"]
     fcfg, tcfg = load_config("funding.yaml"), scoring["tickets"]
     known = load_config("known_publishers.yaml")
@@ -310,10 +326,15 @@ def enrich_publishers(items: List[dict]) -> dict:
              "ratings_total": art["ratings_total"], "country": base,
              "games_count": art["games_count"], "max_app_ratings": art["max_app_ratings"],
              "top_app_name": art["top_app_name"],
+             "grossing_apps": sorted(gross_by_artist.get(str(app["artist_id"]), []), key=lambda a: a["best_rank"]),
              "source_url": f"https://apps.apple.com/us/developer/id{app['artist_id']}",
              "fetched_at": art["fetched_at"]}
         s.update(classify(s, cfg, known, portfolio))
-        f = funding_for(s["seller_name"], fcfg, tcfg)
+        o = resolve_owner(s["seller_name"], ocfg)
+        it["owner"] = o
+        if o.get("known_group") and s["scale"] != "voodoo":   # owned by an established group (owners.yaml)
+            s.update(scale="known_group", matched=o["owner"], why=f"Owned by {o['owner']}, an established group.")
+        f = funding_for(s["seller_name"], fcfg, tcfg, owner=o["owner"] if o["status"] == "resolved" else None)
         it["funding"] = f
         if f["total_usd"] is not None:
             it["metrics"]["total_funding_usd"] = f["total_usd"]

@@ -1,0 +1,235 @@
+# Who really owns an App Store seller account. Researched by hand (company registries, studio sites, privacy
+# policies, trade press); every entry cites its sources. Only an entry under `owners` resolves an owner:
+# an App Store item whose seller is absent, or listed under `unresolved`, is "owner unresolved" and cannot enter
+# the top (it stays in the feeds, tagged). Never guess: unknown stays unresolved.
+#   type: independent (the studio owns itself) | label (brand of a larger studio) | group (part of a group)
+#         | publisher (the seller is itself a publishing entity)
+# Funding is looked up for the OWNER first (config/funding.yaml), then for the seller name.
+
+evidence:   # used to read e-mail domains on the developer site / privacy policy (pipeline/owners.py)
+  generic_mail_domains: [gmail.com, googlemail.com, outlook.com, hotmail.com, live.com, yahoo.com, icloud.com, me.com,
+                         qq.com, 163.com, 126.com, foxmail.com, naver.com, daum.net, proton.me, protonmail.com,
+                         yandex.ru, mail.ru, gmx.com, aol.com]
+  third_party_domains: [apple.com, google.com, facebook.com, meta.com, unity3d.com, unity.com, applovin.com,
+                        ironsrc.com, is.com, adjust.com, appsflyer.com, mintegral.com, vungle.com, liftoff.io,
+                        bytedance.com, pangleglobal.com, chartboost.com, inmobi.com, digitalturbine.com, fyber.com,
+                        moloco.com, amazon.com, microsoft.com, firebase.com, gameanalytics.com, singular.net,
+                        kochava.com, branch.io, onesignal.com, sentry.io, termly.io, iubenda.com,
+                        privacypolicies.com, freeprivacypolicy.com, dpocentre.com, example.com, domain.com, email.com, sentry.wixpress.com,
+                        wixpress.com, w3.org, apps.apple.com, tiktok.com, snapchat.com, x.com, twitter.com,
+                        verisign.com, cloudflare.com, zohodesk.com, zendesk.com, freshdesk.com, helpshift.com,
+                        gdpr-rep.com, ftc.gov, ico.org.uk, cnil.fr, europa.eu, kvkk.gov.tr]
+
+owners:
+  - seller_aliases: [mobsmile games bilisim teknolojileri anonim sirketi]
+    owner: Mobsmile Games
+    type: independent
+    country: Türkiye
+    note: "Izmir studio, games offshoot of the Mobsmile app-development agency; founders Barış Sarıkaya and Serhat Aydın. No funding found."
+    sources:
+      - Mobsmile Games https://www.mobsmilegames.com
+      - Mobidictum https://mobidictum.com/tr/trap-master-squish-enemies-10-milyon-indirildi/
+    checked_at: 2026-12-07
+  - seller_aliases: [fire apps ltd]
+    owner: Lapse (Science Fiction)
+    type: group
+    country: United Kingdom
+    note: "Fire Apps Ltd (UK 16619762, inc. 2025-07-31): sole director and 75%+ owner Daniel Silvertown, co-founder of Lapse Ltd; frenzy's privacy policy names Lapse Ltd; site footer © Science Fiction."
+    sources:
+      - Companies House https://find-and-update.company-information.service.gov.uk/company/16619762/persons-with-significant-control
+      - Companies House https://find-and-update.company-information.service.gov.uk/company/12256780/officers
+      - yap.app privacy policy https://yap.app/privacy
+      - Science Fiction https://sci-fi.com
+    checked_at: 2026-12-07
+  - seller_aliases: [circle games teknoloji anonim sirketi]
+    owner: Circle Games
+    type: independent
+    country: Türkiye
+    note: "Istanbul studio founded 2024 (Göktürk Balıkcı, CEO); VC-backed, Tencent led its Series A."
+    sources:
+      - Circle Games https://circle.gs
+      - PocketGamer.biz https://www.pocketgamer.biz/circle-games-raises-25m-in-series-a-led-by-tencent/
+    checked_at: 2026-12-07
+  - seller_aliases: [combo yazilim anonim sirketi]
+    owner: Spyke Games
+    type: label
+    country: Türkiye
+    note: "Combo Games is Spyke Games' experimental label: the privacy policy's only contact is [email removed]; press credits Yarn Loop to Spyke."
+    sources:
+      - Combo privacy policy https://combo-games.net/pp.html
+      - Gamigion https://www.gamigion.com/yarn-loop-knit-puzzle-by-spyke-games-huge-hit-nobody-talks-about/
+      - PocketGamer.biz https://www.pocketgamer.biz/the-top-30-turkiye-game-makers-of-2026/
+    checked_at: 2026-12-07
+  - seller_aliases: ["fanatee, inc.", fanatee inc]
+    owner: Fanatee
+    type: independent
+    country: Brazil / USA
+    note: "Founded 2013, São Paulo and Miami offices, 140–200 staff (CodyCross). Privately held, no equity round found."
+    sources:
+      - Fanatee https://fanatee.com/about
+      - Built In https://builtin.com/company/fanatee
+    checked_at: 2026-12-07
+  - seller_aliases: [flow games bilisim yazilim ve pazarlama anonim sirketi]
+    owner: Flow Games
+    type: independent
+    country: Türkiye
+    note: "Istanbul studio founded 2024 (Mehmet Emin Taşcı, CEO), ~18 staff; Tencent led its $46M funding package."
+    sources:
+      - InvestGame https://investgame.net/news/tencent-leads-46m-round-in-flow-games-as-turkiye-out-raises-asia-pacific-and-north-america-in-mobile-game-funding/
+    checked_at: 2026-12-07
+  - seller_aliases: [grand games oyun ve yazilim anonim sirketi]
+    owner: Grand Games
+    type: independent
+    country: Türkiye
+    note: "Istanbul studio (Magic Sort!), VC-backed (Balderton)."
+    sources: ["Specter https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview"]
+    checked_at: 2026-12-03
+  - seller_aliases: [agave games bilisim yazilim ve pazarlama anonim sirketi]
+    owner: Agave Games
+    type: independent
+    country: Türkiye
+    note: "Istanbul studio (Find the Cat), VC-backed (Balderton, Felix Capital)."
+    sources: ["Specter https://app.tryspecter.com/companies/all/637cda3caab093538e2eae35/overview"]
+    checked_at: 2026-12-03
+  - seller_aliases: [locket labs inc]
+    owner: Locket Labs
+    type: independent
+    country: USA
+    note: "Makers of Locket Widget; VC-backed."
+    sources: ["TechCrunch https://techcrunch.com/2022/08/02/locket-app-that-lets-yor-post-photos-to-your-loved-ones-homescreens-raises-12-5m"]
+    checked_at: 2026-12-07
+  - seller_aliases: [amo, amo sas]
+    owner: amo
+    type: independent
+    country: France
+    note: "Paris startup founded by Antoine Martin (Zenly co-founder); VC-backed."
+    sources: ["Specter https://app.tryspecter.com/companies/all/63ec39541e6a68488a2a3e16/overview"]
+    checked_at: 2026-12-07
+
+  - seller_aliases: [dai nguyen]
+    owner: Dai Nguyen (DotFinger Games, solo developer)
+    type: individual
+    country: Vietnam
+    note: Individual developer account (trader address Thanh Xuan, Hanoi); copyright '© DotFinger Games'; about 5 apps. No company or parent found.
+    sources: ['App Store DK trader info https://apps.apple.com/dk/app/id1604603007']
+    checked_at: 2026-12-07
+  - seller_aliases: [cheer games ltd]
+    owner: Cheer Games (founders Emre Gercel, Kutay Koralturk, Berkay Ozturk, Ertan Unver)
+    type: independent
+    country: Spain (Barcelona team; UK company)
+    note: UK company 16589043 (inc. 17 Jul 2025); the four co-founders (ex-Lion Studios / AppLovin) are its directors; no person with significant control (no parent). $4.5M pre-seed led by Makers Fund (Mar 2026); ~11 people.
+    sources: ['Companies House https://find-and-update.company-information.service.gov.uk/company/16589043/officers', 'PocketGamer.biz https://www.pocketgamer.biz/cheer-games-raises-45m-pre-seed-to-build-puzzle-franchises']
+    checked_at: 2026-12-07
+  - seller_aliases: [savas ercan]
+    owner: Savaş Ercan (solo developer)
+    type: individual
+    country: Türkiye
+    note: 'Solo developer: the privacy policy says the app is ''developed, published and managed by Savaş Ercan''; EU trader record with a personal address in Samsun. No company or funding found.'
+    sources: ['Privacy policy https://decomytree.link/ios-privacy', 'App Store FR trader info https://apps.apple.com/fr/app/id6827675809']
+    checked_at: 2026-12-07
+  - seller_aliases: [mahesar iznan abdillah]
+    owner: Mahesar Iznan Abdillah (Mari Berkembang, solo developer)
+    type: individual
+    country: Indonesia
+    note: Indonesian Android engineer publishing his own games as Mari Berkembang (LinkedIn); seller site titled MariBerkembang.
+    sources: ['Seller site https://mahesariznan.github.io', 'LinkedIn https://id.linkedin.com/in/mahesariznan']
+    checked_at: 2026-12-07
+  - seller_aliases: [youngdal kim]
+    owner: TrueSoft (Kim Young-dal, Daegu)
+    type: individual
+    country: South Korea
+    note: Small Daegu studio run by CEO Kim Young-dal (business no. 299-03-01482); games Candle Knight, Devil Slayer, Piggy Go. No funding or parent found.
+    sources: ['TrueSoft https://truesoft.imweb.me/', 'App Store FR trader info https://apps.apple.com/fr/app/id6451179758']
+    checked_at: 2026-12-07
+  - seller_aliases: [ibrahim ozcan]
+    owner: İbrahim Özcan (CoreOrbits / Blaze Games, solo developer)
+    type: individual
+    country: Türkiye (inferred from Turkish-language sites; no registry record)
+    note: Individual seller account also publishing GamerPad, Spotless and PurrLand (CoreOrbits); Mesai is branded Blaze Games. No company or funding found.
+    sources: ['Mesai https://mesai.appscreenstudio.com', 'CoreOrbits https://www.coreorbits.com']
+    checked_at: 2026-12-07
+  - seller_aliases: [arctical intelligence ltd]
+    owner: Arctical Intelligence Ltd (Muhammed Hamza Kocatürk)
+    type: independent
+    country: United Kingdom (founder resident in Türkiye)
+    note: UK company 17089687, incorporated 13 Mar 2026; sole director and 75%+ owner Muhammed Hamza Kocatürk. Turkish-market sims and utilities. No funding found.
+    sources: ['Companies House https://find-and-update.company-information.service.gov.uk/company/17089687/persons-with-significant-control']
+    checked_at: 2026-12-07
+  - seller_aliases: [new chat inc.]
+    owner: New Chat Inc. (Devin Doty)
+    type: independent
+    country: USA
+    note: New York startup behind setlog; founder-CEO Devin Doty (ex-Snapchat); seed backed by Z Venture Capital (amount not disclosed).
+    sources: ['PR Times (ZVC seed) https://prtimes.jp/main/html/rd/p/000000135.000041941.html', 'Dealroom https://app.dealroom.co/companies/new_chat']
+    checked_at: 2026-12-07
+  - seller_aliases: [bumpy inc.]
+    owner: Bumpy Inc. (Mark Prutskyi, Valentyn Berehovyi)
+    type: independent
+    country: Ukraine
+    note: Founder-run dating startup (CEO Mark Prutskyi, CTO Valentyn Berehovyi); ~7 staff in 2022, no outside funding then.
+    sources: ['dev.ua https://dev.ua/en/news/zminyly-nazvu-tomu-shcho-vyiavylosia-shcho-vona-oznachaie-supersupertrakh-yak-aitishnyk-z-khartsyzka-zarobliaie-shchomisiatsia-13-000-zavdiaky-deitynh-startapu', 'Crunchbase https://crunchbase.com/organization/bumpy']
+    checked_at: 2026-12-07
+  - seller_aliases: [makromusic inc.]
+    owner: makromusic (Ataberk Özaydın)
+    type: independent
+    country: Türkiye
+    note: Istanbul startup founded 2020 by Ataberk Özaydın (CEO) and co-founders; angel and seed rounds (Nov 2024 seed at a $15M valuation, Q Angels); ~$2M raised per CB Insights.
+    sources: ['Forbes Türkiye https://www.forbes.com.tr/dergi/genc-ceo-ataberk-ozaydin-in-z-kusagina-ilham-veren-makromusic-hikayesi', 'CB Insights https://www.cbinsights.com/company/makromusic']
+    checked_at: 2026-12-07
+  - seller_aliases: [construct technology pte. ltd.]
+    owner: Construct Technology (Litmatch; Ju Lele)
+    type: independent
+    country: Singapore / China
+    note: 'VC-backed startup: the Singapore entity owns Shanghai Construct Tech (founded 2019), founder-CEO Ju Lele (53.81%); investors GSR Ventures, DCM (amounts not disclosed).'
+    sources: ['36Kr https://pitchhub.36kr.com/project/2144465325753604', 'GSR Ventures https://gsrventuresglobal.com/details/litmatch', 'CB Insights https://www.cbinsights.com/company/litmatch']
+    checked_at: 2026-12-07
+  - seller_aliases: [hellospace technology pte. ltd.]
+    owner: Hello Group (formerly Momo, Nasdaq MOMO)
+    type: label
+    known_group: true
+    country: China (Singapore entity)
+    note: 'Overseas entity of Hello Group: Amar is listed among its brands; the seller site loads Hello Group CDN assets and gives [email removed] as contact.'
+    sources: ['Hello Group brands https://en.hellogroup.com/our-brands', 'Seller site https://farah.chat/']
+    checked_at: 2026-12-07
+
+unresolved:   # researched, owner not identified
+  - seller: HAPPIBITS TECHNOLOGIES PTE. LTD.
+    note: Singapore company UEN 202029436N (inc. 2020, games publishing), registered c/o a corporate-secretary firm; directors and shareholders not found in free sources.
+    sources: ['Happibits privacy https://game.happibits.com/privacy.html', 'RecordOwl https://recordowl.com/search?name=happibits']
+    checked_at: 2026-12-07
+  - seller: Guangzhou SmallStep Information Technology Co., Ltd
+    note: 广州市小步信息科技有限公司, founded 2019 per its site; shareholders and legal representative not verified (no registry record found).
+    sources: ['SmallStep https://www.smallstepinfo.com/']
+    checked_at: 2026-12-07
+  - seller: ROOFTOP GAMES OYUN TEKNOLOJILERI ANONIM SIRKETI
+    note: Ankara puzzle studio (ODTÜ Teknokent, 15M+ downloads); founders and shareholders not found.
+    sources: ['Rooftop Games https://rooftopgames.com.tr/about']
+    checked_at: 2026-12-07
+  - seller: Arcloom., Ltd.
+    note: Registered in Wuhan, China (privacy policy, trader address); hybrid-casual catalogue; Chinese registered name and shareholders not found.
+    sources: ['Arcloom privacy https://arcloom.com/privacy.html']
+    checked_at: 2026-12-07
+  - seller: PICKCEL GAMES OYUN VE YAZILIM ANONIM SIRKETI
+    note: Istanbul joint-stock company (Şişli), 5 hybrid-casual puzzle games; no parent found, but founders and shareholders not found either (no press, LinkedIn or registry hit).
+    sources: ['Pickcel Games https://pickcelgames.com/privacy', 'App Store FR trader info https://apps.apple.com/fr/app/id6818054527']
+    checked_at: 2026-12-07
+  - seller: NETSTAR PTE. LTD.
+    note: 'PartyHero''s privacy policy names Ujoy Technology Pte Ltd at BIGO Technology''s Singapore address and mentions ''Bigo Services'': likely BIGO / JOYY, but no filing confirms it.'
+    sources: ['PartyHero privacy policy https://activity.fhsg.club/live/about/policy-partyhero.html']
+    checked_at: 2026-12-07
+  - seller: HURELAX PTE. LTD.
+    note: "Brand Nebula Studio, 6 Raffles Quay, Singapore, founded June 2024. Website code hints at Hungry Studio (Block Blast!) but nothing confirms it. Next step: ACRA BizFile (shareholders, directors)."
+    sources: ["HURELAX https://www.hurelax.com/privacy-policy"]
+    checked_at: 2026-12-07
+  - seller: GAME SPARK PTE. LTD.
+    note: "6 Raffles Quay #14-06, Singapore (shared registered-office address); gamespark.net registered via Alibaba Cloud. Parent not found."
+    sources: ["Google Play https://play.google.com/store/apps/details?id=com.gamespark.topking.gp"]
+    checked_at: 2026-12-07
+  - seller: Faith Mobile Limited
+    note: "Hong Kong (Tsim Sha Tsui), artist name Lumi Games, free Outlook support address, 13 volume puzzle titles. Team and owners not found."
+    sources: ["Faith Mobile https://faithmobile.online/"]
+    checked_at: 2026-12-07
+  - seller: VoyagerOne Distribution Limited
+    note: "Multi-brand distributor (Matchrella, Walgames, Carolgames; earlier Westlake Technologies, Singapore). Parent group and developers not found."
+    sources: ["Carolgames https://www.carolgames.com/en/article/privacy_policy"]
+    checked_at: 2026-12-07

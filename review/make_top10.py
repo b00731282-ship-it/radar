@@ -45,13 +45,25 @@ out = [f"# Voodoo Radar — top 10 review",
        f"*(AI summary)* was written by the LLM from the item's measured data only.",
        ""]
 if rv:
-    out += [f"## Analyst review ({rv.get('reviewed_at')}, {rv.get('reviewer')})", "", rv.get("summary", "").strip(), "",
-            "**Look at first:**", ""]
+    out += [f"## Analyst review of the previous top 10 ({rv.get('reviewed_at')}, {rv.get('reviewer')})", "",
+            rv.get("summary", "").strip(), "", "**Look at first (as of the review):**", ""]
     out += [f"{n}. {p}" for n, p in enumerate(rv.get("priorities", []), 1)]
-    out += ["", "| # | Item | Proposed lever | Analyst verdict | One-line reason |", "|---|---|---|---|---|"]
+    by_app = {str(i["_extra"].get("app_id")): i for i in items if i["_extra"].get("app_id")}
+    top_ids = {str(i["_extra"].get("app_id")) for i in top}
+    gone = [(by_app.get(a), r) for a, r in reviews.items() if a not in top_ids]
+    if gone:
+        out += ["", "**Reviewed items no longer in the top, and the rule that removed them:**", "",
+                "| Item | Analyst verdict | Now |", "|---|---|---|"]
+        for i, r in gone:
+            now = (i.get("exclusion") or "below the top 10") if i else "no longer in the charts"
+            out.append(f"| {esc(i['name'] if i else '?')} | {r['verdict']} | {esc(now)} |")
+    out += ["", "## Current top 10", "", "| # | Item | Owner | Proposed lever | Analyst verdict | One-line reason |",
+            "|---|---|---|---|---|---|"]
     for k, i in enumerate(top, 1):
         r = reviews.get(str(i["_extra"].get("app_id")), {})
-        out.append(f"| {k} | {esc(i['name'])} | {i['voodoo_lever']} | **{r.get('verdict', '—')}** | {esc(r.get('justification', ''))} |")
+        own = (i.get("owner") or {}).get("owner", "—")
+        out.append(f"| {k} | {esc(i['name'])} | {esc(own)} | {i['voodoo_lever']} | **{r.get('verdict', 'not reviewed yet')}** | "
+                   f"{esc(r.get('justification', ''))} |")
     out += ["", "---", ""]
 out += [
        "| # | Item | Publisher | Lever | Ticket | Score |",
@@ -78,6 +90,33 @@ for k, i in enumerate(top, 1):
         out.append(f"- **Weighted rating:** {rt.get('weighted')} over {rt.get('ratings_count') or 0:,} ratings (US+GB+FR)")
     if m.get("discovered_in"):
         out.append(f"- **Discovered in:** {', '.join(m['discovered_in'])}")
+    g = m.get("top_grossing")
+    gp = [a for a in pd.get("grossing_apps") or [] if str(a["app_id"]) != str(i["_extra"].get("app_id"))]
+    out.append("- **Top-grossing (Games, US/GB/FR/KR/TR/VN):** "
+               + (f"#{g['best_rank']} {g['country']} (all: {', '.join(f'{c} #{r}' for c, r in g['ranks'].items())})"
+                  if g else "not in a top-grossing chart")
+               + (" · publisher's other apps: " + ", ".join(f"{a['name']} #{a['best_rank']} {a['country']}" for a in gp[:3])
+                  if gp else ""))
+    o = i.get("owner")
+    if o:
+        out += ["", "**Owner**", ""]
+        if o["status"] == "resolved":
+            out.append(f"- **{o['owner']}** ({o['type']}, {o.get('country')}): {o.get('note') or ''}")
+            out += [f"- Source: {md_source(x)}" for x in o.get("sources", [])]
+        else:
+            out.append(f"- **unresolved** — {o.get('note')}")
+        if o.get("entity_country"):
+            out.append(f"- Entity country: {o['entity_country']}")
+        ev = o.get("evidence") or {}
+        if ev:
+            links = [f"[{lbl}]({ev[k]})" for k, lbl in (("developer_site", "developer site"), ("privacy_policy", "privacy policy")) if ev.get(k)]
+            out.append(f"- Evidence (collected {ev['fetched_at'][:10]}): {' · '.join(links) or 'no links on the App Store page'}"
+                       + (f" · contact e-mails: {', '.join(ev['emails'][:5])}" if ev.get("emails") else ""))
+        for d in o.get("foreign_contact_domains") or []:
+            out.append(f"- ⚠ Contact on another company's domain: **{d}**")
+    if i.get("strategic_round"):
+        sr = i["strategic_round"]
+        out.append(f"- ⚠ Recently funded by strategic: {', '.join(sr['investors'])} ({sr['date']})")
     out += ["", f"**Why it matters** *(AI summary)*: {i['why_voodoo']}", "",
             "| Sub-score | Weight | Value | Basis | Justification |", "|---|---|---|---|---|"]
     for key, label in SUBS:
@@ -114,7 +153,7 @@ for k, i in enumerate(top, 1):
             if r.get(key):
                 out.append(f"- **{label}:** {r[key]}")
         out += ["", f"**Lever ({i['voodoo_lever']}) — credible?** {r['lever_judgement']}", ""]
-        out.append("**\"Why it matters\" wording:** " + (r.get("wording_issues") or "no unsourced superlative or generic phrase."))
+        out.append("**\"Why it matters\" wording (sentence as reviewed; it may have been regenerated since):** " + (r.get("wording_issues") or "no unsourced superlative or generic phrase."))
         if r.get("rewrite"):
             out += ["", f"> Proposed rewrite: *{r['rewrite']}*"]
         out += ["", f"**Analyst verdict: {r['verdict']}** — {r['justification']}", "", "Sources:", ""]

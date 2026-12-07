@@ -27,6 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import DATA, load_config, norm_name, now_iso  # noqa: E402
 from enrich import enrich, has_credentials  # noqa: E402
+import grossing  # noqa: E402
+import owners  # noqa: E402
 from publishers import enrich_publishers  # noqa: E402
 from score import score_all, select_top  # noqa: E402
 from sources import appstore, betalist, hackernews, producthunt  # noqa: E402
@@ -113,6 +115,14 @@ def print_top(items: list, n: int) -> None:
         rt = i.get("rating") or {}
         disc = i["metrics"].get("discovered_in") or []
         print(f"      publisher: {i.get('publisher') or '—'} ({size}) · {i['category']}")
+        o = i.get("owner")
+        if o:
+            print(f"      owner: {o['owner']}" + (f" ({o['type']}, {o.get('country')})" if o["status"] == "resolved" else "")
+                  + (f" · entity country: {o['entity_country']}" if o.get("entity_country") else ""))
+        g = i["metrics"].get("top_grossing")
+        gp = [a for a in pd.get("grossing_apps") or [] if str(a["app_id"]) != str(i["_extra"].get("app_id"))]
+        print("      top-grossing: " + (f"#{g['best_rank']} {g['country']} (Games)" if g else "not in a top-grossing chart")
+              + (f" · publisher's other grossing apps: " + ", ".join(f"{a['name'][:25]} #{a['best_rank']} {a['country']}" for a in gp[:2]) if gp else ""))
         if i.get("source") == "appstore":
             print(f"      rating: {rt.get('weighted') if rt.get('weighted') is not None else 'n/a'} "
                   f"(weighted over {rt.get('ratings_count') or 0:,} ratings, US+GB+FR) · discovered in: {', '.join(disc)}")
@@ -186,7 +196,7 @@ def main() -> int:
             it.pop("rating", None)
             for k in ("llm", "score", "top_eligible", "category", "relevant", "why_voodoo", "voodoo_lever",
                       "publisher_data", "publisher", "tags", "lever_rule_violation", "voodoo_portfolio",
-                      "funding", "exclusion"):
+                      "funding", "exclusion", "owner", "strategic_round"):
                 it.pop(k, None)
             if it.pop("tagline_is_ai", False):
                 it["tagline"] = ""
@@ -246,10 +256,31 @@ def main() -> int:
 
     items.sort(key=lambda i: i["seen_at"], reverse=True)
     t0 = time.time()
-    pst = enrich_publishers(items)
+    gcfg = load_config("scoring.yaml")["top_grossing"]
+    if args.no_fetch or args.offline:
+        gr = grossing.load()
+        print(f"  top-grossing: reused cached charts of {(gr or {}).get('fetched_at')}")
+    else:
+        gr = grossing.fetch(gcfg["countries"], gcfg["limit"])
+        print(f"  top-grossing: {len(gr['charts'])}/{len(gcfg['countries'])} charts"
+              + (f", errors: {gr['errors']}" if gr["errors"] else ""))
+    status["appstore_top_grossing"] = {"ok": bool(gr) and not gr.get("errors"), "fetched_at": (gr or {}).get("fetched_at"),
+                                       "countries": list((gr or {}).get("charts", {}))}
+    n_g = grossing.annotate(items, gr)
+    print(f"  top-grossing: {n_g} radar items found in a chart")
+    pst = enrich_publishers(items, gr)
     status["appstore_publishers"] = {"ok": not pst["errors"], **pst, "seconds": round(time.time() - t0, 1)}
     print(f"  publishers (iTunes Lookup): {pst}")
     assign_publisher(items)
+    # Owner evidence (App Store page, developer site, privacy policy) for App Store items with a target lever
+    cand = [i for i in items if i.get("publisher_data") and ((i["publisher_data"].get("lever_rule") or {}).get("lever")
+                                                             not in (None, "Market signal", "No clear Voodoo lever"))]
+    if not args.offline:
+        t0 = time.time()
+        ost = owners.collect_evidence(cand)
+        status["owner_evidence"] = {"ok": ost["errors"] == 0, **ost, "seconds": round(time.time() - t0, 1)}
+        print(f"  owner evidence: {ost} for {len(cand)} candidate apps")
+    owners.apply_evidence(items)
 
     offline = args.offline or not has_credentials()
     if offline and not args.offline:
