@@ -235,3 +235,18 @@ new review prompt (r3, every section item re-reviewed, 10 rewrites re-reviewed):
   per run (young games daily, older games every 7 days), +~40 s.
 - v1.1 run: 6.7 min, $0.054. Grounding check: 3 alerts, all on old cached "why" sentences of items outside the
   sections (CashFlicks "Short-drama", Garena "#92" whose top-grossing rank has moved since the why was written).
+
+## v1.2 (8 Dec 2026): calibrated Play velocity
+
+- The ratio compares App Store ratings on US+GB+FR with Play installs worldwide. Local games (TR/VN/KR) have almost no
+  US+GB+FR ratings, so their pairs give a ratio near 0; the median keeps them from dominating, but a local Play-only
+  game's equivalent ratings/day reads like "what an international game with those installs would show". This is
+  an estimate (labelled), not a measure.
+- Pair matching relies on the Play chart entry merged into the App Store item or play.py's match; a wrong match gives
+  a wild ratio (Smash Fest! 3.7 ratings per install); the median absorbs it.
+- Genres with < 5 pairs (Arcade, Strategy, Sports, Racing, ...) use the all-games median.
+- The cap (2 Play-only games in the Publishing top 5) is a rule, not a measure: it stays until Play-only games have a
+  traction scope.
+- Agave Plus → Agave Games is inferred from app identifiers, not from a public source: revert in owners.yaml if a
+  source says otherwise.
+

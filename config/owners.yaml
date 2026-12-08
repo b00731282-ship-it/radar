@@ -91,6 +91,16 @@ owners:
     note: "Istanbul studio (Find the Cat), VC-backed (Balderton, Felix Capital)."
     sources: ["Specter https://app.tryspecter.com/companies/all/637cda3caab093538e2eae35/overview"]
     checked_at: 2026-12-03
+  - seller_aliases: [agave plus bilisim yazilim ve pazarlama anonim sirketi, agave plus]
+    owner: Agave Games
+    type: label
+    country: Türkiye
+    note: "Agave Plus Bilişim Yazılım ve Pazarlama A.Ş. (Istanbul) publishes under Agave Games' own app identifiers: com.agavegames.hexaword (Hexa Word!, App Store), com.agavegames.wordsort and com.agavegames.seekandspot (Google Play); same legal-name pattern as Agave Games Bilişim Yazılım ve Pazarlama A.Ş. No public statement of the link found (press, Agave Plus site): label inferred from those identifiers, 8 Dec 2026."
+    sources:
+      - App Store https://apps.apple.com/us/app/hexa-word/id6820968108
+      - Google Play https://play.google.com/store/apps/details?id=com.agavegames.wordsort
+      - Agave Plus https://agaveplus.games
+    checked_at: 2026-12-08
   - seller_aliases: [locket labs inc]
     owner: Locket Labs
     type: independent

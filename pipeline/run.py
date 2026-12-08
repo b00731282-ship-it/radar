@@ -109,6 +109,10 @@ def print_sections(items: list) -> None:
         sec = secs[key]
         thr = f", score ≥ {sec['min_score']}" if key != "relationships" else ""
         print(f"\n■ {sec['title']}: {len(sec['items'])} (max {sec['max']}{thr})")
+        if key == "publishing":
+            for it in items:
+                if (it.get("section") or {}).get("capped"):
+                    print(f"   (capped, not shown: {it['name'][:40]} [{it['section']['score']}] — {it['section']['capped']})")
         for k, r in enumerate(sec["items"], 1):
             ts = (r.get("traction_scope") or {})
             head = (f"  {k}. [{r['section_score']}] {r['name'][:38]} — owner: {r['owner']} · source {r['data_source']}"
@@ -360,10 +364,19 @@ def main() -> int:
     print(f"  publishers (iTunes Lookup): {pst}")
     assign_publisher(items)
     ocfg = load_config("owners.yaml")
+    _fcfg, _tcfg = load_config("funding.yaml"), load_config("scoring.yaml")["tickets"]
     import play_only                       # v1.1: Google Play-only items, owner from the Play developer (owners.yaml,
     for it in items:                       # a person's name → solo developer, else the developer account, inferred)
         if play_only.is_play_only(it):
             it["owner"] = play_only.resolve_owner(it, ocfg)
+            # v1.2: verified funding of the owner (funding.yaml), as for App Store sellers (Agave Plus → Agave Games)
+            if it["owner"].get("status") == "resolved":
+                from publishers import funding_for
+                f = funding_for(((it.get("_extra") or {}).get("play_details") or {}).get("developer"), _fcfg,
+                                _tcfg, owner=it["owner"]["owner"])
+                if f.get("status") == "verified":
+                    it["funding"] = f
+                    it["metrics"]["total_funding_usd"] = f["total_usd"]
     import prefilter
     from enrich import _load_cache
     pfs = prefilter.apply(items, load_config("scoring.yaml"), _load_cache())
@@ -396,6 +409,14 @@ def main() -> int:
         pst2 = play_only.refresh(pog, offline=args.offline, refresh_days=pcfg["play_only"]["stats_refresh_days"])
         status["play_only"] = {"ok": not pst2["errors"], **pst2, "seconds": round(time.time() - t0, 1)}
         print(f"  google play-only games: {status['play_only']}", flush=True)
+        # v1.2: their installs/day → equivalent App Store ratings/day (ratio by genre, games on both stores)
+        import play_calibration
+        t0 = time.time()
+        cal = play_calibration.calibrate(items, load_config("scoring.yaml")["momentum"]["play_calibration"],
+                                         offline=args.offline)
+        (DATA / "play_calibration.json").write_text(json.dumps(cal.pop("pair_list"), indent=1, ensure_ascii=False))
+        status["play_calibration"] = {"ok": cal["pairs"] > 0, **cal, "seconds": round(time.time() - t0, 1)}
+        print(f"  play calibration: {status['play_calibration']}", flush=True)
     score_all(items)
     # Google Play installs of the Publishing candidates (matched listings only), then the company behind a
     # person-named seller when the matched Play developer names one; re-score (owner type may change)

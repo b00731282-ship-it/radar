@@ -70,16 +70,14 @@ def _velocity_points(it: dict, m: dict, local: bool = False) -> Optional[dict]:
     lb = v.get("local_best") if local else None
     pv = it.get("play_velocity") or {}
     gp = pv.get("installs_per_day") or (it.get("_extra") or {}).get("play_installs_per_day")
-    if rpd is None and not lb and gp:          # Google Play-only item: installs/day, its own scale (source Google Play)
-        rc_p = (pv.get("recent") or {})
-        if rc_p.get("installs_per_day") is not None:
-            gp, why = rc_p["installs_per_day"], (f"{rc_p['installs_per_day']:,.0f} installs/day over the last "
-                                                 f"{rc_p['interval_days']} days ({pv['installs_basis']}, Google Play)")
-        else:
-            basis = pv.get("installs_basis") or (it.get("_extra") or {}).get("play_installs_basis") or "installs bucket lower bound"
-            why = f"{gp:,.0f} installs/day since release ({basis}, Google Play)"
-        pts = _clamp(m["play_installs_base"] + m["play_installs_log_mult"] * math.log10(max(gp, 1)))
-        return {"value": pts, "why": why}
+    if rpd is None and not lb and gp:          # Google Play-only item (v1.2): installs/day → equivalent ratings/day
+        eq = pv.get("equivalent")
+        if not eq:                              # no calibration available: not scored on an uncalibrated scale
+            return None
+        from genre_norm import adjusted
+        x, gn = adjusted(pv, eq["ratings_per_day"])
+        pts = _clamp(m["velocity_momentum_base"] + m["velocity_momentum_log_mult"] * math.log10(max(x, 0.1)))
+        return {"value": pts, "why": eq["why"] + gn + " (Google Play)"}
     if rpd is None and not lb:
         return None
     from genre_norm import adjusted
@@ -308,6 +306,9 @@ def build(items: List[dict], cfg: Optional[dict] = None, analyst: Optional[Dict[
         c = sc[name]
         pool.sort(key=lambda i: i["section"]["score"], reverse=True)
         chosen, owners, per_src = [], set(), {}
+        # v1.2: Play-only games (traction scope unknown: worldwide Play ratings) capped in the Publishing top
+        unk_cap = (c.get("play_only") or {}).get("max_in_section_unknown_scope") if name == "publishing" else None
+        n_unk = 0
         for it in pool:
             if len(chosen) >= c["max"]:
                 break
@@ -317,6 +318,12 @@ def build(items: List[dict], cfg: Optional[dict] = None, analyst: Optional[Dict[
             who = owner_identified(it)
             if who in owners or per_src.get(it["source"], 0) >= src_cap.get(it["source"], c["max"]):
                 continue
+            unk = (it.get("traction_scope") or {}).get("scope") == "unknown" and it.get("source") == "googleplay"
+            if unk_cap is not None and unk and n_unk >= unk_cap:
+                it["section"]["capped"] = (f"Publishing already holds {unk_cap} Google Play-only games whose traction "
+                                           "scope is unknown (cap)")
+                continue
+            n_unk += unk
             owners.add(who)
             per_src[it["source"]] = per_src.get(it["source"], 0) + 1
             chosen.append(it)

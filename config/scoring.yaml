@@ -57,11 +57,13 @@ monetization_headroom:
   # unknown -> n/a
 
 momentum:
-  # Google Play-only items (Publishing section only): velocity points = base + mult × log10(installs/day), where
-  # installs/day = lower bound of the installs bucket / days since release. Own scale, never mixed with ratings:
-  # 100/day → 50, 1,000/day → 65, 10,000/day → 80, 100,000/day → 95.
-  play_installs_base: 20
-  play_installs_log_mult: 15
+  # Google Play-only items (v1.2): installs/day × App Store ratings per Play install (median by Play genre over the
+  # games on both stores, pipeline/play_calibration.py) = equivalent ratings/day, then the App Store formulas below.
+  # (v1.1 had its own installs scale, 20 + 15 × log10(installs/day): removed, it was never calibrated.)
+  play_calibration:
+    min_pairs: 5          # a Play genre needs ≥ 5 games on both stores, else the all-games median ratio
+    min_age_days: 7       # both listings ≥ 7 days old (a 2-day-old ratio is noise)
+    refresh_days: 7       # Play realInstalls of the paired games re-read weekly (the ratio moves slowly)
   # App Store: rank 1 = 100, rank 25 = 40 (linear)
   chart_rank_top: 100
   chart_rank_floor: 40
@@ -234,6 +236,7 @@ sections:
       enabled: true
       stats_refresh_days: 1      # realInstalls and ratings re-read once a day (velocity, snapshots)
       max_catalogue_reads: 25    # developer catalogues read per run for the "pending" ones, best section score first
+      max_in_section_unknown_scope: 2   # v1.2: at most 2 Play-only games (traction scope unknown) in the Publishing top 5
     play_scale:                  # size of a Play-only developer, from its Google Play catalogue (apps, best OTHER app)
       indie: {max_apps: 3, max_best_other_installs: 1000000}
       small: {max_apps: 15, max_best_other_installs: 10000000}   # 10M = the Play "real hit" used everywhere else

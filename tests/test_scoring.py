@@ -666,6 +666,9 @@ class TestV11(unittest.TestCase):
         it["owner"] = resolve_owner(it, {"owners": [], "unresolved": []})
         it["play_velocity"] = velocity(it, {"real_installs": installs, "ratings": ratings},
                                        [], datetime(2026, 12, 8, tzinfo=timezone.utc))
+        from play_calibration import build_table, equivalent
+        it["play_velocity"]["equivalent"] = equivalent(it["play_velocity"], build_table(
+            [{"genre": "Casual", "ratio": 0.003}] * 5, 5), "Casual")
         it["play"] = {"status": "matched", "real_installs": installs, "min_installs": 100000}
         it["studio"] = {"catalogue": catalogue} if catalogue else None
         from play_only import apply_catalogue
@@ -678,7 +681,7 @@ class TestV11(unittest.TestCase):
         self.assertEqual(it["owner"]["status"], "resolved")
         self.assertEqual(it["owner"]["basis"], "Google Play developer account")
         self.assertEqual(it["score"]["momentum"]["basis"], "data (Google Play)")
-        self.assertIn("Google Play ratings/day", it["score"]["momentum"]["why"])
+        self.assertIn("equivalent ratings/day (estimate)", it["score"]["momentum"]["why"])
         self.assertEqual(it["play_publisher"]["scale"], "indie")
         self.assertEqual(it["score"]["acquirability"]["basis"], "data (Google Play)")
         self.assertGreaterEqual(it["score"]["coverage"], 0.6)
@@ -742,3 +745,48 @@ class TestV11(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TestV12(unittest.TestCase):
+    """v1.2: Play installs/day → equivalent App Store ratings/day, cap of Play-only games in Publishing."""
+
+    def test_ratio_and_table(self):
+        from play_calibration import build_table, ratio_for, ratio_of
+        self.assertAlmostEqual(ratio_of(10, 10000, 10), 0.01)       # 10 ratings/day ÷ 1,000 installs/day
+        self.assertIsNone(ratio_of(10, 0, 10))
+        pairs = [{"genre": "Puzzle", "ratio": r} for r in (0.01, 0.02, 0.03, 0.04, 0.05)] + \
+                [{"genre": "Word", "ratio": 0.1}]
+        t = build_table(pairs, 5)
+        self.assertAlmostEqual(ratio_for(t, "Puzzle")["ratio"], 0.03)
+        self.assertEqual(ratio_for(t, "Word")["genre"], "all games")   # 1 pair < 5: all-games median
+        self.assertAlmostEqual(ratio_for(t, "Word")["ratio"], 0.035)
+        self.assertEqual(t["small_genres"], {"Word": 1})
+
+    def test_equivalent_prefers_recent(self):
+        from play_calibration import build_table, equivalent
+        t = build_table([{"genre": "Casual", "ratio": 0.002}] * 5, 5)
+        eq = equivalent({"installs_per_day": 1000, "installs_basis": "realInstalls"}, t, "Casual")
+        self.assertEqual(eq["ratings_per_day"], 2.0)
+        self.assertFalse(eq["recent"])
+        eq = equivalent({"installs_per_day": 1000, "installs_basis": "realInstalls",
+                         "recent": {"installs_per_day": 5000, "interval_days": 2.0}}, t, "Casual")
+        self.assertEqual(eq["ratings_per_day"], 10.0)
+        self.assertIn("estimate", eq["why"])
+
+    def test_play_only_without_calibration_has_no_velocity(self):
+        from sections import _velocity_points
+        it = item(name="P", source="googleplay", charts={})
+        it["play_velocity"] = {"installs_per_day": 50000}
+        self.assertIsNone(_velocity_points(it, CFG["momentum"], local=True))
+
+    def test_cap_play_only_in_publishing(self):
+        from sections import build
+        tv = TestV11()
+        games = []
+        for k in range(4):
+            g = tv._play_only(catalogue={"apps": 2, "best_other_app": {"min_installs": 50000}}, dev=f"Dev {k}")
+            g["id"], g["name"] = f"gp{k}", f"Game {k}"
+            games.append(g)
+        secs = build(games, CFG, analyst={})
+        self.assertEqual(len(secs["publishing"]), 2)
+        self.assertTrue(any("cap" in (g["section"].get("capped") or "") for g in games))

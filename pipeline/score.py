@@ -80,20 +80,24 @@ def momentum(item: dict, c: dict) -> dict:
             reasons.append(why)
 
     pv = item.get("play_velocity")
-    if pv and item.get("source") == "googleplay" and not parts:
-        # v1.1: Play-only game — momentum from its Google Play ratings/day (worldwide), same formula as the App Store
-        # ratings velocity; the Play chart rank itself is never scored.
-        rec = pv.get("recent") or {}
-        rpd = rec.get("ratings_per_day") if rec.get("ratings_per_day") is not None else pv.get("ratings_per_day")
-        if rpd is not None:
-            k, best = min(dc.items(), key=lambda kv: kv[1]["rank"]) if dc else ("—", {"rank": None})
-            v = c["velocity_momentum_base"] + c["velocity_momentum_log_mult"] * math.log10(max(rpd, 1))
-            why = ((f"{rpd:,} Google Play ratings/day over the last {rec['interval_days']} days" if rec.get("ratings_per_day")
-                    is not None else f"{rpd:,} Google Play ratings/day since release ({pv['ratings_worldwide']:,} "
-                                     f"ratings, worldwide, {pv['days_since_release']} days)")
-                   + f" (found via #{best['rank']} on {k}, rank not scored)")
-            parts.append(v)
-            reasons.append(why)
+    eq = (pv or {}).get("equivalent")
+    if eq and item.get("source") == "googleplay" and not parts:
+        # v1.2: Play-only game — Google Play installs/day converted into equivalent App Store ratings/day (ratio per
+        # genre measured on games on both stores, play_calibration.py), then the same formula as App Store
+        # discovery items (genre normalisation, cap on lifetime velocity of old apps). The Play rank is never scored.
+        from genre_norm import adjusted
+        k, best = min(dc.items(), key=lambda kv: kv[1]["rank"]) if dc else ("—", {"rank": None})
+        x, gn = adjusted(pv, eq["ratings_per_day"])
+        v = c["velocity_momentum_base"] + c["velocity_momentum_log_mult"] * math.log10(max(x, 1))
+        why = f"{eq['why']}{gn} (found via #{best['rank']} on {k}, rank not scored)"
+        age = pv.get("days_since_release")
+        if not eq.get("recent") and (age is None or age > c["discovery_lifetime_velocity_max_days"]) \
+                and v > c["discovery_old_app_momentum_cap"]:
+            v = c["discovery_old_app_momentum_cap"]
+            why += (f"; capped at {c['discovery_old_app_momentum_cap']}: lifetime velocity of an app older than "
+                    f"{c['discovery_lifetime_velocity_max_days']} days")
+        parts.append(v)
+        reasons.append(why)
 
     if not parts:
         if dc:
