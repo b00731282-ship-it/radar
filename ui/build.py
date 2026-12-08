@@ -55,6 +55,49 @@ def store_name(item, src):
     return item["name"], None
 
 
+def _is_site(u):
+    return isinstance(u, str) and u.startswith(("http://", "https://")) and not any(
+        h in u for h in ("apps.apple.com", "play.google.com", "tryspecter.com", "dealroom.co"))
+
+
+def studio_site(item, src):
+    """The owner's website as data/ records it, else None (never guessed from an email or privacy domain).
+
+    Order: a hand-researched owner source labelled with the owner's own name ("Mobsmile Games https://..."),
+    the developer site on the App Store product page, the Google Play listing's developer website,
+    then (Play-only owners) the bare URL the owner record cites besides the listing.
+    """
+    owner = src.get("owner") or {}
+    shortname = (item.get("owner") or "").split(" (")[0].strip().lower()
+    sources = owner.get("sources") or []
+    for s in sources:
+        label, _, url = str(s).rpartition(" ")
+        if label.strip().lower() == shortname and _is_site(url):
+            return url
+    ev = (owner.get("evidence") or {}).get("developer_site")
+    if _is_site(ev):
+        return ev
+    pw = (src.get("play") or {}).get("developer_website")
+    if _is_site(pw):
+        return pw
+    if src.get("source") == "googleplay":
+        for s in sources:
+            if " " not in str(s) and _is_site(s):
+                return s
+    return None
+
+
+def play_chart_countries(src):
+    """Countries of the Google Play charts the item is in, best rank first (from metrics.play_charts)."""
+    best = {}
+    for key, v in ((src.get("metrics") or {}).get("play_charts") or {}).items():
+        parts = key.split(":")
+        if len(parts) >= 2 and len(parts[1]) == 2 and isinstance(v, dict) and v.get("rank") is not None:
+            cc = parts[1].upper()
+            best[cc] = min(best.get(cc, 10**6), v["rank"])
+    return [cc for cc, _ in sorted(best.items(), key=lambda x: x[1])]
+
+
 def last_run(status):
     """Duration and the LLM cost of the run that wrote status.json, read from its own fields.
 
@@ -114,6 +157,9 @@ def main():
             row["icon_url"] = src.get("icon_url") or None
             row["tagline"] = src.get("tagline") or None
             row["tagline_is_ai"] = bool(src.get("tagline_is_ai"))
+            row["studio_site"] = studio_site(it, src)
+            row["play_chart_countries"] = play_chart_countries(src)
+            row["funding_status"] = (src.get("funding") or {}).get("status")
             rows.append(row)
         out[key] = {"max": sec.get("max"), "min_score": sec.get("min_score"), "items": rows}
 

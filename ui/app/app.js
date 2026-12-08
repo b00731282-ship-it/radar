@@ -70,15 +70,22 @@ const nameOf = it => { const n = it.store_name || it.name; const head = n.split(
 const STUDIO_FIRST = new Set(["ma", "relationships"]);
 const titleOf = (key, it) => STUDIO_FIRST.has(key) ? shortOwner(it.owner) : nameOf(it);
 const ago = d => d <= 90 ? `${d} days ago` : d < 730 ? `${Math.round(d / 30.4)} months ago` : `${+(d / 365).toFixed(1)} years ago`;
+const storeLabel = it => it.source === "googleplay" ? "Google Play" : "App Store";
+const gameLink = (it, text) => it.url ? `<a class="ext" href="${raw(it.url)}" target="_blank" rel="noopener" title="Open on ${storeLabel(it)}">${esc(text)}</a>` : esc(text);
+const studioLink = (it, text) => it.studio_site ? `<a class="ext" href="${raw(it.studio_site)}" target="_blank" rel="noopener" title="${raw(it.studio_site)}">${esc(text)}</a>` : esc(text);
 const href = (key, it) => `#/item/${key}/${encodeURIComponent(it.id)}`;
 
-function tagLabel(t, key) {
+const listJoin = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+function tagLabel(t, key, it) {
   let m = t.match(/^local hit \((\w{2})\)$/i); if (m) return `${flag(m[1])} Local hit in ${country(m[1])}`;
-  if (/^traction scope: unknown/.test(t)) return "Countries unknown (Google Play)";
+  if (/^traction scope: unknown/.test(t)) {
+    const cs = (it && it.play_chart_countries) || [];
+    return cs.length ? `Charting in ${listJoin(cs.slice(0, 3).map(country))}${cs.length > 3 ? ` and ${cs.length - 3} more` : ""}` : "Countries unknown (Google Play)";
+  }
   if (t === "source: Google Play") return "Google Play only";
   if (t === "international") return "🌍 International";
-  if (/^pre-funding/.test(t)) return "No funding yet: sign before VCs arrive";
-  if (/^bootstrapped/.test(t)) return "No funding found, founder-owned";
+  if (/^pre-funding/.test(t)) return "Sign before VCs arrive";
+  if (/^bootstrapped/.test(t)) return "Founder-owned";
   m = t.match(/^contact on another company's domain \(([^)]+)\)$/);
   if (m) return `Contact email is at ${m[1]}, not the seller's own site`;
   if (t === "why cites unmeasured ratings") return "Check: the summary cites a rating count not measured";
@@ -95,13 +102,14 @@ const store = {
 const all = () => Object.entries(D.sections).flatMap(([k, s]) => s.items.map(it => [k, it]));
 const find = id => all().find(([, it]) => it.id === id);
 
-// "Coin Bounce!, released 14 days ago, 155 ratings a day"
+// "Coin Bounce!, released 14 days ago, 155 ratings a day" (HTML: the game name links to its store page)
 function proof(it) {
-  const h = headline(it), p = [nameOf(it)];
+  const h = headline(it), p = [gameLink(it, nameOf(it))];
   if (it.age_days != null) p.push(`released ${ago(it.age_days)}`);
-  if (h) p.push(`${h.big} ${h.u}`);
+  if (h) p.push(esc(`${h.big} ${h.u}`));
   return p.join(", ");
 }
+const titleHtml = (key, it) => STUDIO_FIRST.has(key) ? studioLink(it, titleOf(key, it)) : gameLink(it, nameOf(it));
 // Headline number: always a field from data/, only formatted.
 function headline(it) {
   const pv = it.play_velocity, lv = it.local_velocity, sc = it.traction_scope;
@@ -119,7 +127,6 @@ function headline(it) {
 function facts(it) {
   const f = [];
   if (it.age_days != null && it.age_days <= 120) f.push(`Released ${it.age_days} days ago`);
-  if (it.raised_usd) f.push(`${usd(it.raised_usd)} raised`);
   if (it.top_grossing) f.push(grossing(it.top_grossing));
   if (it.rank_trend && it.rank_trend.best_gain > 0) f.push(`Up ${it.rank_trend.best_gain} places, ${chartName(it.rank_trend.best_chart)}`);
   return f;
@@ -130,7 +137,11 @@ const icon = it => it.icon_url
   ? `<img class="ic" src="${raw(it.icon_url)}" alt="" loading="lazy">`
   : `<div class="ic blank" title="No icon in the data">${/game/.test(it.category || "") ? GAME_SVG : APP_SVG}</div>`;
 const ring = it => `<div class="ring num" style="--v:${it.section_score}"><b>${it.section_score}</b></div>`;
-const tagChips = (it, key, n) => (it.tags || []).slice(0, n).map(t => cap(tagLabel(t, key)))
+const NO_FUNDING_TAG = /^no outside funding found$/i;  // said by the funding chip
+const fundChip = it => it.raised_usd
+  ? `<span class="chip">${esc(usd(it.raised_usd))} raised</span>`
+  : `<span class="chip" title="${it.funding_status === "searched_none" ? "Searched: no round found" : "Not searched yet: funding is a hand-checked list until the Specter integration"}">No funding found</span>`;
+const tagChips = (it, key, n) => (it.tags || []).filter(t => !NO_FUNDING_TAG.test(t)).slice(0, n).map(t => cap(tagLabel(t, key, it)))
   .map(x => `<span class="chip ${HOT.test(x) ? "hot" : ""}">${esc(x)}</span>`).join("");
 const acts = it => { const sl = store.get("shortlist").has(it.id), ds = store.get("dismissed").has(it.id);
   return `<div class="acts"><button data-act="shortlist" data-id="${raw(it.id)}" class="${sl ? "on" : ""}" title="${sl ? "Remove from shortlist" : "Add to shortlist"}">${sl ? "★" : "☆"}</button><button data-act="dismissed" data-id="${raw(it.id)}" class="${ds ? "off" : ""}" title="${ds ? "Restore" : "Dismiss"}">${ds ? "↺" : "✕"}</button></div>`; };
@@ -153,14 +164,14 @@ function pickCard(p, i) {
   const hit = find(p.id);
   if (!hit) return `<div class="missing">Pick ${i + 1} (${raw(p.id)}) is not in any section today.</div>`;
   const [key, it] = hit, s = SECTIONS[key], h = headline(it);
-  const chips = [...facts(it).map(x => `<span class="chip">${esc(x)}</span>`), tagChips(it, key, 3)].join("");
+  const chips = [fundChip(it), ...facts(it).map(x => `<span class="chip">${esc(x)}</span>`), tagChips(it, key, 3)].join("");
   const bbn = `<div class="bbn"><div><b>Bull case</b>${raw(p.bull || "Not written yet")}</div><div><b>Bear case</b>${raw(p.bear || "Not written yet")}</div><div><b>Next step</b>${raw(p.next || "Not written yet")}</div></div>`;
   const take = p.take
     ? `<div class="take written"><div class="k">My take</div><p>${raw(p.take)}</p>${bbn}</div>`
     : `<div class="take"><div class="k">✍︎ My take</div><p>Not written yet. Nothing is published without my own words.</p>${bbn}</div>`;
   return `<article class="pick" data-href="${href(key, it)}" style="--acc:${s.c}">
     <div class="lev"><span>${s.label}</span><span>${esc(cap(it.category))}</span></div>
-    <div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(titleOf(key, it))}</div>${STUDIO_FIRST.has(key) ? `<div class="o proof">${esc(proof(it))}</div>` : `<div class="o">${esc(shortOwner(it.owner))}</div>`}</div>${ring(it)}</div>
+    <div class="row">${icon(it)}<div class="ttl"><div class="n">${titleHtml(key, it)}</div>${STUDIO_FIRST.has(key) ? `<div class="o proof">${proof(it)}</div>` : `<div class="o">${studioLink(it, shortOwner(it.owner))}</div>`}</div>${ring(it)}</div>
     <div class="stat">${h ? `<div><div class="big num">${h.big}<span class="u">${h.u}</span></div><div class="sub">${esc(h.sub)}</div></div>` : "<div></div>"}<span class="fit num">Fit ${it.voodoo_fit}</span></div>
     <div class="chips">${chips}</div>
     <div class="why"><div class="k">Why it matters for Voodoo <span class="ai">AI summary</span></div><p>${esc(why(it.why_voodoo, it))}</p></div>
@@ -203,13 +214,13 @@ function card(key, it, dim, sel) {
   const h = headline(it);
   return `<article class="card ${dim ? "dim" : ""} ${sel ? "sel" : ""}" data-href="${href(key, it)}" style="--acc:${SECTIONS[key].c}">
     ${STUDIO_FIRST.has(key)
-      ? `<div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(titleOf(key, it))}</div><div class="o proof">${esc(proof(it))}</div></div>${ring(it)}</div>
+      ? `<div class="row">${icon(it)}<div class="ttl"><div class="n">${titleHtml(key, it)}</div><div class="o proof">${proof(it)}</div></div>${ring(it)}</div>
     <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span></div>`
-      : `<div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(nameOf(it))}</div><div class="o">${esc(shortOwner(it.owner))}</div></div>${ring(it)}</div>
+      : `<div class="row">${icon(it)}<div class="ttl"><div class="n">${titleHtml(key, it)}</div><div class="o">${studioLink(it, shortOwner(it.owner))}</div></div>${ring(it)}</div>
     <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span>${h ? `<span><span class="hl num">${h.big}</span> ${h.u} ${esc(h.where)}</span>` : ""}</div>`}
     <div class="meta2">${esc(cap(it.category))}</div>
-    <div class="w"><span class="ai">AI</span>${esc(why(it.why_voodoo, it))}</div>
-    <div class="bottom"><div class="chips">${[...facts(it).slice(0, 1).map(x => `<span class="chip">${esc(x)}</span>`), tagChips(it, key, 2)].join("")}</div>${acts(it)}</div>
+    <div class="w">${esc(why(it.why_voodoo, it))}</div>
+    <div class="bottom"><div class="chips">${[fundChip(it), ...facts(it).slice(0, 1).map(x => `<span class="chip">${esc(x)}</span>`), tagChips(it, key, 2)].join("")}</div>${acts(it)}</div>
   </article>`;
 }
 function sectionStatus(sec) {
@@ -253,12 +264,12 @@ function detail(key, id, inPanel) {
   const alt = [full !== shown ? full : null, it.store_name && it.store_name !== it.name ? `Local name: ${it.name}` : null].filter(Boolean);
 
   return `${inPanel ? topbar(acts(it), `<a class="close-btn" href="${listBack}">Close</a>`) : topbar(back(listBack), acts(it))}
-  <section class="d-hero" style="--acc:${s.c}">${icon(it)}<h1>${esc(studio ? titleOf(key, it) : shown)}</h1>
-    ${studio ? `<div class="o">${esc(proof(it))}</div>` : ""}
+  <section class="d-hero" style="--acc:${s.c}">${icon(it)}<h1>${titleHtml(key, it)}</h1>
+    ${studio ? `<div class="o">${proof(it)}</div>` : ""}
     ${alt.length ? `<div class="alt">${alt.map(esc).join("<br>")}</div>` : ""}
-    ${studio ? "" : `<div class="o">${esc(it.owner)}</div>`}
+    ${studio ? "" : `<div class="o">${studioLink(it, it.owner)}</div>`}
     ${it.tagline ? `<p class="tagline">${esc(cap(it.tagline))}${it.tagline_is_ai ? ` <span class="ai">AI</span>` : ""}</p>` : ""}
-    <div class="chips"><span class="chip hot">${s.label}</span><span class="chip">${esc(cap(it.category))}</span>${tagChips(it, key, 4)}</div></section>
+    <div class="chips"><span class="chip hot">${s.label}</span><span class="chip">${esc(cap(it.category))}</span>${fundChip(it)}${tagChips(it, key, 4)}</div></section>
 
   <div class="scores" style="--acc:${s.c}">
     <div class="score">${ring(it)}<div><div class="lbl">Section score</div><div class="v num">${it.section_score}</div></div></div>
@@ -300,12 +311,13 @@ function detail(key, id, inPanel) {
   ${gr ? `<div class="blk"><h3>Ready for a global launch? <span class="ai">AI</span></h3><p style="font-size:14px"><b>${gr.level === "yes" ? "Yes" : gr.level === "no" ? "No" : esc(cap(gr.level))}.</b> <span style="color:var(--tx2)">${esc(cap(gr.why))}</span></p></div>` : ""}
 
   <div class="blk"><h3>Owner and funding</h3>
-    ${kv("Owner", esc(it.owner))}
+    ${kv("Owner", studioLink(it, it.owner))}
+    ${kv("Website", it.studio_site ? `<a class="ext" href="${raw(it.studio_site)}" target="_blank" rel="noopener">${esc(it.studio_site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ↗</a>` : null)}
     ${kv("App Store seller account", it.publisher && it.publisher !== it.owner ? esc(it.publisher) : null)}
     ${kv("Type", esc(OWNER_TYPE[it.owner_type] || it.owner_type))}
     ${kv("Size", it.publisher_scale ? esc(SCALE[it.publisher_scale] || cap(it.publisher_scale)) : null)}
     ${kv("Owner identified from", it.owner_basis ? esc(it.owner_basis) : null)}
-    ${kv("Money raised", it.raised_usd ? usd(it.raised_usd) : "Unknown")}
+    ${kv("Money raised", it.raised_usd ? usd(it.raised_usd) : it.funding_status === "searched_none" ? "None found (searched)" : "Not searched yet")}
     ${kv("Deal size", it.ticket && it.ticket !== "unknown" ? esc(cap(it.ticket)) : null)}
     ${kv("Main investors", (it.key_investors || []).length ? esc(it.key_investors.join(", ")) : null)}
   </div>

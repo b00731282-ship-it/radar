@@ -275,3 +275,6 @@ footer a{color:var(--tx2)}
   .panel .d-hero h1{font-size:30px}
 }
 .close-btn{font-size:14px;font-weight:700;color:var(--tx);background:var(--s2);border:1px solid var(--line2);padding:8px 16px;border-radius:99px}
+/* links to the store page and the studio's site */
+a.ext{color:inherit;text-decoration:none}
+a.ext:hover{text-decoration:underline;text-underline-offset:3px}
