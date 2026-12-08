@@ -12,6 +12,8 @@ from typing import Optional
 
 from common import load_config
 
+GAME_CATEGORIES = ("hybrid-casual game", "casual/puzzle game", "midcore game")
+
 NA = lambda why: {"value": None, "why": why, "basis": "n/a"}  # noqa: E731
 
 
@@ -77,6 +79,22 @@ def momentum(item: dict, c: dict) -> dict:
             parts.append(v)
             reasons.append(why)
 
+    pv = item.get("play_velocity")
+    if pv and item.get("source") == "googleplay" and not parts:
+        # v1.1: Play-only game — momentum from its Google Play ratings/day (worldwide), same formula as the App Store
+        # ratings velocity; the Play chart rank itself is never scored.
+        rec = pv.get("recent") or {}
+        rpd = rec.get("ratings_per_day") if rec.get("ratings_per_day") is not None else pv.get("ratings_per_day")
+        if rpd is not None:
+            k, best = min(dc.items(), key=lambda kv: kv[1]["rank"]) if dc else ("—", {"rank": None})
+            v = c["velocity_momentum_base"] + c["velocity_momentum_log_mult"] * math.log10(max(rpd, 1))
+            why = ((f"{rpd:,} Google Play ratings/day over the last {rec['interval_days']} days" if rec.get("ratings_per_day")
+                    is not None else f"{rpd:,} Google Play ratings/day since release ({pv['ratings_worldwide']:,} "
+                                     f"ratings, worldwide, {pv['days_since_release']} days)")
+                   + f" (found via #{best['rank']} on {k}, rank not scored)")
+            parts.append(v)
+            reasons.append(why)
+
     if not parts:
         if dc:
             k, best = min(dc.items(), key=lambda kv: kv[1]["rank"])
@@ -91,7 +109,8 @@ def momentum(item: dict, c: dict) -> dict:
     if item.get("also_seen_in"):
         v += c["multi_signal_bonus"]
         reasons.append(f"multi-signal: also seen on {', '.join(item['also_seen_in'])}")
-    return {"value": _clamp(v), "why": "; ".join(reasons) + ".", "basis": "data"}
+    basis = "data (Google Play)" if item.get("source") == "googleplay" else "data"
+    return {"value": _clamp(v), "why": "; ".join(reasons) + ".", "basis": basis}
 
 
 def rank_trend_bonus(item: dict, c: dict) -> Optional[dict]:
@@ -182,6 +201,12 @@ def acquirability(item: dict, mom: dict, c: dict) -> dict:
         basis = "data (App Store)"
         label = (f"Measured publisher size (funding unknown): {pd['seller_name']}, {pd['scale']}: {pd['why']} "
                  f"Treated as ~${funding/1e6:g}M raised.")
+    elif funding is None and (item.get("play_publisher") or {}).get("scale") in ("indie", "small"):
+        pp = item["play_publisher"]                       # v1.1: Play-only game, size from its Play catalogue
+        funding = c["owner_scale_equivalent_funding_usd"][pp["scale"]]
+        basis = "data (Google Play)"
+        label = (f"Measured developer size on Google Play (funding unknown): {pp['scale']}, {pp['why']}. "
+                 f"Treated as ~${funding/1e6:g}M raised.")
     elif funding is None:
         owner = ((item.get("llm") or {}).get("owner_scale")) or {}
         lvl = owner.get("level")
@@ -261,6 +286,13 @@ def lever_violation(it: dict, rk: Optional[dict] = None) -> Optional[str]:
                               rk or {"social_categories": ["social app"]})
         if lever != want:
             return f"chart item: measured rule gives {want}, LLM gave {lever}"
+        return None
+    if lever == "Publishing" and it.get("source") == "googleplay":
+        # v1.1: Play-only game — the size measured on its Play catalogue replaces the AI owner_scale; until the
+        # catalogue is read the section keeps it "pending" (sections.candidate), a solo developer always qualifies
+        pp = it.get("play_publisher")
+        if pp and pp["scale"] not in ("indie", "small") and (it.get("owner") or {}).get("type") != "individual":
+            return f"Publishing with Google Play developer size '{pp['scale']}' (must be indie or small)"
         return None
     if lever == "Publishing":
         if owner not in ("indie", "small"):
@@ -420,6 +452,34 @@ def unverified_rating_numbers(it: dict) -> list:
     return bad
 
 
+def traction_scope(it: dict, c: dict) -> Optional[dict]:
+    """v1.1, informative tag on every game: where its measured ratings come from. Shares over the App Store
+    storefronts US, GB, FR and the chart countries measured locally (velocity["local"]). Pure (tested).
+    Play-only games: Google Play ratings are worldwide (no country split) → scope unknown."""
+    if it.get("source") == "googleplay":
+        return {"tag": "portée de traction : inconnue (Google Play, avis mondiaux)", "scope": "unknown",
+                "why": "Google Play gives one worldwide ratings count, no split by country."}
+    v = it.get("velocity") or {}
+    counts = {cc.lower(): n for cc, n in (v.get("ratings_by_storefront") or {}).items() if n is not None}
+    for cc, r in (v.get("local") or {}).items():
+        counts[cc.lower()] = r["ratings"]
+    total = sum(counts.values())
+    if not total:
+        return None
+    from publishers import chart_countries
+    disc = [cc for cc in chart_countries(it) if cc not in c.get("not_local", [])]
+    shares = {cc: n / total for cc, n in counts.items()}
+    loc = max(((cc, shares.get(cc, 0)) for cc in disc), key=lambda x: x[1], default=(None, 0))
+    base = sum(shares.get(cc, 0) for cc in c["base"])
+    pct = {cc.upper(): round(100 * x) for cc, x in sorted(shares.items(), key=lambda kv: -kv[1]) if x >= 0.005}
+    if loc[0] and loc[1] > c["local_share"]:
+        return {"tag": f"hit local ({loc[0].upper()})", "scope": "local", "country": loc[0].upper(),
+                "shares_pct": pct, "ratings": total}
+    if base > 0.5:
+        return {"tag": "international", "scope": "international", "shares_pct": pct, "ratings": total}
+    return {"tag": "en train de s'exporter", "scope": "exporting", "shares_pct": pct, "ratings": total}
+
+
 def score_all(items: list) -> None:
     cfg = load_config("scoring.yaml")
     portfolio = load_config("voodoo_portfolio.yaml")
@@ -494,6 +554,12 @@ def score_all(items: list) -> None:
             it["tags"].append("why cites unmeasured ratings")
         it["exclusion"] = exclusion(it, rk, orules)
         it["top_eligible"] = it["exclusion"] is None
+        if it["source"] == "googleplay":
+            it["tags"].append("source: Google Play")
+        ts = traction_scope(it, cfg["traction_scope"]) if it.get("category") in GAME_CATEGORIES else None
+        it["traction_scope"] = ts
+        if ts:
+            it["tags"].append(ts["tag"])
         ft = funding_tag(it, cfg["funding_tags"])
         if ft:  # informative only: set after score and eligibility, changes neither
             it["tags"].append(ft)

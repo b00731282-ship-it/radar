@@ -268,29 +268,47 @@ def genre_key(app: dict) -> Optional[Tuple[str, str]]:
 
 
 def chart_countries(it: dict) -> List[str]:
+    """Countries of every chart where the item was found: App Store ("us-pub-games") and, since v1.1, Google Play
+    ("gp:tr:topselling_free:GAME") and the social charts."""
     m = it["metrics"]
-    keys = list(m.get("charts") or {}) + list(m.get("discovery_charts") or {}) + list(m.get("publishing_charts") or {})
-    return sorted({k.split("-")[0] for k in keys})
+    out = set()
+    for f in ("charts", "discovery_charts", "publishing_charts", "social_charts", "play_charts"):
+        for k in (m.get(f) or {}):
+            out.add(k.split(":")[1] if k.startswith("gp:") else k.split("-")[0])
+    return sorted(out)
+
+
+def is_game_app(app: Optional[dict]) -> bool:
+    return bool(app) and "6014" in [str(g) for g in (app.get("genre_ids") or [])]
 
 
 def local_velocity(store: List[dict], cache: dict, stats: dict, prev_snaps: list, now_dt, min_gap: float) -> None:
-    """Publishing section only: ratings in the storefront(s) where a young game is charted, outside the US+GB+FR
-    base (in the base, the summed count already includes them). Sets velocity["local"] and velocity["local_best"];
-    M&A, Social and the Voodoo Fit score never read them. Measured every run, snapshotted as "cc:app_id"."""
+    """Ratings in the storefront(s) of the charts where an app was found, outside the US+GB+FR base (in the base,
+    the summed count already includes them). Sets velocity["local"] and velocity["local_best"]. The Publishing /
+    Studios to watch velocity reads local_best; M&A, Social and the Voodoo Fit score never do. Young apps are
+    measured every run and snapshotted as "cc:app_id"; since v1.1 older GAMES are looked up too (cached
+    old_cache_days), for the traction-scope tag only, and the chart countries include Google Play charts."""
     lcfg = load_config("scoring.yaml")["sections"]["publishing"].get("local_velocity") or {}
     if not lcfg.get("enabled"):
         return
     base = set(load_config("scoring.yaml")["publisher_scale"]["storefronts"])
+    old_days = lcfg.get("old_cache_days", 0)
+    loc = cache.setdefault("local", {})
+
+    def fresh(key: str) -> bool:
+        e = loc.get(key)
+        return bool(e) and old_days > 0 and (now_dt - parse_iso(e["fetched_at"])).total_seconds() / 86400 < old_days
     want: Dict[str, List[str]] = {}
     for it in store:
         v = it.get("velocity") or {}
         age = v.get("days_since_release")
-        if age is None or age > lcfg["max_age_days"]:
+        young = age is not None and age <= lcfg["max_age_days"]
+        aid = str(it["_extra"]["app_id"])
+        if not young and not is_game_app(cache["apps"].get(aid)):
             continue
         for cc in chart_countries(it):
-            if cc not in base:
-                want.setdefault(cc, []).append(str(it["_extra"]["app_id"]))
-    loc = cache.setdefault("local", {})
+            if cc not in base and (young or not fresh(f"{cc}:{aid}")):
+                want.setdefault(cc, []).append(aid)
     snap = {}
     for cc, ids in want.items():
         ids = sorted(set(ids))
@@ -333,9 +351,10 @@ def local_velocity(store: List[dict], cache: dict, stats: dict, prev_snaps: list
         aid, age = str(it["_extra"]["app_id"]), max(v["days_since_release"], 1)
         rows = {}
         for cc in chart_countries(it):
-            e = loc.get(f"{cc}:{aid}") if cc not in base and f"{cc}:{aid}" in snap else None
+            k = f"{cc}:{aid}"
+            e = loc.get(k) if cc not in base and (k in snap or fresh(k)) else None
             if e:
-                rc = recent(f"{cc}:{aid}", e["ratings"])
+                rc = recent(k, e["ratings"]) if k in snap else None
                 rows[cc] = {"ratings": e["ratings"], "ratings_per_day": round(e["ratings"] / age, 1), "recent": rc,
                             "measured_at": e["fetched_at"],
                             "source_url": f"https://apps.apple.com/{cc}/app/id{aid}"}

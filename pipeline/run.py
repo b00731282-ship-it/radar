@@ -110,13 +110,19 @@ def print_sections(items: list) -> None:
         thr = f", score ≥ {sec['min_score']}" if key != "relationships" else ""
         print(f"\n■ {sec['title']}: {len(sec['items'])} (max {sec['max']}{thr})")
         for k, r in enumerate(sec["items"], 1):
-            head = (f"  {k}. [{r['section_score']}] {r['name'][:38]} — owner: {r['owner']}"
+            ts = (r.get("traction_scope") or {})
+            head = (f"  {k}. [{r['section_score']}] {r['name'][:38]} — owner: {r['owner']} · source {r['data_source']}"
+                    + (f" · {ts['tag']} {ts.get('shares_pct') or ''}" if ts else "")
                     + (f" · {r['ticket']}" if key in ("ma", "relationships") else ""))
             print(head)
             bits = [f"{r['age_days']} days old" if r["age_days"] is not None else None,
                     f"{r['recent_ratings_per_day'] or r['ratings_per_day']}/day US+GB+FR" if r["ratings_per_day"] is not None else None,
                     (f"{r['local_velocity']['ratings_per_day']}/day in {r['local_velocity']['country']}"
                      if key in ("publishing", "studios_to_watch") and r.get("local_velocity") else None),
+                    (f"Google Play: {r['play_velocity']['real_installs']:,} installs ({r['play_velocity']['installs_per_day']:,}/day), "
+                     f"{r['play_velocity']['ratings_worldwide']} ratings worldwide"
+                     + (f", size {r['play_publisher']['scale']} ({r['play_publisher']['why']})" if r.get("play_publisher") else "")
+                     if r.get("play_velocity") else None),
                     (f"Google Play {r['play']['real_installs']:,} installs" if r.get("play") and r["play"].get("real_installs")
                      else f"Google Play {r['play']['installs']}" if r.get("play") else None),
                     (f"rank +{r['rank_trend']['best_gain']} over {r['rank_trend']['interval_days']} d, up in "
@@ -354,9 +360,10 @@ def main() -> int:
     print(f"  publishers (iTunes Lookup): {pst}")
     assign_publisher(items)
     ocfg = load_config("owners.yaml")
-    for it in items:                       # Google Play-only items: owner from the Play developer name (research
-        if it["source"] == "googleplay":   # in owners.yaml, or a person's name → solo developer), else unresolved
-            it["owner"] = owners.resolve(it["_extra"].get("developer"), ocfg)
+    import play_only                       # v1.1: Google Play-only items, owner from the Play developer (owners.yaml,
+    for it in items:                       # a person's name → solo developer, else the developer account, inferred)
+        if play_only.is_play_only(it):
+            it["owner"] = play_only.resolve_owner(it, ocfg)
     import prefilter
     from enrich import _load_cache
     pfs = prefilter.apply(items, load_config("scoring.yaml"), _load_cache())
@@ -380,6 +387,15 @@ def main() -> int:
     t0 = time.time()
     cst = classify(items, offline=offline)
     _llm_status(status, "llm_classification", cst, t0)
+    # v1.1: Play-only games on the Publishing path → daily Google Play installs / ratings (velocity, momentum)
+    pcfg = load_config("scoring.yaml")["sections"]["publishing"]
+    if pcfg.get("play_only", {}).get("enabled"):
+        t0 = time.time()
+        pog = [i for i in items if play_only.is_play_only(i) and (i.get("llm") or {}).get("voodoo_lever") == "Publishing"
+               and (i.get("llm") or {}).get("category") in ("hybrid-casual game", "casual/puzzle game", "midcore game")]
+        pst2 = play_only.refresh(pog, offline=args.offline, refresh_days=pcfg["play_only"]["stats_refresh_days"])
+        status["play_only"] = {"ok": not pst2["errors"], **pst2, "seconds": round(time.time() - t0, 1)}
+        print(f"  google play-only games: {status['play_only']}", flush=True)
     score_all(items)
     # Google Play installs of the Publishing candidates (matched listings only), then the company behind a
     # person-named seller when the matched Play developer names one; re-score (owner type may change)
@@ -390,14 +406,22 @@ def main() -> int:
     scfg["sections"]["publishing"].pop("max_play_installs", None)     # find candidates before the Play rule
     build(items, scfg)
     floor = scfg["sections"]["publishing"]["min_score"]
-    cands = [i for i in items if ((i.get("section") or {}).get("section") or (i.get("section") or {}).get("would_be"))
+    cands = [i for i in items if ((i.get("section") or {}).get("section") or (i.get("section") or {}).get("would_be")
+                                  or (i.get("section") or {}).get("pending"))
              in ("publishing", "studios_to_watch") and ((i.get("section") or {}).get("score") or 0) >= floor]
+    # v1.1: Play-only games waiting for their size: only the best `max_catalogue_reads` per run (each read = the
+    # developer page + up to 40 listings; cached 7 days, so the next ones are read on the following runs)
+    pend = sorted([i for i in cands if (i.get("section") or {}).get("pending")], key=lambda i: -i["section"]["score"])
+    cap = pcfg.get("play_only", {}).get("max_catalogue_reads", 25)
+    cands = [i for i in cands if not (i.get("section") or {}).get("pending")] + pend[:cap]
+    status["play_only_pending"] = {"pending": len(pend), "read_this_run": min(len(pend), cap)}
     t0 = time.time()
     plst = play.annotate(cands, offline=args.offline)
     n_pc = owners.apply_play_company(items)
     import studio                         # track record (Play catalogue) and review signals of the same candidates
     sst = studio.annotate(cands, scfg["sections"]["publishing"], offline=args.offline)
     status["studio_signals"] = {"ok": not sst["errors"], **sst}
+    status["studio_signals"]["play_only_sized"] = play_only.apply_catalogue(items, pcfg["play_scale"])
     print(f"  studio signals: {sst}")
     status["google_play"] = {"ok": not plst["errors"], **plst, "owners_from_play": n_pc, "candidates": len(cands),
                              "seconds": round(time.time() - t0, 1)}
@@ -409,7 +433,7 @@ def main() -> int:
     import auto_review
     scfg_final = load_config("scoring.yaml")
     t0, est_all, rst_all = time.time(), {}, {}
-    for rnd in range(3):
+    for rnd in range(4):
         build(items, scfg_final)
         entrants = [i for i in items if (i.get("section") or {}).get("selected")
                     or ((i.get("section") or {}).get("would_be") and (i.get("section") or {}).get("score") is not None)]
@@ -417,12 +441,14 @@ def main() -> int:
         _merge_stats(est_all, est)
         score_all(items)
         build(items, scfg_final)
-        sel = [i for i in items if (i.get("section") or {}).get("selected")]   # hand-reviewed too: why check
+        sel = [i for i in items if (i.get("section") or {}).get("selected")     # hand-reviewed too: why check
+               and (i.get("llm") or {}).get("tier") != "classification"]       # never review an empty why
         rst = auto_review.review(sel, offline=offline)
         _merge_stats(rst_all, rst)
         build(items, scfg_final)
-        unreviewed = [i for i in items if (i.get("section") or {}).get("selected") and not i.get("auto_review")]
-        if not unreviewed:                    # every selected item has a verdict: done
+        unreviewed = [i for i in items if (i.get("section") or {}).get("selected") and (
+            not i.get("auto_review") or (i.get("llm") or {}).get("tier") == "classification")]
+        if not unreviewed:                    # every selected item has a full why (Opus) and a verdict: done
             break
     _llm_status(status, "llm_enrichment", est_all, t0)
     _llm_status(status, "auto_review", rst_all, t0)

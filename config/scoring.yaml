@@ -226,6 +226,17 @@ sections:
     local_velocity:              # Publishing ONLY: velocity = max(US+GB+FR, storefront where the game is charted)
       enabled: true              # M&A, Social and the Voodoo Fit score keep the US+GB+FR base
       max_age_days: 180
+      # v1.1: every country of a chart where the game was found (App Store AND Google Play charts) is read on the
+      # App Store storefront of that country (Play has no per-country ratings). Older games are looked up too, for
+      # the traction-scope tag only, cached old_cache_days; young games every run.
+      old_cache_days: 7
+    play_only:                   # v1.1: games found only on Google Play (pipeline/play_only.py), source "Google Play"
+      enabled: true
+      stats_refresh_days: 1      # realInstalls and ratings re-read once a day (velocity, snapshots)
+      max_catalogue_reads: 25    # developer catalogues read per run for the "pending" ones, best section score first
+    play_scale:                  # size of a Play-only developer, from its Google Play catalogue (apps, best OTHER app)
+      indie: {max_apps: 3, max_best_other_installs: 1000000}
+      small: {max_apps: 15, max_best_other_installs: 10000000}   # 10M = the Play "real hit" used everywhere else
     max_play_installs: 10000000  # Google Play installs (public bucket, matched listing only) ≥ this → already scaled
     experienced_self_publisher:  # 8 Dec 2026: studio already self-publishing with a big hit → M&A (company, Voodoo
       min_hit_installs: 10000000 # Fit ≥ ma.min_score, no realism block) or Studios to watch; evidence = Google Play
@@ -265,3 +276,11 @@ prefilter:
   app_store_genres_in_scope: [6005, 6008, 6016, 6012]   # + Games (6014, 7001-7019): Social Networking, Photo & Video,
                                                         # Entertainment, Lifestyle (the Social section's genres)
   play_genres_in_scope: [Social, Dating, Communication, Photography, Entertainment, Lifestyle]
+
+# v1.1 (8 Dec 2026): traction scope, an informative tag on every game (never in a score). Shares of the ratings
+# measured on the App Store storefronts US, GB, FR and the countries of the charts where the game was found.
+traction_scope:
+  local_share: 0.80            # > 80% from one discovery country → "hit local (XX)"
+  base: [us, gb, fr]           # majority from these → "international"; otherwise "en train de s'exporter"
+  not_local: [us]              # the US is the reference market of "international", never a "hit local"
+

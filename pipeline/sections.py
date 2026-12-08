@@ -68,11 +68,18 @@ def _velocity_points(it: dict, m: dict, local: bool = False) -> Optional[dict]:
     rc = v.get("recent")
     rpd = rc["ratings_per_day"] if rc else v.get("ratings_per_day")
     lb = v.get("local_best") if local else None
-    gp = (it.get("_extra") or {}).get("play_installs_per_day")
-    if rpd is None and not lb and gp:          # Google Play-only item: installs/day (lower bound), its own scale
+    pv = it.get("play_velocity") or {}
+    gp = pv.get("installs_per_day") or (it.get("_extra") or {}).get("play_installs_per_day")
+    if rpd is None and not lb and gp:          # Google Play-only item: installs/day, its own scale (source Google Play)
+        rc_p = (pv.get("recent") or {})
+        if rc_p.get("installs_per_day") is not None:
+            gp, why = rc_p["installs_per_day"], (f"{rc_p['installs_per_day']:,.0f} installs/day over the last "
+                                                 f"{rc_p['interval_days']} days ({pv['installs_basis']}, Google Play)")
+        else:
+            basis = pv.get("installs_basis") or (it.get("_extra") or {}).get("play_installs_basis") or "installs bucket lower bound"
+            why = f"{gp:,.0f} installs/day since release ({basis}, Google Play)"
         pts = _clamp(m["play_installs_base"] + m["play_installs_log_mult"] * math.log10(max(gp, 1)))
-        basis = (it.get("_extra") or {}).get("play_installs_basis") or "installs bucket lower bound"
-        return {"value": pts, "why": f"{gp:,.0f} Google Play installs/day since release ({basis})"}
+        return {"value": pts, "why": why}
     if rpd is None and not lb:
         return None
     from genre_norm import adjusted
@@ -185,6 +192,18 @@ def _tag(it: dict, t: str) -> None:
 def candidate(it: dict, cfg: dict, entries: Optional[Dict[str, dict]] = None) -> Optional[dict]:
     """{"section", "score", "why"} or {"section": None, "reason"} for one item."""
     sc, S = cfg["sections"], it.get("score")
+    if it["source"] == "googleplay" and S and not it.get("play_publisher") and it.get("voodoo_lever") == "Publishing" \
+            and it.get("category") in GAME_CATS and owner_identified(it) \
+            and (it.get("exclusion") is None or it["exclusion"].startswith("coverage")) \
+            and (age_days(it) or 0) < sc["publishing"]["max_age_days"]:
+        # v1.1: a Play-only game is sized from its developer's Play catalogue, read for the candidates only
+        # (run.py): until then it is "pending" with its section score, never in a section
+        return {"section": None, "reason": "Google Play developer catalogue not measured yet (size unknown)",
+                "pending": "publishing", "score": publishing_score(it, sc["publishing"], cfg)["value"]}
+    pp = it.get("play_publisher") or {}
+    if it["source"] == "googleplay" and pp and pp["scale"] not in sc["publishing"]["scales"] and not is_person(it) \
+            and it.get("voodoo_lever") == "Publishing":
+        return {"section": None, "reason": f"Google Play developer size {pp['scale']}: {pp['why']}"}
     if not it.get("top_eligible") or not S:
         return {"section": None, "reason": it.get("exclusion") or "not eligible"}
     lever, cat, age, own = it["voodoo_lever"], it.get("category"), age_days(it), owner_identified(it)
@@ -210,6 +229,10 @@ def candidate(it: dict, cfg: dict, entries: Optional[Dict[str, dict]] = None) ->
         scale = (it.get("publisher_data") or {}).get("scale")
         if scale and scale not in c["scales"] and not is_person(it):
             return {"section": None, "reason": f"publisher scale {scale}"}
+        if it["source"] == "googleplay" and not is_person(it):   # v1.1: size from the Play catalogue, measured
+            pp = it.get("play_publisher") or {}
+            if pp.get("scale") not in c["scales"]:
+                return {"section": None, "reason": f"Google Play developer size {pp['scale']}: {pp['why']}"}
         from studio import experienced_self_publisher
         an = (entries or {}).get(review_key(it)) or {}
         rs = (it.get("studio") or {}).get("reviews") or {}
@@ -309,6 +332,10 @@ def row(it: dict) -> dict:
     g, pd = it["metrics"].get("top_grossing"), it.get("publisher_data") or {}
     return {
         "name": it["name"], "id": it["id"], "url": it["source_url"], "source": it["source"],
+        "data_source": "Google Play" if it["source"] == "googleplay" else "App Store" if it["source"] == "appstore"
+        else it["source"],
+        "traction_scope": it.get("traction_scope"), "play_velocity": it.get("play_velocity"),
+        "play_publisher": it.get("play_publisher"),
         "publisher": it.get("publisher"), "owner": owner_identified(it),
         "owner_type": (it.get("owner") or {}).get("type") or ("maker" if is_person(it) else None),
         "category": it.get("category"), "lever": it.get("voodoo_lever"),

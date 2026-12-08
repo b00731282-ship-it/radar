@@ -26,7 +26,7 @@ from pydantic import BaseModel
 from common import DATA, now_iso, parse_iso
 
 MODEL = "claude-opus-5-5"
-REVIEW_VERSION = "r3"
+REVIEW_VERSION = "r4"
 MAX_REWRITE_ROUNDS = 2
 REVIEW_DAYS = 7
 CACHE_PATH = DATA / "cache" / "auto_review.json"
@@ -60,6 +60,8 @@ too small for M&A.
 top-grossing chart) and ≤ 15 apps; or an experienced self-publisher. Not owned by a known group.
 - social: a young (< 3 years) social or dating mobile app from a small owner.
 - relationships: an M&A-type studio (real hit) that M&A realism blocks for now: a round > $50M from ANY investor (VC included) in the last 12 months, or a round LED by a strategic investor in the last 12 months. The section_reason names the blocking round. An older or minority strategic shareholder ("strategic shareholder: X" tag) does not block M&A; an owner of type "label" is the studio behind the account, not a blocking group.
+
+Google Play-only games (source "googleplay", v1.1): there is no App Store data by design; installs, ratings (worldwide: Google Play has no per-country count) and the developer's size come from Google Play (traction_measured, play data). Missing App Store fields are not a reason for KO.
 
 The why must argue for the section the item is in NOW (field "section"), naming that section's logic: a why that pitches another section (e.g. "Publishing … Voodoo would sign the game" for an item in studios_to_watch, ma or relationships; "M&A" for an item in relationships) is "à reformuler", even if every number in it is right.
 When "placement_decided_by_analyst" is true, a human analyst placed the item from sourced web research (the section_reason carries it, e.g. a hit on a sister App Store account, so publisher_measured can differ without being contradictory): never return KO for it; judge only the why ("OK" or "à reformuler" with a rewrite).

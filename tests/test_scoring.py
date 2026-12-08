@@ -652,5 +652,93 @@ class TestOwnerRules(unittest.TestCase):
         self.assertEqual(it["why_voodoo"], orig)
 
 
+class TestV11(unittest.TestCase):
+    """v1.1: Play-only games, local velocity from every chart country, traction scope."""
+
+    def _play_only(self, catalogue=None, ratings=600, installs=180000, dev="Adept Studio"):
+        it = item(name="Wall", source="googleplay", charts={}, pd=None,
+                  llm_=llm(lever="Publishing", category="hybrid-casual game", owner="unknown"))
+        it["metrics"]["play_charts"] = {"gp:ca:topselling_free:GAME_CASUAL": {"rank": 9}}
+        it["_extra"].update(play_app_id="com.x.wall", release_date="2026-11-19", developer=dev,
+                            play_details={"developer": dev})
+        from datetime import datetime, timezone
+        from play_only import resolve_owner, velocity
+        it["owner"] = resolve_owner(it, {"owners": [], "unresolved": []})
+        it["play_velocity"] = velocity(it, {"real_installs": installs, "ratings": ratings},
+                                       [], datetime(2026, 12, 8, tzinfo=timezone.utc))
+        it["play"] = {"status": "matched", "real_installs": installs, "min_installs": 100000}
+        it["studio"] = {"catalogue": catalogue} if catalogue else None
+        from play_only import apply_catalogue
+        apply_catalogue([it], CFG["sections"]["publishing"]["play_scale"])
+        score_all([it])
+        return it
+
+    def test_play_only_owner_and_scores(self):
+        it = self._play_only(catalogue={"apps": 2, "best_other_app": {"min_installs": 50000}})
+        self.assertEqual(it["owner"]["status"], "resolved")
+        self.assertEqual(it["owner"]["basis"], "Google Play developer account")
+        self.assertEqual(it["score"]["momentum"]["basis"], "data (Google Play)")
+        self.assertIn("Google Play ratings/day", it["score"]["momentum"]["why"])
+        self.assertEqual(it["play_publisher"]["scale"], "indie")
+        self.assertEqual(it["score"]["acquirability"]["basis"], "data (Google Play)")
+        self.assertGreaterEqual(it["score"]["coverage"], 0.6)
+        self.assertIn("source: Google Play", it["tags"])
+        self.assertIn("inconnue", it["traction_scope"]["tag"])
+        from sections import build
+        secs = build([it], CFG, analyst={})
+        self.assertEqual(len(secs["publishing"]), 1)
+        self.assertIn("Google Play", it["section"]["parts"]["velocity"]["why"])
+
+    def test_play_only_size_gate(self):
+        from sections import build
+        it = self._play_only()                                   # catalogue not read: pending, not in a section
+        build([it], CFG, analyst={})
+        self.assertEqual(it["section"]["pending"], "publishing")
+        it = self._play_only(catalogue={"apps": 30, "best_other_app": {"min_installs": 50000000}})
+        build([it], CFG, analyst={})
+        self.assertIsNone(it["section"]["section"])
+        self.assertIn("Google Play developer size larger", it["section"]["reason"])
+
+    def test_play_owner_sg_gate_and_person(self):
+        from play_only import resolve_owner
+        it = item(source="googleplay")
+        it["_extra"]["play_details"] = {"developer": "Lucky Box Pte", "developer_address": "1 Raffles Pl, Singapore"}
+        self.assertEqual(resolve_owner(it, {"owners": [], "unresolved": []})["status"], "unresolved")
+        it["_extra"]["play_details"] = {"developer": "Dai Nguyen"}
+        o = resolve_owner(it, {"owners": [], "unresolved": []})
+        self.assertEqual(o["type"], "individual")
+
+    def test_chart_countries_include_play(self):
+        from publishers import chart_countries
+        it = item(charts={"us-games": {"rank": 3}})
+        it["metrics"]["play_charts"] = {"gp:tr:topselling_free:GAME": {"rank": 4}}
+        self.assertEqual(chart_countries(it), ["tr", "us"])
+
+    def test_traction_scope(self):
+        from score import traction_scope
+        c = CFG["traction_scope"]
+        mk = lambda by, loc, charts: {"source": "appstore", "metrics": {"charts": charts},
+                                      "velocity": {"ratings_by_storefront": by,
+                                                   "local": {k: {"ratings": n} for k, n in loc.items()}}}
+        tr = {"tr-pub-games": {"rank": 1}}
+        self.assertEqual(traction_scope(mk({"us": 5, "gb": 1, "fr": 0}, {"tr": 900}, tr), c)["tag"], "hit local (TR)")
+        self.assertEqual(traction_scope(mk({"us": 600, "gb": 100, "fr": 0}, {"tr": 300}, tr), c)["tag"], "international")
+        self.assertEqual(traction_scope(mk({"us": 300, "gb": 0, "fr": 0}, {"tr": 700}, tr), c)["tag"],
+                         "en train de s'exporter")
+        us = {"us-games": {"rank": 1}}
+        self.assertEqual(traction_scope(mk({"us": 900, "gb": 50, "fr": 50}, {}, us), c)["tag"], "international")
+        fr = {"fr-pub-games": {"rank": 1}}
+        self.assertEqual(traction_scope(mk({"us": 0, "gb": 0, "fr": 2000}, {}, fr), c)["tag"], "hit local (FR)")
+        self.assertIsNone(traction_scope(mk({}, {}, tr), c))
+
+    def test_local_velocity_beats_base_in_publishing(self):
+        from sections import _velocity_points
+        it = {"velocity": {"ratings_per_day": 1.0, "local_best": {"country": "PH", "ratings_per_day": 300.0,
+                                                                    "basis": "since release"}}}
+        p = _velocity_points(it, CFG["momentum"], local=True)
+        self.assertIn("PH", p["why"])
+        self.assertGreater(p["value"], _velocity_points(it, CFG["momentum"])["value"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

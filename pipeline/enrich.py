@@ -254,6 +254,20 @@ def traction(item: dict) -> Optional[dict]:
     v, pd = item.get("velocity") or {}, item.get("publisher_data") or {}
     age = v.get("days_since_release")
     max_age = load_config("scoring.yaml")["sections"]["publishing"]["max_age_days"]
+    pv = item.get("play_velocity")
+    if item.get("source") == "googleplay" and pv:     # v1.1: Play-only game, measured on Google Play only
+        out = {"source": "Google Play (no App Store listing used)", "measured_on": (pv.get("measured_at") or "")[:10] or None,
+               "days_since_release": pv["days_since_release"], "google_play_real_installs": pv["real_installs"],
+               "google_play_installs_per_day": pv["installs_per_day"],
+               "google_play_ratings_worldwide": pv.get("ratings_worldwide"),
+               "google_play_ratings_per_day": pv.get("ratings_per_day")}
+        if pv.get("recent"):
+            out["google_play_recent"] = {k: pv["recent"][k] for k in ("installs_per_day", "ratings_per_day", "interval_days")}
+        pp = item.get("play_publisher")
+        if pp:
+            out["google_play_developer_size"] = {"scale": pp["scale"], "apps": pp["apps"],
+                                                 "best_other_app_installs": pp["best_other_installs"]}
+        return {k: x for k, x in out.items() if x is not None}
     if age is None or age > max_age or (pd.get("lever_rule") or {}).get("lever") != "Publishing":
         return None
     out = {"measured_on": (v.get("measured_at") or "")[:10] or None, "days_since_release": age,
@@ -343,6 +357,8 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
         needs_gr = bool(hit) and hit["data"].get("voodoo_lever") == "Publishing" and not hit["data"].get("global_ready")
         older = [v for v in CARRY_OVER_ANY_FROM if v not in CARRY_OVER_ANY_CATEGORY_FROM]
         full = hit and hit.get("data") and hit["data"].get("tier") != "classification" and hit["data"].get("input_sent_on")
+        # v1.1 fix: a classification-only result (no "why") is never reused as a full judgement
+        is_full = bool(hit and hit.get("data") and hit["data"].get("tier") != "classification")
         if hit and hit.get("key") == k:
             it["llm"] = hit["data"]
             stats["cached"] += 1
@@ -352,13 +368,13 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
             # TRACTION_REFRESH_DAYS and cites its counts "as of" the date they were sent (input_sent keeps them)
             it["llm"] = dict(hit["data"], traction_as_of=hit["data"]["input_sent_on"][:10])
             stats["cached_as_of"] = stats.get("cached_as_of", 0) + 1
-        elif hit and "traction_measured" in payload \
+        elif hit and is_full and "traction_measured" in payload \
                 and hit.get("traction_key") in {_key(_without_traction(payload), v) for v in (PROMPT_VERSION, "v13")} \
                 and hit.get("traction_sent_on") and (parse_iso(now_iso()) - parse_iso(hit["traction_sent_on"])).days \
                 < TRACTION_REFRESH_DAYS:
             it["llm"] = dict(hit["data"], traction_as_of=hit["traction_sent_on"][:10])
             stats["cached_traction_as_of"] = stats.get("cached_traction_as_of", 0) + 1
-        elif hit and not needs_gr and (
+        elif hit and is_full and not needs_gr and (
                 any(hit.get("key") == _key(payload, v) for v in CARRY_OVER_ANY_CATEGORY_FROM)
                 or (hit["data"].get("category") not in NO_CARRY_CATEGORIES
                     and any(hit.get("key") == _key(payload, v) for v in older))):

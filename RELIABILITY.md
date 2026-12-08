@@ -190,7 +190,7 @@ rewrites a why only for a new entrant or after 7 days: **< $0.50 and ~6 min on a
 
 ## v1.0 (8 Dec 2026): recall and what it misses
 
-Engine frozen at tag `v1.0`: no scoring, threshold or section-rule change without the user's approval.
+Engine frozen at tag `v1.0` (then `v1.1`, approved by the user): no scoring, threshold or section-rule change without the user's approval.
 
 **Recall 55%** (36 of the 65 reference items that are on a store), measured on the v1.0 run of 8 Dec
 (`tests/check_recall.py`, unchanged since the sixth pass): trade press 14/29 = 48%, analytics blogs 22/36 = 61%.
@@ -216,3 +216,22 @@ history, IN, top-paid); none of it is fixed by changing a score.
 v1.0 run (8 Dec 2026, full fetch, caches warm): **4.9 min** (291 s), **LLM $0.084** (Sonnet classification $0.013 for
 3 new items, Opus "why" $0 (cached), Opus review $0.071 for 2 new reviews + 2 rewrite re-reviews). First run with the
 new review prompt (r3, every section item re-reviewed, 10 rewrites re-reviewed): $0.33.
+
+## v1.1 (8 Dec 2026): Google Play-only games and traction scope
+
+- **Google Play ratings are worldwide**: `app()` returns the same `ratings` in every country (Hold The Wall 757 in US,
+  FR, PH, 751 in TR; Coin Bounce 9,986), only the text-review count varies (undocumented, not used). So: no local
+  velocity and no traction scope for a Play-only game (tag "inconnue"); a Google Play chart gives a country, whose
+  ratings are counted on the App Store storefront when the game is there.
+- Play-only data used: developer (owner, inferred), realInstalls (already checked: always inside the public bucket),
+  ratings (worldwide), release date of the listing, developer catalogue (size). Labelled "Google Play" everywhere
+  (momentum basis "data (Google Play)", tag "source: Google Play", the why's input `traction_measured.source`).
+- Owner of a Play-only game is the developer account, not researched: a studio that publishes under another name, or a
+  group's sub-account, is not detected (e.g. "Agave Plus" read as a person, to check against Agave Games).
+- Size from the Play developer page: capped at 40 listings; the best OTHER app's installs is a lower bound (bucket).
+- Velocity scales: App Store items use ratings/day, Play-only items installs/day on their own log scale; the two are
+  not calibrated against each other (Play-only games took 4 of 5 Publishing places on 8 Dec).
+- Local storefront lookups now cover every game in its chart countries (App Store and Play charts): 751–989 lookups
+  per run (young games daily, older games every 7 days), +~40 s.
+- v1.1 run: 6.7 min, $0.054. Grounding check: 3 alerts, all on old cached "why" sentences of items outside the
+  sections (CashFlicks "Short-drama", Garena "#92" whose top-grossing rank has moved since the why was written).
