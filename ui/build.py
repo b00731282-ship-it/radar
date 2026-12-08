@@ -1,7 +1,7 @@
 """Build ui/app/data.js from the pipeline output and my picks.
 
-Read-only on data/: sections.json, items.json (icons, taglines), status.json,
-digest/trend-<latest week>.json. Reads ui/picks/<week>.md (my picks and takes).
+Read-only on data/: sections.json, items.json (icons, taglines, publisher data), status.json,
+digest/trend-<latest week>.json. Reads ui/picks/<week>.md (weekly read, picks and takes).
 Writes ui/app/data.js only. Nothing is scored or rewritten here: the UI selects
 fields and formats them; English display labels live in ui/app/app.js.
 
@@ -12,6 +12,8 @@ import glob
 import json
 import os
 import re
+import unicodedata
+from urllib.parse import unquote
 
 UI = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(UI)
@@ -19,6 +21,7 @@ DATA = os.path.join(ROOT, "data")
 
 DROP = {"why_voodoo_original", "play_publisher"}  # not shown anywhere
 TAKE_KEYS = {"my take": "take", "bull": "bull", "bear": "bear", "next step": "next"}
+STORE_URL = re.compile(r"^https://apps\.apple\.com/(\w\w)/app/([^/]+)/id\d+")
 
 
 def load(path):
@@ -31,12 +34,36 @@ def iso_week(iso_ts):
     return f"{y}-W{w:02d}"
 
 
-def parse_picks(path):
-    """## Pick blocks: an `id:` line, then ### My take / Bull / Bear / Next step."""
+def slug(s):
+    s = unicodedata.normalize("NFKD", s.lower())
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def store_name(item, src):
+    """The US or GB App Store name when data/ proves it, else the name as collected (local).
+
+    Proof: the item's store URL is a US/GB page, and a known name of this app (its own name,
+    or its publisher's top app name) gives exactly that URL's slug. Nothing is looked up online.
+    """
+    m = STORE_URL.match(item.get("url") or "")
+    if m and m.group(1) in ("us", "gb"):
+        url_slug = unquote(m.group(2))
+        for cand in (item["name"], (src.get("publisher_data") or {}).get("top_app_name")):
+            if cand and slug(cand) == url_slug:
+                return cand, m.group(1).upper()
+    return item["name"], None
+
+
+def read_picks(path):
+    """`## Weekly` block (my weekly read), then `## Pick` blocks: an `id:` line and
+    ### My take / Bull / Bear / Next step. HTML comments are ignored."""
     if not os.path.exists(path):
-        return []
+        return None, []
     with open(path, encoding="utf-8") as f:
         text = re.sub(r"<!--.*?-->", "", f.read(), flags=re.S)
+    w = re.search(r"^##\s+Weekly\s*$\n(.*?)(?=^##\s|\Z)", text, flags=re.M | re.S | re.I)
+    weekly = (w.group(1).strip() or None) if w else None
     picks = []
     for block in re.split(r"^##\s+Pick\b.*$", text, flags=re.M)[1:]:
         m = re.search(r"^id:[ \t]*(\S*)[ \t]*$", block, flags=re.M)
@@ -46,7 +73,7 @@ def parse_picks(path):
             if key:
                 pick[key] = body.strip() or None
         picks.append(pick)
-    return picks
+    return weekly, picks
 
 
 def main():
@@ -64,6 +91,7 @@ def main():
             if row.get("auto_review"):
                 row["auto_review"] = {k: row["auto_review"].get(k) for k in ("verdict", "justification", "model")}
             src = items.get(it["id"], {})
+            row["store_name"], row["store_name_from"] = store_name(it, src)
             row["icon_url"] = src.get("icon_url") or None
             row["tagline"] = src.get("tagline") or None
             row["tagline_is_ai"] = bool(src.get("tagline_is_ai"))
@@ -71,7 +99,7 @@ def main():
         out[key] = {"max": sec.get("max"), "min_score": sec.get("min_score"), "items": rows}
 
     week = iso_week(sections["generated_at"])
-    picks = parse_picks(os.path.join(UI, "picks", f"{week}.md"))
+    weekly, picks = read_picks(os.path.join(UI, "picks", f"{week}.md"))
     known = {r["id"] for s in out.values() for r in s["items"]}
     for p in picks:
         if p["id"] and p["id"] not in known:
@@ -83,23 +111,31 @@ def main():
         for n, s in status["sources"].items() if "fetched_at" in s
     ]
 
+    run_at = dt.datetime.fromisoformat(sections["generated_at"])
     view = {
         "generated_at": sections["generated_at"],
         "week": week,
         "sections": out,
+        "weekly": weekly,
         "picks": picks,
         "sources": sources,
+        # The AI weekly read is shown only when it was written from the current run (trend.py runs after run.py).
         "trend": trend and {
             "week": trend["week"], "generated_at": trend["generated_at"], "model": trend.get("model"),
             "text": trend["text"], "status": trend.get("status"),
             "caveats": trend.get("facts", {}).get("caveats", []),
+            "current": dt.datetime.fromisoformat(trend["generated_at"]) >= run_at,
         },
     }
     with open(os.path.join(UI, "app", "data.js"), "w", encoding="utf-8") as f:
         f.write("window.RADAR = " + json.dumps(view, ensure_ascii=False) + ";\n")
     n = sum(len(s["items"]) for s in out.values())
-    written = sum(1 for p in picks if p.get("take"))
-    print(f"wrote ui/app/data.js: {n} entries, week {week}, {written}/{len(picks)} takes written")
+    chosen = sum(1 for p in picks if p.get("id"))
+    renamed = [(r["name"], r["store_name"]) for s in out.values() for r in s["items"] if r["store_name"] != r["name"]]
+    print(f"wrote ui/app/data.js: {n} entries, week {week}, {chosen}/3 picks chosen, "
+          f"weekly read {'written' if weekly else 'not written'}, AI read {'current' if view['trend'] and view['trend']['current'] else 'not current'}")
+    for a, b in renamed:
+        print(f"  US/GB store name: {a} -> {b}")
 
 
 if __name__ == "__main__":
