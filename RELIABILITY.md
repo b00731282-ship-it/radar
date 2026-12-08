@@ -182,7 +182,37 @@ rewrites a why only for a new entrant or after 7 days: **< $0.50 and ~6 min on a
 
 ## Automatic analyst review and traction signals (8 Dec 2026)
 
-- Auto review (Opus) sees only the item's own data: it cannot catch what the data does not show (the hand review, web-sourced, still wins). Its KO removes an item; its "à reformuler" only shows a rewrite, the why is not replaced.
+- Auto review (Opus) sees only the item's own data: it cannot catch what the data does not show (the hand review, web-sourced, still wins). Its KO removes an item (never a hand-placed one). Since v1.0 its "à reformuler" rewrite is re-reviewed by Opus as the item's why (≤ 2 rounds) and, once judged OK, **replaces the displayed why**; the original stays in `llm.why_voodoo` and `why_voodoo_original`, the review chain in `auto_review.rewrite_chain`. A rewrite never judged OK is never shown. Hand-placed items (analyst_review.yaml) get their why reviewed too, never a KO. The code check on cited ratings runs on the displayed why.
+- The reviewer is not deterministic: Tanik's "local hit" why was "à reformuler" on the 11:18 run and OK on the three runs after (same data). The 7-day cache keeps a verdict stable between runs.
 - Rank trend: needs a snapshot ≥ 3 days old for that chart; until then the trend is unknown (no bonus), not zero.
 - realInstalls: undocumented field of the Play listing page; checked against the public bucket for 3,085 listings (always inside it). If Google drops it, the bucket floor is used again automatically.
 - Genre factor: computed on this run's young App Store items, so it moves a little from day to day; genres with < 8 apps keep factor 1.
+
+## v1.0 (8 Dec 2026): recall and what it misses
+
+Engine frozen at tag `v1.0`: no scoring, threshold or section-rule change without the user's approval.
+
+**Recall 55%** (36 of the 65 reference items that are on a store), measured on the v1.0 run of 8 Dec
+(`tests/check_recall.py`, unchanged since the sixth pass): trade press 14/29 = 48%, analytics blogs 22/36 = 61%.
+Objective 60%. "Found" means the radar read the item that day (pre-filtered items count); "placed in the expected
+section" is lower (2/30 and 1/38) and measures agreement with the press, not errors (see Recall test above).
+
+Why the 29 others are missed (21 distinct titles, every one checked):
+1. **Age rule, applied as written (5)**: in a chart we read, but older than the young-only window (games ≤ 180 days,
+   social ≤ 3 years): Clash of Critters, Cube Land, CubeAway, Jelly Busters (the stores date the soft launch, the press
+   the global launch), SOL: enchant (181 days), Yope (social, 2022).
+2. **Time effect (≈ 12)**: the references cover June–December; the radar reads today's charts. Summer hits that have
+   left the top 100 (Painty Hide n Seek, Mystery Dumpling, Invokers, Lumi Master, hololive Dreams, Gangstar Mirage
+   City, Game of Thrones: Dragonfire, Pokémon Champions, Aniimo, 9 Kings) and US social apps no longer in the Social
+   top 100 (UpScrolled, Skylight Social, Divine).
+3. **Markets and charts not read (≈ 5)**: India (Joshi ji, Indian Bike Gangster City 3D, Wheelie Master), the top-paid
+   chart (Dave the Diver), China (Honor of Kings Chess).
+4. **Not verifiable (2)**: MiniMuse, World of Goblins have no verified store URL (excluded from the measure).
+
+Honest reading: among reference items still charting in a market the radar reads, it misses only what its age rule
+excludes on purpose. The rest is coverage (time, India, top-paid), listed in the v2 roadmap (recall over the daily
+history, IN, top-paid); none of it is fixed by changing a score.
+
+v1.0 run (8 Dec 2026, full fetch, caches warm): **4.9 min** (291 s), **LLM $0.084** (Sonnet classification $0.013 for
+3 new items, Opus "why" $0 (cached), Opus review $0.071 for 2 new reviews + 2 rewrite re-reviews). First run with the
+new review prompt (r3, every section item re-reviewed, 10 rewrites re-reviewed): $0.33.

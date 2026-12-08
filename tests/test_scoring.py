@@ -633,6 +633,24 @@ class TestOwnerRules(unittest.TestCase):
         it["auto_review"]["verdict"] = "à reformuler"
         self.assertEqual(len(build([it], CFG, analyst={})["publishing"]), 1)   # kept, rewrite shown
 
+    def test_reviewed_rewrite_replaces_displayed_why(self):
+        from sections import build
+        it = self._pub("Racer", "yes")
+        build([it], CFG, analyst={})
+        orig = it["llm"]["why_voodoo"]
+        it["auto_review"] = {"verdict": "à reformuler", "rewrite": "draft", "section_reviewed": "publishing",
+                             "rewrite_chain": [{"why": "draft", "verdict": "à reformuler"}]}
+        score_all([it])
+        self.assertEqual(it["why_voodoo"], orig)          # rewrite not validated: never displayed
+        it["auto_review"]["why_final"] = "Reviewed rewrite."
+        score_all([it])
+        self.assertEqual(it["why_voodoo"], "Reviewed rewrite.")
+        self.assertEqual(it["why_voodoo_original"], orig)  # original kept for traceability
+        self.assertEqual(it["llm"]["why_voodoo"], orig)
+        it["section"]["section"] = "ma"                     # reviewed for another section: not applied
+        score_all([it])
+        self.assertEqual(it["why_voodoo"], orig)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -132,12 +132,14 @@ def print_sections(items: list) -> None:
                 print(f"     → why not M&A: {r['reason']}")
             elif key == "studios_to_watch":
                 print(f"     → {r['reason']}")
-            else:
-                print(f"     → {r['why_voodoo']}")
+            print(f"     why: {r['why_voodoo']}" + ("  [reviewed rewrite]" if r.get("why_voodoo_original") else ""))
+            if r.get("why_voodoo_original"):
+                print(f"     (original: {r['why_voodoo_original']})")
             ar = r.get("auto_review")
             if ar:
-                print(f"     ✎ auto review: {ar['verdict']} — {ar['justification']}"
-                      + (f" | rewrite: {ar['rewrite']}" if ar.get("rewrite") else ""))
+                print(f"     ✎ auto review: {ar['verdict']} — {ar['justification']}")
+                for c in ar.get("rewrite_chain") or []:
+                    print(f"       ↳ rewrite re-reviewed: {c['verdict']} — {c['justification']}")
 
 
 def print_top(items: list, n: int) -> None:
@@ -403,10 +405,9 @@ def main() -> int:
     score_all(items)
     # Tier 2: the "why" sentences (Opus) only for the items that enter a section; its judgement replaces the
     # classification. Then the automatic analyst review (Opus) of the selected items: a KO takes the item out and the
-    # next one enters, reviewed in turn (at most 3 rounds). Hand-reviewed items (analyst_review.yaml) are skipped.
+    # next one enters, reviewed in turn (at most 3 rounds). Hand-placed items: why reviewed, never KO.
     import auto_review
-    from sections import analyst_entries
-    scfg_final, manual = load_config("scoring.yaml"), analyst_entries()
+    scfg_final = load_config("scoring.yaml")
     t0, est_all, rst_all = time.time(), {}, {}
     for rnd in range(3):
         build(items, scfg_final)
@@ -416,12 +417,11 @@ def main() -> int:
         _merge_stats(est_all, est)
         score_all(items)
         build(items, scfg_final)
-        sel = [i for i in items if (i.get("section") or {}).get("selected") and review_key(i) not in manual]
+        sel = [i for i in items if (i.get("section") or {}).get("selected")]   # hand-reviewed too: why check
         rst = auto_review.review(sel, offline=offline)
         _merge_stats(rst_all, rst)
         build(items, scfg_final)
-        unreviewed = [i for i in items if (i.get("section") or {}).get("selected") and review_key(i) not in manual
-                      and not i.get("auto_review")]
+        unreviewed = [i for i in items if (i.get("section") or {}).get("selected") and not i.get("auto_review")]
         if not unreviewed:                    # every selected item has a verdict: done
             break
     _llm_status(status, "llm_enrichment", est_all, t0)

@@ -406,6 +406,9 @@ def unverified_rating_numbers(it: dict) -> list:
     from enrich import _llm_input
     known = (_all_numbers(_llm_input(it)) | _all_numbers((it.get("llm") or {}).get("traction_sent"))
              | _all_numbers((it.get("llm") or {}).get("input_sent")))
+    if it.get("why_voodoo_original"):           # a reviewed rewrite: its writer saw the review input (section reason…)
+        from auto_review import review_input
+        known |= _all_numbers(review_input(it))
     bad = []
     for m in RATING_NUM.finditer(why):
         try:
@@ -427,6 +430,12 @@ def score_all(items: list) -> None:
         it["category"] = llm["category"] if llm else None
         it["relevant"] = llm["relevant"] if llm else None
         it["why_voodoo"] = llm["why_voodoo"] if llm else ""
+        it["why_voodoo_original"] = None
+        ar = it.get("auto_review") or {}
+        # 8 Dec 2026: an "à reformuler" rewrite that Opus re-reviewed as OK replaces the displayed why, for the
+        # section it was reviewed in; the original stays in llm.why_voodoo and why_voodoo_original (traceability).
+        if llm and ar.get("why_final") and ar.get("section_reviewed") == (it.get("section") or {}).get("section"):
+            it["why_voodoo_original"], it["why_voodoo"] = llm["why_voodoo"], ar["why_final"]
         it["voodoo_lever"] = llm["voodoo_lever"] if llm else (it.get("prefilter") or {}).get("lever")
         new = category_lever(it["voodoo_lever"], it["category"], cfg["ranking"])
         it["lever_override"] = None

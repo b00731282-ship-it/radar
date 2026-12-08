@@ -5,7 +5,12 @@ Every item a section selects gets a verdict, from its own data only (no web, no 
   à reformuler  the placement holds but the "why" is wrong or misleading (a rewrite is proposed, from the data);
   KO            the item does not belong in this section per the data and the rules → sections.build takes it out,
                 with the justification as the reason, and the next item enters (reviewed in turn, up to 3 rounds).
-A hand-made review (review/analyst_review.yaml, web-sourced) takes precedence: those items are not auto-reviewed.
+A hand-made review (review/analyst_review.yaml, web-sourced) takes precedence for placement (its KO / move wins; an auto
+KO is ignored on those items), but their "why" is auto-reviewed too (8 Dec 2026: Coin Bounce!'s why still said
+Publishing after the track-record rule moved it to M&A).
+"à reformuler" (8 Dec 2026): the rewrite is reviewed again by the same model, as the "why" of the item; up to
+MAX_REWRITE_ROUNDS. The first rewrite judged OK becomes `why_final`, which replaces the displayed why (score.score_all);
+the original stays in llm.why_voodoo and it["why_voodoo_original"]. A rewrite never judged OK is not displayed.
 Cached per item on a stable input (classification key, section, why, tags, review flags): re-reviewed only when one of
 those changes, or after REVIEW_DAYS.
 """
@@ -21,7 +26,8 @@ from pydantic import BaseModel
 from common import DATA, now_iso, parse_iso
 
 MODEL = "claude-opus-5-5"
-REVIEW_VERSION = "r1"
+REVIEW_VERSION = "r3"
+MAX_REWRITE_ROUNDS = 2
 REVIEW_DAYS = 7
 CACHE_PATH = DATA / "cache" / "auto_review.json"
 
@@ -53,7 +59,10 @@ too small for M&A.
 - ma: a game studio (a company, not a person) with a real hit (≥ 100,000 US+GB+FR ratings on one game or an app in a \
 top-grossing chart) and ≤ 15 apps; or an experienced self-publisher. Not owned by a known group.
 - social: a young (< 3 years) social or dating mobile app from a small owner.
-- relationships: an M&A-type studio blocked by a strategic investor or group ownership.
+- relationships: an M&A-type studio (real hit) that M&A realism blocks for now: a round > $50M from ANY investor (VC included) in the last 12 months, or a round LED by a strategic investor in the last 12 months. The section_reason names the blocking round. An older or minority strategic shareholder ("strategic shareholder: X" tag) does not block M&A; an owner of type "label" is the studio behind the account, not a blocking group.
+
+The why must argue for the section the item is in NOW (field "section"), naming that section's logic: a why that pitches another section (e.g. "Publishing … Voodoo would sign the game" for an item in studios_to_watch, ma or relationships; "M&A" for an item in relationships) is "à reformuler", even if every number in it is right.
+When "placement_decided_by_analyst" is true, a human analyst placed the item from sourced web research (the section_reason carries it, e.g. a hit on a sister App Store account, so publisher_measured can differ without being contradictory): never return KO for it; judge only the why ("OK" or "à reformuler" with a rewrite).
 
 For EACH item return:
 - id: copy it.
@@ -72,20 +81,23 @@ Hard rules: use only the input. Never add facts, numbers, funding or names that 
 measured field with an opinion."""
 
 
-def review_input(it: dict) -> dict:
+def review_input(it: dict, why: Optional[str] = None) -> dict:
     from enrich import _llm_input
     llm = it.get("llm") or {}
     s = it.get("section") or {}
     st = it.get("studio") or {}
     rs = st.get("reviews") or {}
     o = it.get("owner") or {}
+    from sections import analyst_entries, review_key
     return {
         "id": it["id"], "section": s.get("section"),
+        "placement_decided_by_analyst": review_key(it) in analyst_entries(),
         "section_reason": s.get("why"), "section_score": s.get("score"),
         "section_parts": {k: (p or {}).get("why") for k, p in (s.get("parts") or {}).items()},
         "item_data": llm.get("input_sent") or _llm_input(it),
         "llm_judgement": {"category": llm.get("category"), "lever": it.get("voodoo_lever"),
-                          "why": llm.get("why_voodoo"), "global_ready": llm.get("global_ready")},
+                          "why": why if why is not None else llm.get("why_voodoo"),
+                          "global_ready": llm.get("global_ready")},
         "owner": {"name": o.get("owner"), "type": o.get("type"), "status": o.get("status"),
                   "basis": o.get("basis"), "country": o.get("country") or o.get("entity_country")},
         "google_play": {k: (it.get("play") or {}).get(k) for k in ("status", "installs", "real_installs", "developer")}
@@ -133,11 +145,12 @@ def review(items: List[dict], *, offline: bool = False) -> dict:
         print(f"  auto review: {stats['cached']} cached, {len(todo)} to review in {len(batches)} batches ({MODEL})",
               flush=True)
 
-        def call(b):
+        def call(b, whys=None):
+            payload = [review_input(i, (whys or {}).get(i["id"])) for i, _ in b]
             resp = client.beta.messages.parse(
                 model=MODEL, max_tokens=8000, betas=["server-side-fallback-2026-07-01"], fallbacks="default",
                 output_config={"effort": "medium"}, system=SYSTEM, output_format=ReviewBatch,
-                messages=[{"role": "user", "content": json.dumps([review_input(i) for i, _ in b], ensure_ascii=False)}])
+                messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}])
             if resp.stop_reason in ("refusal", "max_tokens"):
                 raise RuntimeError(f"stop_reason {resp.stop_reason}")
             return b, resp.parsed_output.results, _usage(resp)
@@ -165,6 +178,35 @@ def review(items: List[dict], *, offline: bool = False) -> dict:
                     stats["called"] += 1
                 print(f"  auto review [{MODEL}] batch {n}/{len(batches)} · cumulative "
                       f"${(stats.get('usage') or {}).get('cost_usd', 0):.3f}", flush=True)
+        # Second look: every proposed rewrite is reviewed as the item's why (same model, same rules, same input).
+        nxt_why = {it["id"]: it["auto_review"]["rewrite"] for it, _ in todo
+                   if (it.get("auto_review") or {}).get("verdict") == "à reformuler" and it["auto_review"].get("rewrite")}
+        by_id = {it["id"]: (it, k) for it, k in todo}
+        for rnd in range(1, MAX_REWRITE_ROUNDS + 1):
+            if not nxt_why:
+                break
+            print(f"  auto review: re-reviewing {len(nxt_why)} rewrite(s), round {rnd}", flush=True)
+            try:
+                _, results, u = call([by_id[i] for i in nxt_why], nxt_why)
+            except Exception as exc:
+                print(f"  ✗ rewrite review failed: {str(exc)[:160]}", flush=True)
+                break
+            _add_usage(stats.setdefault("usage", {}), u)
+            by, after = {r.id: r for r in results}, {}
+            for i, why in nxt_why.items():
+                r, d = by.get(i), by_id[i][0]["auto_review"]
+                if not r:
+                    continue
+                d.setdefault("rewrite_chain", []).append(
+                    {"why": why, "verdict": r.verdict, "justification": r.justification, "issues": r.issues})
+                if r.verdict == "OK":
+                    d["why_final"] = why
+                elif r.verdict == "à reformuler" and r.rewrite and r.rewrite != why:
+                    after[i] = r.rewrite              # reviewed next round (if any); never displayed unreviewed
+            nxt_why = after
+        for it, k in todo:
+            if it.get("auto_review"):
+                cache[it["id"]] = {"key": k, "data": it["auto_review"]}
         CACHE_PATH.write_text(json.dumps(cache, indent=1, ensure_ascii=False, sort_keys=True))
     for it in items:
         v = (it.get("auto_review") or {}).get("verdict")

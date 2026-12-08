@@ -326,7 +326,8 @@ def row(it: dict) -> dict:
                  if (it.get("play") or {}).get("status") == "matched" else None),
         "owner_basis": (it.get("owner") or {}).get("company_basis"),
         "why_flag": it.get("why_unverified_numbers"),
-        "auto_review": {k: (it.get("auto_review") or {}).get(k) for k in ("verdict", "justification", "rewrite", "model")}
+        "auto_review": {k: (it.get("auto_review") or {}).get(k) for k in ("verdict", "justification", "rewrite", "model",
+                                                                             "rewrite_chain", "why_final")}
         if it.get("auto_review") else None,
         "rank_trend": it.get("rank_trend"),
         "genre_norm": (it.get("velocity") or {}).get("genre_norm"),
@@ -334,6 +335,7 @@ def row(it: dict) -> dict:
         "top_grossing": f"#{g['best_rank']} {g['country']}" if g else None,
         "publisher_scale": pd.get("scale"),
         "tags": it.get("tags") or [], "why_voodoo": it.get("why_voodoo"),
+        "why_voodoo_original": it.get("why_voodoo_original"),     # set when the why shown is a reviewed rewrite
     }
 
 
