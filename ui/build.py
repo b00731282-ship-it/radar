@@ -55,6 +55,25 @@ def store_name(item, src):
     return item["name"], None
 
 
+def last_run(status):
+    """Duration and the LLM cost of the run that wrote status.json, read from its own fields.
+
+    Start = earliest source fetch (fetched_at minus its seconds); end = generated_at.
+    Cost = sum of usage.cost_usd of the LLM steps. A run that did not fetch (--no-fetch)
+    has old fetch times: its duration is unknown, not computed.
+    """
+    end = dt.datetime.fromisoformat(status["generated_at"])
+    starts, cost = [], 0.0
+    for s in status["sources"].values():
+        if s.get("fetched_at"):
+            starts.append(dt.datetime.fromisoformat(s["fetched_at"]) - dt.timedelta(seconds=s.get("seconds") or 0))
+        if isinstance(s.get("usage"), dict) and s["usage"].get("cost_usd") is not None:
+            cost += s["usage"]["cost_usd"]
+    start = min(starts) if starts else None
+    seconds = (end - start).total_seconds() if start and (end - start).total_seconds() < 3 * 3600 else None
+    return {"finished_at": status["generated_at"], "seconds": seconds, "llm_cost_usd": round(cost, 4)}
+
+
 def read_picks(path):
     """`## Weekly` block (my weekly read), then `## Pick` blocks: an `id:` line and
     ### My take / Bull / Bear / Next step. HTML comments are ignored."""
@@ -119,6 +138,7 @@ def main():
         "weekly": weekly,
         "picks": picks,
         "sources": sources,
+        "run": last_run(status),
         # The AI weekly read is shown only when it was written from the current run (trend.py runs after run.py).
         "trend": trend and {
             "week": trend["week"], "generated_at": trend["generated_at"], "model": trend.get("model"),

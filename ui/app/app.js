@@ -21,7 +21,7 @@ const SCORE_RULE = {
   relationships:    "Section score: the Voodoo Fit itself (an M&A target whose recent funding round blocks M&A).",
 };
 const FIT_RULE = "Voodoo Fit: momentum 30%, category fit 25%, monetization headroom 20%, growth leverage 15%, acquirability 10%. A missing part counts as n/a and the other weights are scaled up.";
-const VERDICT = {"OK":["Passed",""], "à reformuler":["Rewritten after review","rw"], "ko":["Rejected","ko"], "KO":["Rejected","ko"]};
+const VERDICT = {"OK":["Passed",""], "rewrite":["Rewritten after review","rw"], "ko":["Rejected","ko"], "KO":["Rejected","ko"]};
 const OWNER_TYPE = {studio:"Studio", independent:"Independent company", label:"Label of a larger company", individual:"Solo developer"};
 const SCALE = {indie:"Indie", small:"Small", mid:"Mid-size", giant:"Large"};
 const PART_LABEL = {velocity:"Velocity", chart_climb:"Chart climb", category_fit:"Category fit", fit:"Social fit"};
@@ -48,13 +48,21 @@ const when = iso => {   // "Tue 8 Dec 17:02", Paris time
   return `${p.weekday} ${p.day} ${p.month} ${p.hour}:${p.minute}`;
 };
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-const why = s => cap(String(s || "").replace(/^(Publishing|M&A|Social|Studios to watch|Relationships)\s*:\s*/, "").trim());
+const why = (s, it) => {
+  const t = String(s || "").replace(/^(Publishing|M&A|Social|Studios to watch|Relationships)( candidate)?\s*:\s*/, "").trim();
+  const first = (t.match(/^[^\s,;:]+/) || [""])[0].replace(/'s$/, "");
+  const brands = it ? [it.owner, it.name, it.store_name].filter(Boolean).map(x => String(x).split(/[\s(]/)[0]) : [];
+  return brands.includes(first) && first !== cap(first) ? t : cap(t);
+};
 const chartName = c => {  // "gb-games" -> "UK Games chart", "ph-pub-simulation" -> "Philippines Simulation chart"
   const [cc, ...rest] = String(c || "").split("-");
   const words = rest.filter(w => !["pub", "soc"].includes(w)).map(cap).join(" ");
   return `${cc.length === 2 ? countryBare(cc.toUpperCase()) : cap(cc)} ${words} chart`.replace(/\s+/g, " ");
 };
 const grossing = tg => { const m = String(tg).match(/^#(\d+)\s+(\w{2})$/); return m ? `#${m[1]} top-grossing in ${country(m[2])}` : `${tg} top-grossing`; };
+const KEY_TEXT = {ma:"M&A", publishing:"Publishing", social:"Social", studios_to_watch:"Studios to watch", relationships:"Relationships"};
+const keysToLabels = t => String(t || "").replace(/\b(studios_to_watch|relationships|publishing|social|ma)\b(?=[\s,.;:)]|$)/g, (w, k, i, all) =>
+  k === "ma" || k === "studios_to_watch" || /\b(in|to|for|section)\s$/.test(all.slice(Math.max(0, i - 8), i)) ? KEY_TEXT[k] : w);
 const shortOwner = o => String(o || "").replace(/\s*\((seller account|self-publishing)[^)]*\)\s*$/, "");
 // Display name: the US/GB store name when data/ proves it (build.py), else the local name; the store subtitle after " - " is dropped.
 const nameOf = it => { const n = it.store_name || it.name; const head = n.split(" - ")[0].trim(); return head.length >= 2 ? head : n; };
@@ -65,13 +73,15 @@ const ago = d => d <= 90 ? `${d} days ago` : d < 730 ? `${Math.round(d / 30.4)} 
 const href = (key, it) => `#/item/${key}/${encodeURIComponent(it.id)}`;
 
 function tagLabel(t, key) {
-  let m = t.match(/^hit local \((\w{2})\)$/); if (m) return `${flag(m[1])} Local hit in ${country(m[1])}`;
-  if (/^portée de traction : inconnue/.test(t)) return "Countries unknown (Google Play)";
-  if (/^en train de s'exporter$/.test(t)) return "Spreading abroad";
+  let m = t.match(/^local hit \((\w{2})\)$/i); if (m) return `${flag(m[1])} Local hit in ${country(m[1])}`;
+  if (/^traction scope: unknown/.test(t)) return "Countries unknown (Google Play)";
   if (t === "source: Google Play") return "Google Play only";
   if (t === "international") return "🌍 International";
-  if (/^pre-funding/.test(t)) return key === "ma" ? "No outside funding found" : "No funding yet: sign before VCs arrive";
+  if (/^pre-funding/.test(t)) return "No funding yet: sign before VCs arrive";
   if (/^bootstrapped/.test(t)) return "No funding found, founder-owned";
+  m = t.match(/^contact on another company's domain \(([^)]+)\)$/);
+  if (m) return `Contact email is at ${m[1]}, not the seller's own site`;
+  if (t === "why cites unmeasured ratings") return "Check: the summary cites a rating count not measured";
   return t;
 }
 
@@ -153,7 +163,7 @@ function pickCard(p, i) {
     <div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(titleOf(key, it))}</div>${STUDIO_FIRST.has(key) ? `<div class="o proof">${esc(proof(it))}</div>` : `<div class="o">${esc(shortOwner(it.owner))}</div>`}</div>${ring(it)}</div>
     <div class="stat">${h ? `<div><div class="big num">${h.big}<span class="u">${h.u}</span></div><div class="sub">${esc(h.sub)}</div></div>` : "<div></div>"}<span class="fit num">Fit ${it.voodoo_fit}</span></div>
     <div class="chips">${chips}</div>
-    <div class="why"><div class="k">Why it matters for Voodoo <span class="ai">AI summary</span></div><p>${esc(why(it.why_voodoo))}</p></div>
+    <div class="why"><div class="k">Why it matters for Voodoo <span class="ai">AI summary</span></div><p>${esc(why(it.why_voodoo, it))}</p></div>
     ${take}
     <div class="foot-row">${acts(it)}<a class="src-btn" href="${raw(it.url)}" target="_blank" rel="noopener">See on ${esc(it.data_source)} ↗</a></div>
   </article>`;
@@ -179,9 +189,9 @@ function digest() {
     <div class="fresh"><span class="dot ${clean_ < D.sources.length ? "warn" : ""}"></span>${total} apps on the radar, updated ${esc(when(D.generated_at))}</div></section>
   ${weeklyBlock()}
   <div class="sh"><h2>My 3 picks</h2><span class="pill ${status[0]}">${status[1]}</span></div>
-  ${picks.map(pickCard).join("")}
+  <div class="picks">${picks.map(pickCard).join("")}</div>
   <div class="sh"><h2>On the radar today</h2><span class="meta">${total} apps in 5 sections</span></div>
-  ${Object.keys(SECTIONS).map(tile).join("")}
+  <div class="tiles">${Object.keys(SECTIONS).map(tile).join("")}</div>
   <div class="sh"><h2>Sources</h2><span class="meta">${clean_} of ${D.sources.length} read in full today</span></div>
   <div class="srcs">${D.sources.map(s => `<div class="src"><span class="dot ${!s.ok ? "ko" : s.partial_errors ? "warn" : ""}"></span>${esc(SRC_NAME[s.name] || s.name)}${s.count != null ? `<span class="c num">${n0(s.count)} apps</span>` : ""}${!s.ok ? `<span class="c">failed</span>` : s.partial_errors ? `<span class="c">some charts failed</span>` : ""}</div>`).join("")}</div>
   ${footer()}`;
@@ -189,23 +199,23 @@ function digest() {
 
 /* ---------- Section list (Publishing, M&A, Social, Watch) ---------- */
 const view = {cat:"all", showDismissed:false};
-function card(key, it, dim) {
+function card(key, it, dim, sel) {
   const h = headline(it);
-  return `<article class="card ${dim ? "dim" : ""}" data-href="${href(key, it)}" style="--acc:${SECTIONS[key].c}">
+  return `<article class="card ${dim ? "dim" : ""} ${sel ? "sel" : ""}" data-href="${href(key, it)}" style="--acc:${SECTIONS[key].c}">
     ${STUDIO_FIRST.has(key)
       ? `<div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(titleOf(key, it))}</div><div class="o proof">${esc(proof(it))}</div></div>${ring(it)}</div>
     <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span></div>`
       : `<div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(nameOf(it))}</div><div class="o">${esc(shortOwner(it.owner))}</div></div>${ring(it)}</div>
     <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span>${h ? `<span><span class="hl num">${h.big}</span> ${h.u} ${esc(h.where)}</span>` : ""}</div>`}
     <div class="meta2">${esc(cap(it.category))}</div>
-    <div class="w"><span class="ai">AI</span>${esc(why(it.why_voodoo))}</div>
+    <div class="w"><span class="ai">AI</span>${esc(why(it.why_voodoo, it))}</div>
     <div class="bottom"><div class="chips">${[...facts(it).slice(0, 1).map(x => `<span class="chip">${esc(x)}</span>`), tagChips(it, key, 2)].join("")}</div>${acts(it)}</div>
   </article>`;
 }
 function sectionStatus(sec) {
-  return sec.min_score != null ? `Minimum score ${sec.min_score}, updated ${when(D.generated_at)}` : `Updated ${when(D.generated_at)}`;
+  return `Updated ${when(D.generated_at)}`;
 }
-function section(key, watch) {
+function section(key, watch, selected) {
   const s = SECTIONS[key], sec = D.sections[key] || {items:[]};
   const sl = store.get("shortlist"), ds = store.get("dismissed");
   const cats = [...new Set(sec.items.map(i => i.category))];
@@ -220,14 +230,14 @@ function section(key, watch) {
     <div class="fresh"><span class="dot"></span>${esc(sectionStatus(sec))}</div></section>
   ${watch ? `<nav class="seg"><a href="#/watch/studios_to_watch" class="${key === "studios_to_watch" ? "on" : ""}">Studios to watch</a><a href="#/watch/relationships" class="${key === "relationships" ? "on" : ""}">Relationships</a></nav>` : ""}
   <div class="filters">${f("all", "All", sec.items.length)}${f("★", "★ Shortlist", sec.items.filter(i => sl.has(i.id)).length)}${cats.map(c => f(c, cap(c), sec.items.filter(i => i.category === c).length)).join("")}</div>
-  ${shown.length ? shown.map(it => card(key, it)).join("") : `<div class="empty">${sec.items.length ? "Nothing here with this filter." : "No app reaches the minimum score today."}</div>`}
-  ${hidden.length ? (view.showDismissed ? hidden.map(it => card(key, it, true)).join("") + `<button class="linkbtn" data-toggle-dismissed>Hide dismissed</button>`
+  ${shown.length ? `<div class="grid">${shown.map(it => card(key, it, false, it.id === selected)).join("")}</div>` : `<div class="empty">${sec.items.length ? "Nothing here with this filter." : "No app reaches the minimum score today."}</div>`}
+  ${hidden.length ? (view.showDismissed ? `<div class="grid">${hidden.map(it => card(key, it, true, it.id === selected)).join("")}</div>` + `<button class="linkbtn" data-toggle-dismissed>Hide dismissed</button>`
                                         : `<button class="linkbtn" data-toggle-dismissed>Show ${hidden.length} dismissed</button>`) : ""}
   ${footer()}`;
 }
 
 /* ---------- Detail ---------- */
-function detail(key, id) {
+function detail(key, id, inPanel) {
   const hit = find(id); if (!hit) return `${topbar(back("#/"))}<div class="empty">This app is not in today's data.</div>${footer()}`;
   if (!D.sections[key]?.items.some(i => i.id === id)) key = hit[0];
   const it = hit[1], s = SECTIONS[key], h = headline(it), ar = it.auto_review, ts = it.traction_scope;
@@ -242,7 +252,7 @@ function detail(key, id) {
   const noun = /game/.test(it.category || "") ? "game" : "app";
   const alt = [full !== shown ? full : null, it.store_name && it.store_name !== it.name ? `Local name: ${it.name}` : null].filter(Boolean);
 
-  return `${topbar(back(listBack), acts(it))}
+  return `${inPanel ? topbar(acts(it), `<a class="close-btn" href="${listBack}">Close</a>`) : topbar(back(listBack), acts(it))}
   <section class="d-hero" style="--acc:${s.c}">${icon(it)}<h1>${esc(studio ? titleOf(key, it) : shown)}</h1>
     ${studio ? `<div class="o">${esc(proof(it))}</div>` : ""}
     ${alt.length ? `<div class="alt">${alt.map(esc).join("<br>")}</div>` : ""}
@@ -256,7 +266,7 @@ function detail(key, id) {
   </div>
   <p class="explain">${esc(SCORE_RULE[key])}<br>${esc(FIT_RULE)}</p>
 
-  <div class="blk"><h3>Why it matters for Voodoo <span class="ai">AI summary</span></h3><p>${esc(why(it.why_voodoo))}</p></div>
+  <div class="blk"><h3>Why it matters for Voodoo <span class="ai">AI summary</span></h3><p>${esc(why(it.why_voodoo, it))}</p></div>
 
   ${h ? `<div class="blk"><h3>Traction</h3>
     <div class="stat"><div class="big num">${h.big}<span class="u">${h.u}</span></div><div class="sub">${esc(h.sub)}</div></div>
@@ -286,7 +296,7 @@ function detail(key, id) {
       <div class="track"><div class="fill" style="width:${p.value}%"></div></div><div class="why2">${esc(cap(p.why))}</div></div>`).join("")}
   </div>` : ""}
 
-  ${it.reason ? `<div class="blk"><h3>Why it is in ${esc(s.label)}</h3><p style="font-size:14px;color:var(--tx2)">${esc(cap(it.reason))}</p></div>` : ""}
+  ${it.reason ? `<div class="blk"><h3>Why it is in ${esc(s.label)}</h3><p style="font-size:14px;color:var(--tx2)">${esc(cap(keysToLabels(it.reason)))}</p></div>` : ""}
   ${gr ? `<div class="blk"><h3>Ready for a global launch? <span class="ai">AI</span></h3><p style="font-size:14px"><b>${gr.level === "yes" ? "Yes" : gr.level === "no" ? "No" : esc(cap(gr.level))}.</b> <span style="color:var(--tx2)">${esc(cap(gr.why))}</span></p></div>` : ""}
 
   <div class="blk"><h3>Owner and funding</h3>
@@ -300,7 +310,7 @@ function detail(key, id) {
     ${kv("Main investors", (it.key_investors || []).length ? esc(it.key_investors.join(", ")) : null)}
   </div>
 
-  ${ar ? `<div class="blk"><h3>Automatic review <span class="verdict ${vCls}">${esc(vLabel)}</span></h3><p style="font-size:14px;color:var(--tx2)">${esc(cap(ar.justification))}</p>
+  ${ar ? `<div class="blk"><h3>Automatic review <span class="verdict ${vCls}">${esc(vLabel)}</span></h3><p style="font-size:14px;color:var(--tx2)">${esc(cap(keysToLabels(ar.justification)))}</p>
     <p class="muted" style="font-size:12px;margin-top:8px"><span class="ai">AI review</span> by the LLM (${esc(ar.model || "")})</p></div>` : ""}
 
   <div class="d-actions"><a class="primary" href="${raw(it.url)}" target="_blank" rel="noopener">See on ${esc(it.data_source)} ↗</a>
@@ -308,23 +318,132 @@ function detail(key, id) {
   ${footer()}`;
 }
 
+/* ---------- Methodology: every figure below is from RELIABILITY.md and PROGRESS.md (8 Dec 2026) ---------- */
+const M = {
+  sources: [
+    ["App Store charts", "Ranks in the top free, top-grossing and Games sub-genre charts, plus Social Networking, Photo & Video, Entertainment and Lifestyle, in 9 countries: US, UK, France, Türkiye, Vietnam, South Korea, Canada, Australia, Philippines.", "Good, but Apple shows at most 100 apps per chart and has no Arcade sub-genre. Ranks are used as measured."],
+    ["App Store data (iTunes Lookup)", "Ratings per country, release date, seller, the publisher's other apps.", "Good, with jitter: the same app showed 638 then 559 US ratings minutes apart. Pace is therefore measured on snapshots at least 2 days apart."],
+    ["App Store product page", "Developer site, privacy policy, copyright line.", "Good. Used as evidence only: a company found there is marked as inferred, with the page as its source."],
+    ["Google Play charts (unofficial)", "Ranks in top free games and 6 game sub-genres, Social, Dating and top-grossing games, in the same 9 countries.", "Repeatable: the same chart read twice gave the same order, 0 errors on 4 runs. An undocumented endpoint, so a failed chart is reported, never filled in."],
+    ["Google Play listings", "Installs (public bucket and exact count), developer, release date.", "Kept with conditions: used only when the Play developer is linked to the App Store seller. Play ratings are worldwide, so the countries behind a Play-only game are unknown."],
+    ["App Store reviews", "The latest customer reviews, to spot paid traction or cash-out complaints.", "Weak: often throttled. An empty read means unknown, never zero reviews."],
+    ["Product Hunt, Show HN, BetaList", "Launch posts written by the makers.", "Good for what they are."],
+    ["Funding rounds", "Rounds and investors, checked by hand from Specter and the trade press.", "Manual until the Specter integration. Unknown stays unknown."],
+    ["the LLM (AI)", "Sonnet 5.5 classifies each app (category, lever). Opus 5.5 writes the \"why\" of section entrants and reviews it.", "The AI never produces a number. Every number in a \"why\" is checked against the exact input it was given."],
+  ],
+  sections: [
+    ["publishing", "Young games (released within 180 days) from an indie or small studio or a solo developer, with no real hit yet and less than $5M raised (or none known), judged ready for a global launch. Out: games with 10M+ Google Play installs (already scaled), paid traction or cash-out complaints. At most 2 Google Play-only games while their countries are unknown. Up to 5.", "Velocity 50%, chart climb 30%, category fit 20%. Minimum 50."],
+    ["studios_to_watch", "Games that would qualify for Publishing but are not ready for a global launch (local language, culture or economy): real local execution worth following. Up to 10.", "Same score and minimum as Publishing."],
+    ["ma", "An identified company (not a person) with a real hit: an app in a top-grossing Games chart (US, UK, France, South Korea, Türkiye, Vietnam), or more than 100,000 ratings on one game in the US, UK and France, or a self-publisher with a sourced hit of 10M+ installs and 3+ years of self-publishing. Up to 5.", "The Voodoo Fit itself. Minimum 70."],
+    ["relationships", "M&A targets that raised more than $50M in one round, or whose round was led by a strategic investor, in the last 12 months: to approach later.", "The Voodoo Fit itself."],
+    ["social", "Social and dating apps released within 3 years, from an identified owner, with a mobile app. Up to 3.", "Velocity 60%, category fit 40%. Minimum 50."],
+  ],
+  rules: [
+    "An app lands in one section at most, and a section is never padded to reach its maximum.",
+    "The owner must be identified (researched by hand, a solo developer, or a maker posting their own launch). Unidentified owners and entities in Singapore or Hong Kong stay out.",
+    "Large known groups are market signals, never targets.",
+    "Velocity is the pace of new ratings: the best of the US, UK and France combined or of a local App Store where the game charts. The US, UK and France pace is adjusted for the genre's typical pace; a local pace is not. For a Google Play-only game it is an estimate from installs a day, calibrated on games present on both stores, and labelled as such.",
+    "Every entrant gets an automatic review by the LLM Opus. A rejection removes it; a hand review always wins.",
+  ],
+  fit: [["Momentum", "30%"], ["Category fit", "25%"], ["Monetization headroom", "20%"], ["Growth leverage", "15%"], ["Acquirability", "10%"]],
+  limits: [
+    "Ratings are counted in the US, UK and France, plus the local App Store of the charts where a game was found. A hit in another market can look small.",
+    "Google Play ratings are worldwide: for a Google Play-only game, the countries behind its traction are unknown and its pace is an estimate.",
+    "The owner of a Google Play-only game is its developer account, not researched by hand.",
+    "The AI judgement \"ready for a global launch\" was wrong twice out of 7 checked, both times towards yes. Every entrant is reviewed for that reason.",
+    "Fast rating growth can be bought with misleading ads (one game had 28 of 50 reviews about cash-out promises). Reviews are read before any outreach.",
+    "Funding comes from a hand-checked list until the Specter integration.",
+    "Chart climbs need a snapshot at least 3 days old; until then the trend is unknown, not zero.",
+    "Google Play is read through undocumented pages: if Google changes them, lookups fail and nothing is filled in.",
+  ],
+  roadmap: [
+    ["Meta Ad Library", "Number of active ads per studio and how it changes, as a sign of user-acquisition growth.", "Measured counts only, with the date of each read. A studio with no Ad Library page is unknown, not 0."],
+    ["AppKittie, or Sensor Tower under Voodoo's licence", "Download and revenue estimates.", "Only for the section entrants, always labelled as an estimate with the provider, never mixed unlabelled with store figures in a score."],
+    ["Recall over the daily history", "A reference title counts as found if any daily snapshot since the start had it; add India to the countries read.", "Same two reference lists."],
+    ["Cloud run", "The daily run no longer depends on a Mac being awake (GitHub Actions).", "API key in GitHub secrets only; caches and snapshots kept between runs."],
+  ],
+};
 function methodology() {
-  return `${topbar(back("#/"), "")}<section class="hero"><div class="eyebrow">How it works</div><h1>Methodology</h1>
-    <p class="lede">Coming next: what each section measures, the weights, the sources and how reliable each one is.</p></section>${footer()}`;
+  const li = xs => `<ul class="m-list">${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  const fig = (v, l) => `<div class="m-fig"><div class="v num">${v}</div><div class="l">${esc(l)}</div></div>`;
+  return `${topbar(back("#/"), "")}
+  <section class="hero"><div class="eyebrow">How it works</div><h1>Sources and method</h1>
+    <p class="lede">What the radar reads, how an app gets into a section, how well it works and what it cannot see. Figures as of 8 Dec 2026.</p></section>
+
+  <div class="m-guard">
+    <div><b>No made-up data.</b> Unknown stays unknown; nothing is estimated silently.</div>
+    <div><b>Scores are computed in code.</b> The AI only classifies and writes sentences, and every AI sentence is labelled.</div>
+    <div><b>My picks and takes are my own words.</b> Nothing is published without them.</div>
+  </div>
+
+  <div class="sh"><h2>What it reads</h2></div>
+  <p class="m-note">The radar reads only store charts and makers' launch posts: no press, no analytics blog. Those are kept for testing it (see Recall).</p>
+  ${M.sources.map(([n, what, rel]) => `<details class="m-acc"><summary><span>${esc(n)}</span><span class="chev">›</span></summary>
+    <p>${esc(what)}</p><p class="m-rel"><b>Reliability.</b> ${esc(rel)}</p></details>`).join("")}
+
+  <div class="sh"><h2>How an app gets in</h2></div>
+  ${M.sections.map(([k, rule, score]) => `<div class="blk m-sec" style="--acc:${SECTIONS[k].c}"><h3><span style="color:${SECTIONS[k].c}">${SECTIONS[k].label}</span></h3>
+    <p>${esc(rule)}</p><p class="m-rel"><b>Section score.</b> ${esc(score)}</p></div>`).join("")}
+  <div class="blk"><h3>For every section</h3>${li(M.rules)}</div>
+  <div class="blk bars" style="--acc:var(--blue)"><h3>Voodoo Fit, 0 to 100</h3>
+    ${M.fit.map(([l, w]) => `<div class="b"><div class="l"><span>${esc(l)}</span><span class="num">${w}</span></div><div class="track"><div class="fill" style="width:${parseInt(w) * 100 / 30}%"></div></div></div>`).join("")}
+    <p class="m-rel" style="margin-top:12px">A missing part counts as n/a and the other weights are scaled up.</p></div>
+
+  <div class="sh"><h2>Recall: 55%</h2></div>
+  <p class="m-lead">55%, because the radar reads only today's charts in 9 countries while the reference lists cover six months and more markets: most misses had left the charts before today or are in markets it does not read, and the rest are excluded by its age rule.</p>
+  <div class="m-figs">${fig("55%", "of 65 reference titles found (36)")}${fig("48%", "trade press list (14 of 29)")}${fig("61%", "analytics list (22 of 36)")}</div>
+  <div class="blk"><h3>How it is measured</h3>
+    <p>Two reference lists were built by a research agent that never saw the radar's data, from sources the radar does not read: 30 titles from the trade press (June to December 2026, 29 on a store) and 38 from market-intelligence blogs (36 on a store). A title is found when the radar read it that day. The objective is 60%.</p></div>
+  <div class="blk"><h3>Why the others are missed</h3>${li([
+    "Age rule, applied on purpose (5): in a chart the radar reads, but older than its window (games 180 days, social apps 3 years).",
+    "Time (about 12): the lists cover June to December, the radar reads today's charts. Summer hits have left the top 100.",
+    "Markets and charts not read (about 5): India, the top-paid chart, China.",
+    "Not verifiable (2): no verified store link, left out of the measure.",
+  ])}<p class="m-rel">Among reference titles still charting in a market the radar reads, it misses only what its age rule excludes. "Placed in the section the press expected" is lower (2 of 30, 1 of 38): it measures agreement with the press, not errors.</p></div>
+
+  <div class="sh"><h2>Stability</h2></div>
+  <div class="m-figs">${fig("89%", "average overlap of each section between consecutive runs (21 runs)")}${fig("100%", "M&A, Social, Relationships and Studios to watch, same rules, new fetch minutes apart")}</div>
+  <div class="blk"><p>Every run is saved and compared with the previous one. Changes come from a rule change, a hand review, or an AI judgement that flipped; the AI result is now reused for 7 days while the app is unchanged. Target: at least 80% per section after a week of daily runs.</p></div>
+
+  <div class="sh"><h2>Cost and speed</h2></div>
+  ${(() => { const r = D.run || {};
+    const day = when(r.finished_at || D.generated_at).split(" ");
+    return `<div class="m-figs">${fig(r.seconds != null ? `${(r.seconds / 60).toFixed(1)} min` : "n/a", "duration of the last run")}${fig(r.llm_cost_usd != null ? `$${r.llm_cost_usd.toFixed(2)}` : "n/a", "the LLM cost of the last run")}${fig(`${day.slice(0, 3).join(" ")}<br>${day[3]}`, "last run finished, Paris time")}</div>`; })()}
+  <div class="blk"><p>Read from the last run's own log, not typed in. The radar runs daily at 08:00. the LLM classifies only new or changed apps, and Opus writes a "why" only for a new entrant or after 7 days, so a day with few new apps costs much less than a day when many apps are classified again.</p></div>
+
+  <div class="sh"><h2>Limits</h2></div>
+  <div class="blk">${li(M.limits)}</div>
+
+  <div class="sh"><h2>Roadmap v2</h2></div>
+  ${M.roadmap.map(([n, what, rule]) => `<div class="blk"><h3>${esc(n)}</h3><p>${esc(what)}</p><p class="m-rel"><b>Rule.</b> ${esc(rule)}</p></div>`).join("")}
+  <footer>Last updated ${esc(when(D.generated_at))} (Paris time).</footer>`;
 }
 
 /* ---------- router ---------- */
 const scrolls = {};
 let current = null;
+const DESKTOP = window.matchMedia("(min-width: 1280px)");
+const $panel = document.getElementById("panel");
 function render(h) {
   const [a, b, c] = h.split("/");
-  let html, tab, title;
+  let html, tab, title, panel = "";
   if (a === "s" && SECTIONS[b]) { html = section(b, false); tab = SECTIONS[b].tab; title = SECTIONS[b].label; }
   else if (a === "watch") { const k = SECTIONS[b] && SECTIONS[b].tab === "watch" ? b : "studios_to_watch"; html = section(k, true); tab = "watch"; title = SECTIONS[k].label; }
-  else if (a === "item") { const id = decodeURIComponent(c || ""); const hit = find(id); html = detail(b, id); tab = SECTIONS[b] ? SECTIONS[b].tab : "digest"; title = hit && titleOf(SECTIONS[b] ? b : hit[0], hit[1]); }
-  else if (a === "methodology") { html = methodology(); tab = ""; title = "How it works"; }
+  else if (a === "item") {
+    const id = decodeURIComponent(c || ""), hit = find(id), k = hit ? (D.sections[b]?.items.some(i => i.id === id) ? b : hit[0]) : b;
+    tab = SECTIONS[k] ? SECTIONS[k].tab : "digest"; title = hit && titleOf(k, hit[1]);
+    if (DESKTOP.matches && hit) { html = section(k, SECTIONS[k].tab === "watch", id); panel = detail(k, id, true); }
+    else html = detail(b, id);
+  }
+  else if (a === "methodology") { html = methodology(); tab = ""; title = "Sources and method"; }
   else { html = digest(); tab = "digest"; title = "Digest"; }
   $app.innerHTML = html;
+  $app.className = "app" + (a === "methodology" ? " narrow" : "");
+  const was = $panel.dataset.item;
+  $panel.innerHTML = panel;
+  document.body.classList.toggle("has-panel", !!panel);
+  $panel.dataset.item = panel ? c : "";
+  if (panel && was !== c) $panel.scrollTop = 0;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
   document.title = `${title || "Radar"}, Radar`;
 }
@@ -346,8 +465,9 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-toggle-dismissed]")) { view.showDismissed = !view.showDismissed; return rerender(); }
   if (e.target.closest("a")) return;
   const card = e.target.closest("[data-href]");
-  if (card) location.hash = card.dataset.href;
+  if (card) { if (DESKTOP.matches) scrolls[card.dataset.href.slice(2)] = window.scrollY; location.hash = card.dataset.href; }
 });
 window.addEventListener("hashchange", route);
+DESKTOP.addEventListener("change", () => rerender());
 route();
 })();
