@@ -16,7 +16,7 @@ import json
 import re
 import time
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from common import DATA, http_json, load_config, now_iso, parse_iso
 from grossing import index as grossing_index
@@ -68,6 +68,7 @@ def _lookup_apps(ids: List[str], ccs: List[str]) -> Dict[str, dict]:
                     "release_date": (r.get("releaseDate") or "")[:10] or None,
                     "primary_genre_id": str(r["primaryGenreId"]) if r.get("primaryGenreId") else None,
                     "primary_genre": r.get("primaryGenreName"),
+                    "genre_ids": [str(g) for g in r.get("genreIds") or []], "genre_names": r.get("genres") or [],
                     "storefronts": list(ccs), "ratings_by_cc": {}, "avg_by_cc": {}, "fetched_at": now_iso()})
                 e["ratings_by_cc"][cc] = int(r.get("userRatingCount") or 0)
                 if r.get("averageUserRating") is not None:
@@ -256,6 +257,16 @@ def _chart_lever(item: dict, s: dict, cfg: dict) -> Optional[dict]:
     return {"lever": "No clear Voodoo lever", "why": f"Neither Publishing nor M&A: {reason}."}
 
 
+def genre_key(app: dict) -> Optional[Tuple[str, str]]:
+    """Most specific App Store genre: the first Games sub-genre (7001-7099) for a game, else the primary genre."""
+    ids, names = app.get("genre_ids") or [], app.get("genre_names") or []
+    for i, g in enumerate(ids):
+        if g.isdigit() and 7000 <= int(g) <= 7099:
+            return g, (names[i] if i < len(names) else g)
+    pg = app.get("primary_genre_id")
+    return (pg, app.get("primary_genre") or pg) if pg else None
+
+
 def chart_countries(it: dict) -> List[str]:
     m = it["metrics"]
     keys = list(m.get("charts") or {}) + list(m.get("discovery_charts") or {}) + list(m.get("publishing_charts") or {})
@@ -360,7 +371,7 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
         return ok(e, days + (int(aid) % days if str(aid).isdigit() and days > 0 else 0))  # refresh is not all one day
 
     def ok_app(e, d):
-        return ok(e, d) and "rating_weighted" in e and "primary_genre_id" in e
+        return ok(e, d) and "rating_weighted" in e and "genre_ids" in e
 
     store = [i for i in items if i["_extra"].get("app_id")]
     prev_snaps = sorted(RATINGS_SNAP_DIR.glob("*.json")) if RATINGS_SNAP_DIR.exists() else []
@@ -458,8 +469,11 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
             "recent": recent(str(it["_extra"]["app_id"]), app["app_ratings"]),
             "chart_rank_delta_prev": it["metrics"].get("chart_rank_delta_prev"),
             "chart_new_entry_prev": it["metrics"].get("chart_new_entry_prev"),
+            "genre_key": genre_key(app),
         }
         it["publisher_data"] = s
+    import genre_norm                                 # 8 Dec 2026: genre factor of the ratings velocity
+    stats["genre_norm"] = genre_norm.annotate(store, scoring["momentum"]["genre_norm"])
     local_velocity(store, cache, stats, prev_snaps, now_dt, min_gap)
     _save(cache)
     # Weighted rating (US+GB+FR), informative only. Set for every App Store app found in those storefronts.

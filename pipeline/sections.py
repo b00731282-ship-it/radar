@@ -71,11 +71,15 @@ def _velocity_points(it: dict, m: dict, local: bool = False) -> Optional[dict]:
     gp = (it.get("_extra") or {}).get("play_installs_per_day")
     if rpd is None and not lb and gp:          # Google Play-only item: installs/day (lower bound), its own scale
         pts = _clamp(m["play_installs_base"] + m["play_installs_log_mult"] * math.log10(max(gp, 1)))
-        return {"value": pts, "why": f"≥ {gp:,.0f} Google Play installs/day since release (installs bucket lower bound)"}
+        basis = (it.get("_extra") or {}).get("play_installs_basis") or "installs bucket lower bound"
+        return {"value": pts, "why": f"{gp:,.0f} Google Play installs/day since release ({basis})"}
     if rpd is None and not lb:
         return None
+    from genre_norm import adjusted
+    raw = rpd
+    rpd, gn = adjusted(v, rpd)                      # 8 Dec 2026: US+GB+FR velocity normalized by genre
     label = (f"recent {rc['ratings_per_day']:,}/day over {rc['interval_days']} days" if rc
-             else f"{rpd:,} ratings/day since release") + " (US+GB+FR)" if rpd is not None else "US+GB+FR n/a"
+             else f"{raw:,} ratings/day since release") + " (US+GB+FR)" + gn if raw is not None else "US+GB+FR n/a"
     best, why = rpd, label
     if lb and (rpd is None or lb["ratings_per_day"] > rpd):
         best, why = lb["ratings_per_day"], (f"{lb['ratings_per_day']:,} ratings/day in {lb['country']}, "
@@ -228,8 +232,10 @@ def candidate(it: dict, cfg: dict, entries: Optional[Dict[str, dict]] = None) ->
                     "why": f"{exp}: not a Publishing target"
                            + (f" (Voodoo Fit {S.get('total')} < {ma['min_score']} for M&A)" if not is_person(it) else "")}
         pl = it.get("play") or {}
-        if c.get("max_play_installs") and pl.get("status") == "matched" and pl["min_installs"] >= c["max_play_installs"]:
-            return {"section": None, "reason": f"already scaled on Google Play ({pl['installs']} installs ≥ "
+        size = (pl.get("real_installs") or pl.get("min_installs") or 0) if pl.get("status") == "matched" else 0
+        if c.get("max_play_installs") and size >= c["max_play_installs"]:
+            return {"section": None, "reason": f"already scaled on Google Play ({size:,} installs"
+                                               f"{' (realInstalls)' if pl.get('real_installs') else ''} ≥ "
                                                f"{c['max_play_installs']:,}): not a pépite"}
         ps = publishing_score(it, c, cfg)
         gr = (it.get("llm") or {}).get("global_ready") or {}
@@ -266,6 +272,11 @@ def build(items: List[dict], cfg: Optional[dict] = None, analyst: Optional[Dict[
             c = {**c, "section": m["section"], "why": m["why"], "moved_by_analyst_from": c["section"]}
         if c and c.get("section") and review_key(it) in ko:
             c = {"section": None, "reason": ko[review_key(it)], "would_be": c["section"], "score": c.get("score")}
+        ar = it.get("auto_review") or {}
+        if c and c.get("section") and ar.get("verdict") == "KO" and ar.get("section_reviewed") == c["section"] \
+                and review_key(it) not in entries:          # a hand-made review takes precedence
+            c = {"section": None, "reason": f"auto review KO ({ar.get('model')}): {ar.get('justification')}",
+                 "would_be": c["section"], "score": c.get("score")}
         it["section"] = c
         if c and c.get("section") and c.get("score") is not None:
             pools[c["section"]].append(it)
@@ -311,10 +322,14 @@ def row(it: dict) -> dict:
         "local_velocity": v.get("local_best"),        # Publishing only: storefront where the game is charted
         "local_ratings": {cc.upper(): r["ratings"] for cc, r in (v.get("local") or {}).items()} or None,
         "global_ready": s.get("global_ready"),
-        "play": ({k: (it.get("play") or {}).get(k) for k in ("installs", "min_installs", "url", "developer")}
+        "play": ({k: (it.get("play") or {}).get(k) for k in ("installs", "min_installs", "real_installs", "url", "developer")}
                  if (it.get("play") or {}).get("status") == "matched" else None),
         "owner_basis": (it.get("owner") or {}).get("company_basis"),
         "why_flag": it.get("why_unverified_numbers"),
+        "auto_review": {k: (it.get("auto_review") or {}).get(k) for k in ("verdict", "justification", "rewrite", "model")}
+        if it.get("auto_review") else None,
+        "rank_trend": it.get("rank_trend"),
+        "genre_norm": (it.get("velocity") or {}).get("genre_norm"),
         "ratings_us_gb_fr": v.get("app_ratings"),
         "top_grossing": f"#{g['best_rank']} {g['country']}" if g else None,
         "publisher_scale": pd.get("scale"),

@@ -31,12 +31,6 @@ def momentum(item: dict, c: dict) -> dict:
         why = f"#{best['rank']} on App Store top free ({best_key})"
         if len(charts) > 1:
             why += f", on {len(charts)} charts"
-        d = m.get("chart_rank_delta_7d")
-        if d is not None and d > 0:
-            v += min(c["chart_delta_bonus_cap"], d * c["chart_delta_bonus_per_place"])
-            why += f", +{d} places in 7 days"
-        elif d is not None and d < 0:
-            why += f", {d} places in 7 days"
         if any(ch.get("new_entry") for ch in charts.values()):
             v += c["chart_new_entry_bonus"]
             why += ", new chart entry this week"
@@ -61,12 +55,16 @@ def momentum(item: dict, c: dict) -> dict:
         if rec or rpd is not None:   # discovery-only: momentum from US+GB+FR velocity, never from the local rank
             f = lambda x: c["velocity_momentum_base"] + c["velocity_momentum_log_mult"] * math.log10(max(x, 1))
             found = f"found via #{best['rank']} on {k}, local rank not scored"
+            from genre_norm import adjusted
             if rec:      # recent velocity available: used for every app, whatever its age
-                v = f(rec["ratings_per_day"])
-                why = f"{rec['ratings_per_day']:,} ratings/day over the last {rec['interval_days']} days on US+GB+FR ({found})"
+                x, gn = adjusted(vel, rec["ratings_per_day"])
+                v = f(x)
+                why = (f"{rec['ratings_per_day']:,} ratings/day over the last {rec['interval_days']} days on US+GB+FR"
+                       f"{gn} ({found})")
             else:
-                v = f(rpd)
-                why = f"{rpd:,} ratings/day since release on US+GB+FR, app {age} days old ({found})"
+                x, gn = adjusted(vel, rpd)
+                v = f(x)
+                why = f"{rpd:,} ratings/day since release on US+GB+FR{gn}, app {age} days old ({found})"
                 if age is None or age > c["discovery_lifetime_velocity_max_days"]:
                     if v > c["discovery_old_app_momentum_cap"]:
                         v = c["discovery_old_app_momentum_cap"]
@@ -86,10 +84,30 @@ def momentum(item: dict, c: dict) -> dict:
         return NA("No traction metric in the sources (Product Hunt/BetaList feeds carry no votes).")
 
     v = max(parts)
+    tb = rank_trend_bonus(item, c["rank_trend"])          # 8 Dec 2026: replaces the 7-day delta of scored charts
+    if tb:
+        v += tb["value"]
+        reasons.append(tb["why"])
     if item.get("also_seen_in"):
         v += c["multi_signal_bonus"]
         reasons.append(f"multi-signal: also seen on {', '.join(item['also_seen_in'])}")
     return {"value": _clamp(v), "why": "; ".join(reasons) + ".", "basis": "data"}
+
+
+def rank_trend_bonus(item: dict, c: dict) -> Optional[dict]:
+    """Momentum bonus from the rank trend between snapshots (rank_trend.py): places gained in the best chart, plus
+    each extra country where the app climbs; capped. A fall or no reference gives no bonus (never a malus)."""
+    t = item.get("rank_trend") or {}
+    gain, up = t.get("best_gain") or 0, t.get("countries_up") or []
+    if gain <= 0 and len(up) <= 1:
+        return None
+    b = min(c["cap"], gain * c["per_place"] + max(len(up) - 1, 0) * c["per_extra_country"])
+    if b <= 0:
+        return None
+    why = (f"+{gain} places on {t['best_chart']} over {t['interval_days']} days" if gain > 0 else "rank trend")
+    if up:
+        why += f", climbing in {len(up)} {'country' if len(up) == 1 else 'countries'} ({', '.join(up)})"
+    return {"value": b, "why": why + f" (+{b:g} momentum)"}
 
 
 def fast_riser(item: dict, c: dict) -> Optional[str]:

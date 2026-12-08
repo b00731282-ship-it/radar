@@ -184,7 +184,11 @@ def complete(items: List[dict], cfg: dict, offline: bool = False) -> dict:
         ex = it["_extra"]
         ex.update(release_date=rel, play_details=d, play_is_game=game)
         mi = min_installs(ex.get("play_installs")) or d.get("min_installs")
-        ex["play_installs_per_day"] = round(mi / max(age, 1), 1) if mi else None
+        # 8 Dec 2026: realInstalls is filled for every listing tested (3,085/3,085), always inside its public
+        # bucket and stable between reads → the size measure; the bucket floor only when it is missing
+        size = d.get("real_installs") or mi
+        ex["play_installs_per_day"] = round(size / max(age, 1), 1) if size else None
+        ex["play_installs_basis"] = "realInstalls" if d.get("real_installs") else "bucket lower bound"
         it["feed"] = "launches" if age <= 30 else "studios"
         it["play"] = {"status": "matched", "basis": "Google Play chart entry (the item is the Play listing)",
                       "app_id": ex["play_app_id"], "url": it["source_url"], "title": it["name"],

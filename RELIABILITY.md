@@ -179,3 +179,10 @@ time: run → digest → review sheet → stability → recall; log in `data/log
 Mac is asleep at 08:00, launchd runs it once at wake; if it is off, that day is skipped. The key stays in `.env`.
 Cost per daily run (8 Dec, see Cost and speed): Sonnet classifies only new or changed items (~$0.10 for ~50), Opus
 rewrites a why only for a new entrant or after 7 days: **< $0.50 and ~6 min on a normal day**.
+
+## Automatic analyst review and traction signals (8 Dec 2026)
+
+- Auto review (Opus) sees only the item's own data: it cannot catch what the data does not show (the hand review, web-sourced, still wins). Its KO removes an item; its "à reformuler" only shows a rewrite, the why is not replaced.
+- Rank trend: needs a snapshot ≥ 3 days old for that chart; until then the trend is unknown (no bonus), not zero.
+- realInstalls: undocumented field of the Play listing page; checked against the public bucket for 3,085 listings (always inside it). If Google drops it, the bucket floor is used again automatically.
+- Genre factor: computed on this run's young App Store items, so it moves a little from day to day; genres with < 8 apps keep factor 1.

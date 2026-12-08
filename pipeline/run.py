@@ -117,7 +117,11 @@ def print_sections(items: list) -> None:
                     f"{r['recent_ratings_per_day'] or r['ratings_per_day']}/day US+GB+FR" if r["ratings_per_day"] is not None else None,
                     (f"{r['local_velocity']['ratings_per_day']}/day in {r['local_velocity']['country']}"
                      if key in ("publishing", "studios_to_watch") and r.get("local_velocity") else None),
-                    f"Google Play {r['play']['installs']}" if r.get("play") else None,
+                    (f"Google Play {r['play']['real_installs']:,} installs" if r.get("play") and r["play"].get("real_installs")
+                     else f"Google Play {r['play']['installs']}" if r.get("play") else None),
+                    (f"rank +{r['rank_trend']['best_gain']} over {r['rank_trend']['interval_days']} d, up in "
+                     f"{len(r['rank_trend']['countries_up'])}" if r.get("rank_trend") and r["rank_trend"].get("best_gain")
+                     else None),
                     (f"global-ready {r['global_ready']['level']}: {r['global_ready']['why']}"
                      if key == "publishing" and r.get("global_ready") else None),
                     f"top-grossing {r['top_grossing']}" if r["top_grossing"] else None,
@@ -130,6 +134,10 @@ def print_sections(items: list) -> None:
                 print(f"     → {r['reason']}")
             else:
                 print(f"     → {r['why_voodoo']}")
+            ar = r.get("auto_review")
+            if ar:
+                print(f"     ✎ auto review: {ar['verdict']} — {ar['justification']}"
+                      + (f" | rewrite: {ar['rewrite']}" if ar.get("rewrite") else ""))
 
 
 def print_top(items: list, n: int) -> None:
@@ -212,6 +220,20 @@ def print_sample(items: list, n: int) -> None:
             sub = i["score"][k]
             print(f"   {k:22s} {str(sub['value']):>4}  ({sub['basis']}) {sub['why']}")
         print(f"   why_voodoo: {i['why_voodoo']}")
+
+
+def _merge_stats(acc: dict, st: dict) -> None:
+    for k, v in st.items():
+        if k == "usage":
+            u = acc.setdefault("usage", {})
+            for kk in ("input_tokens", "output_tokens", "cache_write_tokens", "cache_read_tokens"):
+                u[kk] = u.get(kk, 0) + v.get(kk, 0)
+            u["cost_usd"] = round(u.get("cost_usd", 0) + (v.get("cost_usd") or 0), 4)
+            u["models"] = sorted(set(u.get("models", [])) | set(v.get("models", [])))
+        elif isinstance(v, (int, float)):
+            acc[k] = acc.get(k, 0) + v
+    acc.setdefault("failed", 0)
+    acc.setdefault("skipped_offline", 0)
 
 
 def _llm_status(status: dict, key: str, st: dict, t0: float) -> None:
@@ -307,6 +329,10 @@ def main() -> int:
             print(f"  google play charts: {gst}")
 
     items.sort(key=lambda i: i["seen_at"], reverse=True)
+    import rank_trend                     # 8 Dec 2026: rank change vs the snapshot ~7 days ago, every chart read
+    rts = rank_trend.annotate(items, load_config("scoring.yaml")["momentum"]["rank_trend"])
+    status["rank_trend"] = {"ok": True, **rts}
+    print(f"  rank trend: {rts}", flush=True)
     t0 = time.time()
     print(f"  [{time.strftime('%H:%M:%S')}] lookups start", flush=True)
     gcfg = load_config("scoring.yaml")["top_grossing"]
@@ -357,7 +383,7 @@ def main() -> int:
     # person-named seller when the matched Play developer names one; re-score (owner type may change)
     import copy
     import play
-    from sections import build
+    from sections import build, review_key
     scfg = copy.deepcopy(load_config("scoring.yaml"))
     scfg["sections"]["publishing"].pop("max_play_installs", None)     # find candidates before the Play rule
     build(items, scfg)
@@ -376,14 +402,30 @@ def main() -> int:
     print(f"  google play: {status['google_play']}")
     score_all(items)
     # Tier 2: the "why" sentences (Opus) only for the items that enter a section; its judgement replaces the
-    # classification, so the sections are rebuilt (score_all again) on it
-    build(items, load_config("scoring.yaml"))
-    entrants = [i for i in items if (i.get("section") or {}).get("selected")
-                or ((i.get("section") or {}).get("would_be") and (i.get("section") or {}).get("score") is not None)]
-    t0 = time.time()
-    est = enrich(entrants, offline=offline)
-    _llm_status(status, "llm_enrichment", est, t0)
-    status["llm_enrichment"]["entrants"] = len(entrants)
+    # classification. Then the automatic analyst review (Opus) of the selected items: a KO takes the item out and the
+    # next one enters, reviewed in turn (at most 3 rounds). Hand-reviewed items (analyst_review.yaml) are skipped.
+    import auto_review
+    from sections import analyst_entries
+    scfg_final, manual = load_config("scoring.yaml"), analyst_entries()
+    t0, est_all, rst_all = time.time(), {}, {}
+    for rnd in range(3):
+        build(items, scfg_final)
+        entrants = [i for i in items if (i.get("section") or {}).get("selected")
+                    or ((i.get("section") or {}).get("would_be") and (i.get("section") or {}).get("score") is not None)]
+        est = enrich(entrants, offline=offline)
+        _merge_stats(est_all, est)
+        score_all(items)
+        build(items, scfg_final)
+        sel = [i for i in items if (i.get("section") or {}).get("selected") and review_key(i) not in manual]
+        rst = auto_review.review(sel, offline=offline)
+        _merge_stats(rst_all, rst)
+        build(items, scfg_final)
+        unreviewed = [i for i in items if (i.get("section") or {}).get("selected") and review_key(i) not in manual
+                      and not i.get("auto_review")]
+        if not unreviewed:                    # every selected item has a verdict: done
+            break
+    _llm_status(status, "llm_enrichment", est_all, t0)
+    _llm_status(status, "auto_review", rst_all, t0)
     score_all(items)
     build(items, load_config("scoring.yaml"))     # sections and their tags (paid traction…) saved with the items
 

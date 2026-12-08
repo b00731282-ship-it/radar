@@ -591,6 +591,48 @@ class TestOwnerRules(unittest.TestCase):
         b["publisher_measured"]["lever"] = "Publishing"
         self.assertNotEqual(_class_key(a), _class_key(b))
 
+    def test_rank_trend_and_bonus(self):
+        from datetime import datetime, timedelta, timezone
+        from rank_trend import trend
+        from score import rank_trend_bonus
+        now = datetime(2026, 12, 15, tzinfo=timezone.utc)
+        c = CFG["momentum"]["rank_trend"]
+        snaps = {"appstore": [(now - timedelta(days=7), {"us-games": ["a", "b", "x"], "fr-games": ["x", "z"]}),
+                              (now - timedelta(days=1), {"us-games": ["x", "a"]})],     # too recent: not used
+                 "googleplay": []}
+        t = trend({"us-games": ("appstore", "x", 1), "fr-games": ("appstore", "x", 2),
+                   "gb-games": ("appstore", "x", 4)}, snaps, now, c)
+        self.assertEqual((t["best_gain"], t["best_chart"], t["interval_days"]), (2, "us-games", 7.0))
+        self.assertEqual((t["countries_up"], t["countries_down"], t["charts_compared"]), (["US"], ["FR"], 2))
+        b = rank_trend_bonus({"rank_trend": t}, c)
+        self.assertEqual(b["value"], 4)                                  # 2 places × 2, one country
+        self.assertIsNone(rank_trend_bonus({"rank_trend": {"best_gain": 0, "countries_up": []}}, c))
+        self.assertIsNone(trend({"us-games": ("appstore", "x", 1)}, {"appstore": snaps["appstore"][1:],
+                                                                     "googleplay": []}, now, c))  # no 3-day reference
+
+    def test_genre_normalization(self):
+        from genre_norm import adjusted, annotate
+        mk = lambda g, r: {"velocity": {"ratings_per_day": r, "days_since_release": 30, "genre_key": [g, g]}}
+        items = [mk("7019", 2.0) for _ in range(8)] + [mk("7003", 20.0) for _ in range(8)] + [mk("7012", 5.0)]
+        annotate(items, CFG["momentum"]["genre_norm"])
+        w = items[0]["velocity"]["genre_norm"]
+        self.assertEqual(w["factor"], 2.5)                               # all median 5 / word median 2
+        self.assertEqual(adjusted(items[0]["velocity"], 2.0)[0], 5.0)
+        self.assertEqual(items[-1]["velocity"]["genre_norm"]["factor"], 1.0)   # 1 app: sample too small
+
+    def test_auto_review_ko_takes_item_out(self):
+        from sections import build
+        it = self._pub("Racer", "yes")
+        secs = build([it], CFG, analyst={})
+        self.assertEqual(len(secs["publishing"]), 1)
+        it["auto_review"] = {"verdict": "KO", "justification": "known group behind it", "model": "m",
+                             "section_reviewed": "publishing"}
+        secs = build([it], CFG, analyst={})
+        self.assertEqual(secs["publishing"], [])
+        self.assertIn("auto review KO", it["section"]["reason"])
+        it["auto_review"]["verdict"] = "à reformuler"
+        self.assertEqual(len(build([it], CFG, analyst={})["publishing"]), 1)   # kept, rewrite shown
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
