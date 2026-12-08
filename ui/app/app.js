@@ -72,6 +72,7 @@ const titleOf = (key, it) => STUDIO_FIRST.has(key) ? shortOwner(it.owner) : name
 const ago = d => d <= 90 ? `${d} days ago` : d < 730 ? `${Math.round(d / 30.4)} months ago` : `${+(d / 365).toFixed(1)} years ago`;
 const storeLabel = it => it.source === "googleplay" ? "Google Play" : "App Store";
 const gameLink = (it, text) => it.url ? `<a class="ext" href="${raw(it.url)}" target="_blank" rel="noopener" title="Open on ${storeLabel(it)}">${esc(text)}</a>` : esc(text);
+const siteDomain = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
 const studioLink = (it, text) => it.studio_site ? `<a class="ext" href="${raw(it.studio_site)}" target="_blank" rel="noopener" title="${raw(it.studio_site)}">${esc(text)}</a>` : esc(text);
 const href = (key, it) => `#/item/${key}/${encodeURIComponent(it.id)}`;
 
@@ -140,7 +141,8 @@ const ring = it => `<div class="ring num" style="--v:${it.section_score}"><b>${i
 const NO_FUNDING_TAG = /^no outside funding found$/i;  // said by the funding chip
 const fundChip = it => it.raised_usd
   ? `<span class="chip">${esc(usd(it.raised_usd))} raised</span>`
-  : `<span class="chip" title="${it.funding_status === "searched_none" ? "Searched: no round found" : "Not searched yet: funding is a hand-checked list until the Specter integration"}">No funding found</span>`;
+  : it.funding_status === "searched_none" ? `<span class="chip" title="Searched: no round found">No funding found</span>`
+  : `<span class="chip" title="Not searched yet">Funding not checked</span>`;
 const tagChips = (it, key, n) => (it.tags || []).filter(t => !NO_FUNDING_TAG.test(t)).slice(0, n).map(t => cap(tagLabel(t, key, it)))
   .map(x => `<span class="chip ${HOT.test(x) ? "hot" : ""}">${esc(x)}</span>`).join("");
 const acts = it => { const sl = store.get("shortlist").has(it.id), ds = store.get("dismissed").has(it.id);
@@ -312,12 +314,12 @@ function detail(key, id, inPanel) {
 
   <div class="blk"><h3>Owner and funding</h3>
     ${kv("Owner", studioLink(it, it.owner))}
-    ${kv("Website", it.studio_site ? `<a class="ext" href="${raw(it.studio_site)}" target="_blank" rel="noopener">${esc(it.studio_site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))} ↗</a>` : null)}
+    ${kv("Website", it.studio_site ? `<a class="ext" href="${raw(it.studio_site)}" target="_blank" rel="noopener">${esc(siteDomain(it.studio_site))} ↗</a>` : null)}
     ${kv("App Store seller account", it.publisher && it.publisher !== it.owner ? esc(it.publisher) : null)}
     ${kv("Type", esc(OWNER_TYPE[it.owner_type] || it.owner_type))}
     ${kv("Size", it.publisher_scale ? esc(SCALE[it.publisher_scale] || cap(it.publisher_scale)) : null)}
     ${kv("Owner identified from", it.owner_basis ? esc(it.owner_basis) : null)}
-    ${kv("Money raised", it.raised_usd ? usd(it.raised_usd) : it.funding_status === "searched_none" ? "None found (searched)" : "Not searched yet")}
+    ${kv("Money raised", it.raised_usd ? usd(it.raised_usd) : it.funding_status === "searched_none" ? "No funding found (searched)" : "Funding not checked")}
     ${kv("Deal size", it.ticket && it.ticket !== "unknown" ? esc(cap(it.ticket)) : null)}
     ${kv("Main investors", (it.key_investors || []).length ? esc(it.key_investors.join(", ")) : null)}
   </div>
