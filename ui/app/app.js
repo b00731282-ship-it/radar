@@ -58,6 +58,10 @@ const grossing = tg => { const m = String(tg).match(/^#(\d+)\s+(\w{2})$/); retur
 const shortOwner = o => String(o || "").replace(/\s*\((seller account|self-publishing)[^)]*\)\s*$/, "");
 // Display name: the US/GB store name when data/ proves it (build.py), else the local name; the store subtitle after " - " is dropped.
 const nameOf = it => { const n = it.store_name || it.name; const head = n.split(" - ")[0].trim(); return head.length >= 2 ? head : n; };
+// M&A and Relationships are about the studio: it is the title, the game is the proof.
+const STUDIO_FIRST = new Set(["ma", "relationships"]);
+const titleOf = (key, it) => STUDIO_FIRST.has(key) ? shortOwner(it.owner) : nameOf(it);
+const ago = d => d <= 90 ? `${d} days ago` : d < 730 ? `${Math.round(d / 30.4)} months ago` : `${+(d / 365).toFixed(1)} years ago`;
 const href = (key, it) => `#/item/${key}/${encodeURIComponent(it.id)}`;
 
 function tagLabel(t, key) {
@@ -81,6 +85,13 @@ const store = {
 const all = () => Object.entries(D.sections).flatMap(([k, s]) => s.items.map(it => [k, it]));
 const find = id => all().find(([, it]) => it.id === id);
 
+// "Coin Bounce!, released 14 days ago, 155 ratings a day"
+function proof(it) {
+  const h = headline(it), p = [nameOf(it)];
+  if (it.age_days != null) p.push(`released ${ago(it.age_days)}`);
+  if (h) p.push(`${h.big} ${h.u}`);
+  return p.join(", ");
+}
 // Headline number: always a field from data/, only formatted.
 function headline(it) {
   const pv = it.play_velocity, lv = it.local_velocity, sc = it.traction_scope;
@@ -117,9 +128,7 @@ const acts = it => { const sl = store.get("shortlist").has(it.id), ds = store.ge
 const topbar = (left, right = `<a class="round" href="#/methodology" title="How it works">ⓘ</a>`) => `<div class="top">${left}${right}</div>`;
 const brand = `<div class="brand"><div class="mark"></div>Radar</div>`;
 const back = to => `<a class="round" href="${to}" title="Back">‹</a>`;
-const footer = () => `<footer>Last updated ${esc(when(D.generated_at))} (Paris time).<br>
-  Sources: App Store and Google Play charts in 9 countries (US, UK, France, Türkiye, Vietnam, South Korea, Canada, Australia, Philippines; Google Play read through an unofficial method), Product Hunt, Show HN, BetaList, and funding rounds checked by hand.<br>
-  Every number comes from a source. Text marked <span class="ai">AI</span> is written by the LLM and checked by an automatic review. <a href="#/methodology">How it works</a></footer>`;
+const footer = () => `<footer><a href="#/methodology">Sources and method</a></footer>`;
 
 /* ---------- Digest ---------- */
 function weeklyBlock() {
@@ -141,7 +150,7 @@ function pickCard(p, i) {
     : `<div class="take"><div class="k">✍︎ My take</div><p>Not written yet. Nothing is published without my own words.</p>${bbn}</div>`;
   return `<article class="pick" data-href="${href(key, it)}" style="--acc:${s.c}">
     <div class="lev"><span>${s.label}</span><span>${esc(cap(it.category))}</span></div>
-    <div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(nameOf(it))}</div><div class="o">${esc(shortOwner(it.owner))}</div></div>${ring(it)}</div>
+    <div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(titleOf(key, it))}</div>${STUDIO_FIRST.has(key) ? `<div class="o proof">${esc(proof(it))}</div>` : `<div class="o">${esc(shortOwner(it.owner))}</div>`}</div>${ring(it)}</div>
     <div class="stat">${h ? `<div><div class="big num">${h.big}<span class="u">${h.u}</span></div><div class="sub">${esc(h.sub)}</div></div>` : "<div></div>"}<span class="fit num">Fit ${it.voodoo_fit}</span></div>
     <div class="chips">${chips}</div>
     <div class="why"><div class="k">Why it matters for Voodoo <span class="ai">AI summary</span></div><p>${esc(why(it.why_voodoo))}</p></div>
@@ -154,7 +163,7 @@ function tile(key) {
   const top = sec.items[0], to = s.tab === "watch" ? `#/watch/${key}` : `#/s/${key}`;
   return `<a class="tile" href="${to}" style="--acc:${s.c}"><div class="bar"></div>
     <div class="t"><b>${s.label}</b><div class="s">${s.sub}</div>
-      <div class="lead">${top ? `Top: ${esc(nameOf(top))} <em class="num">${top.section_score}</em>` : "No app reaches the minimum score today"}</div></div>
+      <div class="lead">${top ? `Top: ${esc(titleOf(key, top))} <em class="num">${top.section_score}</em>` : "No app reaches the minimum score today"}</div></div>
     <div class="stack">${sec.items.slice(0, 3).map(icon).join("")}</div>
     <div class="cnt num">${sec.items.length}</div><div class="chev">›</div></a>`;
 }
@@ -183,18 +192,18 @@ const view = {cat:"all", showDismissed:false};
 function card(key, it, dim) {
   const h = headline(it);
   return `<article class="card ${dim ? "dim" : ""}" data-href="${href(key, it)}" style="--acc:${SECTIONS[key].c}">
-    <div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(nameOf(it))}</div><div class="o">${esc(shortOwner(it.owner))}</div></div>${ring(it)}</div>
-    <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span>${h ? `<span><span class="hl num">${h.big}</span> ${h.u} ${esc(h.where)}</span>` : ""}</div>
+    ${STUDIO_FIRST.has(key)
+      ? `<div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(titleOf(key, it))}</div><div class="o proof">${esc(proof(it))}</div></div>${ring(it)}</div>
+    <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span></div>`
+      : `<div class="row">${icon(it)}<div class="ttl"><div class="n">${esc(nameOf(it))}</div><div class="o">${esc(shortOwner(it.owner))}</div></div>${ring(it)}</div>
+    <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span>${h ? `<span><span class="hl num">${h.big}</span> ${h.u} ${esc(h.where)}</span>` : ""}</div>`}
     <div class="meta2">${esc(cap(it.category))}</div>
     <div class="w"><span class="ai">AI</span>${esc(why(it.why_voodoo))}</div>
     <div class="bottom"><div class="chips">${[...facts(it).slice(0, 1).map(x => `<span class="chip">${esc(x)}</span>`), tagChips(it, key, 2)].join("")}</div>${acts(it)}</div>
   </article>`;
 }
 function sectionStatus(sec) {
-  const n = sec.items.length;
-  const size = sec.max ? (n === sec.max ? `Top ${sec.max}` : `${n} of up to ${sec.max}`) : `${n}`;
-  const min = sec.min_score != null ? `, minimum score ${sec.min_score}` : "";
-  return `${size}${min}, updated ${when(D.generated_at)}`;
+  return sec.min_score != null ? `Minimum score ${sec.min_score}, updated ${when(D.generated_at)}` : `Updated ${when(D.generated_at)}`;
 }
 function section(key, watch) {
   const s = SECTIONS[key], sec = D.sections[key] || {items:[]};
@@ -229,13 +238,15 @@ function detail(key, id) {
   const rt = it.rank_trend, pv = it.play_velocity, play = it.play, gn = it.genre_norm, gr = it.global_ready;
   const [vLabel, vCls] = ar ? (VERDICT[ar.verdict] || [ar.verdict, ""]) : [];
   const listBack = s.tab === "watch" ? `#/watch/${key}` : `#/s/${key}`;
-  const full = it.store_name || it.name, shown = nameOf(it);
+  const full = it.store_name || it.name, shown = nameOf(it), studio = STUDIO_FIRST.has(key);
+  const noun = /game/.test(it.category || "") ? "game" : "app";
   const alt = [full !== shown ? full : null, it.store_name && it.store_name !== it.name ? `Local name: ${it.name}` : null].filter(Boolean);
 
   return `${topbar(back(listBack), acts(it))}
-  <section class="d-hero" style="--acc:${s.c}">${icon(it)}<h1>${esc(shown)}</h1>
+  <section class="d-hero" style="--acc:${s.c}">${icon(it)}<h1>${esc(studio ? titleOf(key, it) : shown)}</h1>
+    ${studio ? `<div class="o">${esc(proof(it))}</div>` : ""}
     ${alt.length ? `<div class="alt">${alt.map(esc).join("<br>")}</div>` : ""}
-    <div class="o">${esc(it.owner)}</div>
+    ${studio ? "" : `<div class="o">${esc(it.owner)}</div>`}
     ${it.tagline ? `<p class="tagline">${esc(cap(it.tagline))}${it.tagline_is_ai ? ` <span class="ai">AI</span>` : ""}</p>` : ""}
     <div class="chips"><span class="chip hot">${s.label}</span><span class="chip">${esc(cap(it.category))}</span>${tagChips(it, key, 4)}</div></section>
 
@@ -255,7 +266,7 @@ function detail(key, id) {
     ${kv("Released", it.age_days != null ? `${it.age_days} days ago` : null)}
     ${kv("Google Play installs", play ? esc(play.real_installs ? n0(play.real_installs) : play.installs) : pv ? n0(pv.real_installs) : null)}
     ${kv("Google Play ratings, worldwide", pv && pv.ratings_worldwide != null ? `${n0(pv.ratings_worldwide)}, ${n1(pv.ratings_per_day)} a day` : null)}
-    ${kv(`Typical young ${gn ? gn.genre : ""} game`, gn ? `${gn.genre_median} ratings a day (${gn.n} games); this game's pace counts ×${gn.factor} in the score` : null)}
+    ${gn ? `<div class="kv wide"><span>Typical young ${esc(gn.genre)} ${noun}</span><span>${gn.genre_median} ratings a day (median of ${gn.n} young ${esc(gn.genre)} ${noun}s); this ${noun}'s pace counts ×${gn.factor} in the score</span></div>` : ""}
     </div></div>` : ""}
 
   ${shares.length || local.length ? `<div class="blk bars" style="--acc:${s.c}"><h3>Where the ratings come from <span class="muted" style="text-transform:none;letter-spacing:0">${ts && ts.ratings ? `${n0(ts.ratings)} in total` : ""}</span></h3>
@@ -310,7 +321,7 @@ function render(h) {
   let html, tab, title;
   if (a === "s" && SECTIONS[b]) { html = section(b, false); tab = SECTIONS[b].tab; title = SECTIONS[b].label; }
   else if (a === "watch") { const k = SECTIONS[b] && SECTIONS[b].tab === "watch" ? b : "studios_to_watch"; html = section(k, true); tab = "watch"; title = SECTIONS[k].label; }
-  else if (a === "item") { const id = decodeURIComponent(c || ""); const hit = find(id); html = detail(b, id); tab = SECTIONS[b] ? SECTIONS[b].tab : "digest"; title = hit && nameOf(hit[1]); }
+  else if (a === "item") { const id = decodeURIComponent(c || ""); const hit = find(id); html = detail(b, id); tab = SECTIONS[b] ? SECTIONS[b].tab : "digest"; title = hit && titleOf(SECTIONS[b] ? b : hit[0], hit[1]); }
   else if (a === "methodology") { html = methodology(); tab = ""; title = "How it works"; }
   else { html = digest(); tab = "digest"; title = "Digest"; }
   $app.innerHTML = html;
