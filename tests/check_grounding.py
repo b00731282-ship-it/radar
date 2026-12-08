@@ -103,7 +103,7 @@ seed = int(sys.argv[1]) if len(sys.argv) > 1 else 7
 items = json.loads((DATA / "items.json").read_text())["items"]
 cache = json.loads((DATA / "cache" / "enrich.json").read_text())
 pool = [i for i in items if i.get("relevant") and i.get("why_voodoo")]
-sample = random.Random(seed).sample(pool, 10)
+sample = random.Random(seed).sample(pool, min(10, len(pool)))
 unsourced, proven = 0, 0
 for i in sample:
     it = dict(i)
@@ -116,8 +116,11 @@ for i in sample:
     # traction reused "as of" its date: the input sent = today's payload with the traction block sent that day
     is_sent = bool(hit) and (hit.get("key") in keys or (sent_t is not None and
                                                          hit.get("traction_key") in {_key(enrich._without_traction(p), v) for v in (enrich.PROMPT_VERSION, "v13")}))
+    sent_p = (i.get("llm") or {}).get("input_sent")      # 8 Dec 2026: the exact payload is stored with the why
+    if sent_p is not None:
+        p, is_sent = sent_p, bool(hit) and hit.get("key") == _key(sent_p)
     proven += is_sent
-    if sent_t is not None:
+    if sent_t is not None and sent_p is None:
         p = {**p, "traction_measured": sent_t}
     fields = list(flat(p))
     unsourced += check(i["why_voodoo"], fields, SYSTEM, f"{i['name'][:40]} [{i['source']}] "

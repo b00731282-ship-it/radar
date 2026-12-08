@@ -166,6 +166,9 @@ def annotate(items: List[dict], offline: bool = False) -> dict:
     cache = json.loads(CACHE_PATH.read_text()) if CACHE_PATH.exists() else {}
     limit = datetime.now(timezone.utc) - timedelta(days=CACHE_DAYS)
     stats = {"cached": 0, "looked_up": 0, "matched": 0, "errors": []}
+    from concurrent.futures import ThreadPoolExecutor
+    from publishers import chart_countries
+    todo = []
     for it in items:
         aid = str((it.get("_extra") or {}).get("app_id") or "")
         if not aid:
@@ -173,18 +176,31 @@ def annotate(items: List[dict], offline: bool = False) -> dict:
         e = cache.get(aid)
         stale = e and e.get("status") == "matched" and "developer_id" not in e      # older cache format
         if not (e and parse_iso(e["checked_at"]) > limit and not stale) and not offline:
-            from publishers import chart_countries
-            # every storefront where the game is charted (a French-only game is searched in FR), then US
-            ccs = list(dict.fromkeys([c for c in chart_countries(it) if c != "us"] + ["us"]))[:4]
-            try:
-                e = lookup(it, ccs)
-                cache[aid] = e
-                stats["looked_up"] += 1
-            except Exception as exc:          # Play unreachable: no value, nothing invented
-                stats["errors"].append(f"{it['name'][:30]}: {str(exc)[:80]}")
-                e = None
+            todo.append(it)
         elif e:
             stats["cached"] += 1
+
+    def one(it):   # 8 Dec 2026: 4 candidates at a time (each keeps its 1 s pause between its own requests)
+        # every storefront where the game is charted (a French-only game is searched in FR), then US
+        ccs = list(dict.fromkeys([c for c in chart_countries(it) if c != "us"] + ["us"]))[:4]
+        try:
+            return it, lookup(it, ccs), None
+        except Exception as exc:          # Play unreachable: no value, nothing invented
+            return it, None, f"{it['name'][:30]}: {str(exc)[:80]}"
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for it, e, err in pool.map(one, todo):
+            if err:
+                stats["errors"].append(err)
+                cache.pop(str(it["_extra"]["app_id"]), None)
+            else:
+                cache[str(it["_extra"]["app_id"])] = e
+                stats["looked_up"] += 1
+    for it in items:
+        aid = str((it.get("_extra") or {}).get("app_id") or "")
+        if not aid:
+            continue
+        e = cache.get(aid)
         it["play"] = e
         stats["matched"] += bool(e and e.get("status") == "matched")
     CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)

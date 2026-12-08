@@ -1,5 +1,13 @@
 """LLM enrichment with the LLM: taxonomy, judgements and one-line justifications.
 
+Two tiers (8 Dec 2026):
+  1. classify(): bulk classification (relevant, category, lever, levels, global-ready level, one-liner) of every
+     item the pre-filter keeps, with CLASSIFY_MODEL, no "why" sentences. Cached on a STABLE input (the payload
+     without the counts that move every day: ratings totals, chart ranks, HN points, traction), so an item is
+     re-classified only when what it is changes (name, description, genre, publisher scale, measured lever, owner…).
+  2. enrich(): the full judgement with the "why" sentences, with MODEL (Opus), ONLY for the items that enter a
+     section (run.py calls it after a first build of the sections). Its result replaces the classification.
+
 The LLM only classifies and writes text. It never produces the score: levels it returns
 (e.g. monetization "high") are mapped to numbers in score.py.
 
@@ -42,7 +50,17 @@ TRACTION_REFRESH_DAYS = 7
 NO_CARRY_CATEGORIES = ("social app", "dating/friendship", "casual/puzzle game", "hybrid-casual game")
 USAGE_LOG = DATA / "cache" / "usage.jsonl"
 # USD per million tokens (the LLM API list prices, Dec 2026). Unknown models are logged without a cost.
-PRICES = {"claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20}}
+# Haiku 5.5: prompts ≤ 100,000 tokens (ours are ~15k); above, $0.50 / $2.50 (docs, 8 Dec 2026).
+PRICES = {"claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20},
+          "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_write": 2.50, "cache_read": 0.10},
+          "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01}}
+# Sample of 20 cached Opus results (8 Dec 2026): Haiku 5.5 agreed on relevant 20/20, lever 20/20, category 17/20
+# (casual Publishing candidates called "midcore"), global-ready 4/6, $0.004; Sonnet 5.5 agreed 20/20 on all four,
+# 6/6 global-ready, $0.05. Category drives the category-fit score, so Haiku's misses can drop a Publishing candidate
+# before Opus sees it → Sonnet.
+CLASSIFY_MODEL = "claude-sonnet-5-5"
+CLASSIFY_VERSION = "c1"
+CLASSIFY_BATCH = 25
 NO_LEVER = "No clear Voodoo lever"
 BATCH_SIZE = 15
 WORKERS = 4
@@ -186,7 +204,7 @@ def _llm_input(item: dict) -> dict:
     payload = {
         "id": item["id"],
         "name": item["name"],
-        "tagline": item.get("tagline") or None,
+        "tagline": (item.get("tagline") or None) if not item.get("tagline_is_ai") else None,  # never our own AI text
         "source": item["source"],
         "also_seen_in": item.get("also_seen_in") or None,
         "developer_or_maker": ex.get("developer") or (ex.get("maker") if item["source"] != "hackernews" else None) or None,
@@ -315,7 +333,7 @@ def _add_usage(total: dict, u: dict) -> None:
 
 
 def enrich(items: List[dict], *, offline: bool = False) -> dict:
-    """Attach `item['llm']` to every item. Returns stats. Items that fail stay without `llm`."""
+    """Full judgement with "why" sentences (MODEL) for `items` (the section entrants). Returns stats."""
     cache = _load_cache()
     todo, stats = [], {"cached": 0, "called": 0, "failed": 0, "skipped_offline": 0}
     for it in items:
@@ -324,9 +342,16 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
         hit = cache.get(it["id"])
         needs_gr = bool(hit) and hit["data"].get("voodoo_lever") == "Publishing" and not hit["data"].get("global_ready")
         older = [v for v in CARRY_OVER_ANY_FROM if v not in CARRY_OVER_ANY_CATEGORY_FROM]
+        full = hit and hit.get("data") and hit["data"].get("tier") != "classification" and hit["data"].get("input_sent_on")
         if hit and hit.get("key") == k:
             it["llm"] = hit["data"]
             stats["cached"] += 1
+        elif full and hit.get("class_key") == _class_key(payload) \
+                and (parse_iso(now_iso()) - parse_iso(hit["data"]["input_sent_on"])).days < TRACTION_REFRESH_DAYS:
+            # 8 Dec 2026: same item (stable input unchanged), only daily counts moved: the why is kept for up to
+            # TRACTION_REFRESH_DAYS and cites its counts "as of" the date they were sent (input_sent keeps them)
+            it["llm"] = dict(hit["data"], traction_as_of=hit["data"]["input_sent_on"][:10])
+            stats["cached_as_of"] = stats.get("cached_as_of", 0) + 1
         elif hit and "traction_measured" in payload \
                 and hit.get("traction_key") in {_key(_without_traction(payload), v) for v in (PROMPT_VERSION, "v13")} \
                 and hit.get("traction_sent_on") and (parse_iso(now_iso()) - parse_iso(hit["traction_sent_on"])).days \
@@ -363,7 +388,9 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
 
     client = anthropic.Anthropic()  # ANTHROPIC_API_KEY, or an `ant auth login` profile
     batches = [todo[i:i + BATCH_SIZE] for i in range(0, len(todo), BATCH_SIZE)]
-    print(f"  enrich: {stats['cached']} cached, {len(todo)} to call in {len(batches)} batches ({MODEL})")
+    print(f"  enrich: {stats['cached']} cached, {len(todo)} to call in {len(batches)} batches ({MODEL})", flush=True)
+
+    p_of = {it["id"]: p for it, p, _ in todo}
 
     def run(batch):
         return batch, _call(client, [p for _, p, _ in batch])
@@ -379,6 +406,10 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
                 stats["failed"] += len(batch)
                 print(f"  ✗ enrich batch failed: {str(exc)[:200]}")
                 continue
+            done_batches = stats.setdefault("batches_done", 0) + 1
+            stats["batches_done"] = done_batches
+            print(f"  enrich [{MODEL}] batch {done_batches}/{len(batches)} · {len(batch)} items · "
+                  f"cumulative ${stats['usage'].get('cost_usd', 0):.3f}", flush=True)
             by_id = {r.id: r for r in results}
             for it, _, k in batch:
                 r = by_id.get(it["id"])
@@ -389,8 +420,10 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
                 data.pop("id")
                 data["model"] = MODEL
                 data["generated_at"] = now_iso()
+                data["input_sent_on"] = now_iso()
+                data["input_sent"] = p_of[it["id"]]          # the counts this why may cite (grounding, "as of")
                 it["llm"] = data
-                cache[it["id"]] = {"key": k, "data": data}
+                cache[it["id"]] = {"key": k, "data": data, "class_key": _class_key(p_of[it["id"]])}
                 p = next(p for i2, p, _ in batch if i2 is it)
                 if "traction_measured" in p:
                     data["traction_sent"] = p["traction_measured"]
@@ -408,3 +441,146 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
 def has_credentials() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
                 or os.environ.get("ANTHROPIC_PROFILE") or os.path.isdir(os.path.expanduser("~/.config/anthropic")))
+
+
+# ---------------------------------------------------------------- tier 1: bulk classification (no "why" sentences)
+
+class ItemClass(BaseModel):
+    id: str
+    relevant: bool
+    category: Category
+    one_liner: str
+    monetization: Literal["high", "medium", "low", "unknown"]
+    owner_scale: Literal["indie", "small", "mid", "large", "unknown"]
+    voodoo_lever: Lever
+    global_ready: Optional[Literal["yes", "no", "unknown"]] = None
+
+
+class ClassBatch(BaseModel):
+    results: List[ItemClass]
+
+
+CLASSIFY_SYSTEM = SYSTEM + """
+
+CLASSIFICATION MODE: return ONLY the fields of the output schema, for every item: id, relevant, category, one_liner, \
+monetization (the level only), owner_scale (the level only), voodoo_lever, global_ready (the level only, null unless \
+the rule above asks for it). No "why" sentences: they are written later, for a few items, by another step."""
+
+VOLATILE = ("hn_points", "traction_measured")
+
+
+def _stable(payload: dict) -> dict:
+    """The classification input: the payload without the counts that move every day."""
+    p = {k: v for k, v in payload.items() if k not in VOLATILE}
+    if "publisher_measured" in p:
+        p["publisher_measured"] = {k: v for k, v in p["publisher_measured"].items()
+                                   if k not in ("ratings_total", "best_app_ratings", "apps_in_top_grossing")}
+    if "top_grossing" in p:
+        p["top_grossing"] = {"country": p["top_grossing"]["country"]}
+    if "google_play_measured" in p:
+        p["google_play_measured"] = {"installs": p["google_play_measured"].get("installs")}
+    return p
+
+
+def _class_key(payload: dict) -> str:
+    raw = json.dumps(_stable(payload), sort_keys=True, ensure_ascii=False) + CLASSIFY_VERSION
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def _as_llm(c: ItemClass, model: str) -> dict:
+    """Same shape as a full result, the "why" fields left empty (never invented)."""
+    return {"relevant": c.relevant, "category": c.category, "category_why": "", "one_liner": c.one_liner,
+            "monetization": {"level": c.monetization, "why": ""}, "owner_scale": {"level": c.owner_scale, "why": ""},
+            "voodoo_lever": c.voodoo_lever, "why_voodoo": "",
+            "global_ready": {"level": c.global_ready, "why": ""} if c.global_ready else None,
+            "tier": "classification", "model": model, "generated_at": now_iso()}
+
+
+def _call_class(client, batch: List[dict], model: str):
+    kw = {} if "haiku" in model else {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}  # no Haiku fallback
+    resp = client.beta.messages.parse(
+        model=model, max_tokens=16000, output_config={"effort": "low"}, system=CLASSIFY_SYSTEM,
+        messages=[{"role": "user", "content": json.dumps(batch, ensure_ascii=False)}],
+        output_format=ClassBatch, **kw)
+    if resp.stop_reason in ("refusal", "max_tokens"):
+        raise RuntimeError(f"stop_reason {resp.stop_reason}")
+    return resp.parsed_output.results, _usage(resp)
+
+
+def classify(items: List[dict], *, offline: bool = False, model: str = CLASSIFY_MODEL) -> dict:
+    """Tier 1 for every item not pre-filtered. Reuses, in this order: a full (Opus) result still valid for the
+    exact input (enrich() rules), then any cached result whose stable input is unchanged."""
+    cache = _load_cache()
+    stats = {"cached": 0, "called": 0, "failed": 0, "skipped_offline": 0}
+    todo = []
+    for it in items:
+        pf = it.get("prefilter")
+        hit = cache.get(it["id"])
+        if pf and not pf.get("keep_llm"):
+            continue
+        if pf and pf.get("keep_llm") and hit:
+            it["llm"] = dict(hit["data"], prefilter_kept=True)
+            stats["cached"] += 1
+            continue
+        payload = _llm_input(it)
+        ck = _class_key(payload)
+        legacy = hit and not hit.get("class_key") and hit.get("data") and (
+            any(hit.get("key") == _key(payload, v) for v in CARRY_OVER_ANY_FROM)
+            or hit.get("traction_key") in {_key(_without_traction(payload), v) for v in (PROMPT_VERSION, "v13")})
+        if hit and hit.get("key") == _key(payload):            # full result, exact input
+            it["llm"] = hit["data"]
+            stats["cached"] += 1
+        elif legacy:                                           # full result of an earlier prompt, same input
+            it["llm"] = dict(hit["data"], full_result_input_changed=True)
+            cache[it["id"]] = {**hit, "class_key": ck}
+            stats["cached"] += 1
+        elif hit and hit.get("class_key") == ck:               # same item, only daily counts moved
+            it["llm"] = dict(hit.get("class") or hit["data"])
+            if hit.get("class") is None:
+                it["llm"]["full_result_input_changed"] = True  # its why may cite older counts: rewritten if it enters
+            stats["cached"] += 1
+        else:
+            todo.append((it, payload, ck))
+    _save_cache(cache)
+    if todo and offline:
+        stats["skipped_offline"] = len(todo)
+        return stats
+    if not todo:
+        return stats
+    import anthropic
+    client = anthropic.Anthropic()
+    batches = [todo[i:i + CLASSIFY_BATCH] for i in range(0, len(todo), CLASSIFY_BATCH)]
+    print(f"  classify: {stats['cached']} cached, {len(todo)} to call in {len(batches)} batches ({model})", flush=True)
+    done = 0
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futs = {pool.submit(_call_class, client, [p for _, p, _ in b], model): b for b in batches}
+        for fut in as_completed(futs):
+            b = futs[fut]
+            done += 1
+            try:
+                results, usage = fut.result()
+                _add_usage(stats.setdefault("usage", {}), usage)
+            except Exception as exc:
+                stats["failed"] += len(b)
+                print(f"  ✗ classify batch {done}/{len(batches)} failed: {str(exc)[:160]}", flush=True)
+                continue
+            by_id = {r.id: r for r in results}
+            for it, _, ck in b:
+                r = by_id.get(it["id"])
+                if r is None:
+                    stats["failed"] += 1
+                    continue
+                data = _as_llm(r, model)
+                it["llm"] = data
+                prev = cache.get(it["id"]) or {}
+                cache[it["id"]] = {**prev, "class_key": ck, "class": data, "data": prev.get("data") or data,
+                                   "key": prev.get("key") if prev.get("data") else None}
+                stats["called"] += 1
+            print(f"  classify [{model}] batch {done}/{len(batches)} · {len(b)} items · "
+                  f"cumulative ${(stats.get('usage') or {}).get('cost_usd', 0):.3f}", flush=True)
+            _save_cache(cache)
+    if stats.get("usage"):
+        with open(USAGE_LOG, "a") as f:
+            f.write(json.dumps({"at": now_iso(), "tier": "classify", "prompt_version": CLASSIFY_VERSION,
+                                "items": stats["called"], **stats["usage"]}) + "\n")
+    return stats

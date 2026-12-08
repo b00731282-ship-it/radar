@@ -82,36 +82,52 @@ def fetch(cfg: dict, lookback_days: int) -> List[dict]:
     discovery = set(cfg.get("discovery_countries", []))
     dg = cfg.get("discovery_genres", {"games": 6014})
     keep = set(cfg.get("discovery_overall_keep_genres", []))
+    base_jobs = []
     for cc in list(cfg["countries"]) + sorted(discovery):
         kinds = [("overall", lambda c, k: _overall(c, k))]
         kinds += [(name, (lambda g: lambda c, k: _games(c, k, g))(g)) for name, g in dg.items()] \
             if cc in discovery else [("games", lambda c, k: _games(c, k))]
-        for kind, fn in kinds:
-            key = f"{cc}-{kind}"
-            try:
-                rows = fn(cc, n)
-                if cc in discovery and kind == "overall" and keep:  # ranks stay the real overall ranks
-                    rows = [r for r in rows if keep & set(r["genres"])]
+        base_jobs += [(cc, kind, fn) for kind, fn in kinds]
+
+    def base_one(job):   # 8 Dec 2026: 4 threads, order kept
+        cc, kind, fn = job
+        try:
+            rows = fn(cc, n)
+            if cc in discovery and kind == "overall" and keep:  # ranks stay the real overall ranks
+                rows = [r for r in rows if keep & set(r["genres"])]
+            return f"{cc}-{kind}", rows, None
+        except Exception as exc:  # one chart failing must not kill the others
+            return f"{cc}-{kind}", None, f"{cc}-{kind}: {exc}"
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for key, rows, err in pool.map(base_one, base_jobs):
+            if err:
+                errors.append(err)
+            else:
                 charts[key] = rows
-            except Exception as exc:  # one chart failing must not kill the others
-                errors.append(f"{key}: {exc}")
     pd_cfg = cfg.get("publishing_discovery") or {}
-    for cc in pd_cfg.get("countries", []):
-        for name, g in pd_cfg.get("genres", {}).items():
-            key = f"{cc}-pub-{name}"
-            try:
-                charts[key] = _games(cc, pd_cfg.get("limit", 100), g)
-            except Exception as exc:
-                errors.append(f"{key}: {exc}")
-    pub_cut = today - timedelta(days=pd_cfg.get("max_age_days", 180))
     sd_cfg = cfg.get("social_discovery") or {}
-    for cc in sd_cfg.get("countries", []):
-        for name, g in sd_cfg.get("genres", {}).items():
-            key = f"{cc}-soc-{name}"
-            try:
-                charts[key] = _games(cc, sd_cfg.get("limit", 100), g)
-            except Exception as exc:
-                errors.append(f"{key}: {exc}")
+    jobs = [(f"{cc}-pub-{name}", cc, pd_cfg.get("limit", 100), g)
+            for cc in pd_cfg.get("countries", []) for name, g in pd_cfg.get("genres", {}).items()]
+    jobs += [(f"{cc}-soc-{name}", cc, sd_cfg.get("limit", 100), g)
+             for cc in sd_cfg.get("countries", []) for name, g in sd_cfg.get("genres", {}).items()]
+
+    def one(job):        # 8 Dec 2026: deep charts fetched by 4 threads (timeouts in http_get), order kept
+        key, cc, n, g = job
+        try:
+            return key, _games(cc, n, g), None
+        except Exception as exc:
+            return key, None, f"{key}: {exc}"
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for key, rows, err in pool.map(one, jobs):
+            if err:
+                errors.append(err)
+            else:
+                charts[key] = rows
+    pub_cut = today - timedelta(days=pd_cfg.get("max_age_days", 180))
     soc_cut = today - timedelta(days=sd_cfg.get("max_age_days", 1095))
     if not charts:
         raise RuntimeError("all App Store charts failed: " + "; ".join(errors))

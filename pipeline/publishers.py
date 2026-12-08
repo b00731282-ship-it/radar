@@ -66,6 +66,8 @@ def _lookup_apps(ids: List[str], ccs: List[str]) -> Dict[str, dict]:
                     "artist_id": str(r["artistId"]), "artist_name": r.get("artistName"),
                     "seller_name": r.get("sellerName"), "seller_url": r.get("sellerUrl"),
                     "release_date": (r.get("releaseDate") or "")[:10] or None,
+                    "primary_genre_id": str(r["primaryGenreId"]) if r.get("primaryGenreId") else None,
+                    "primary_genre": r.get("primaryGenreName"),
                     "storefronts": list(ccs), "ratings_by_cc": {}, "avg_by_cc": {}, "fetched_at": now_iso()})
                 e["ratings_by_cc"][cc] = int(r.get("userRatingCount") or 0)
                 if r.get("averageUserRating") is not None:
@@ -354,8 +356,11 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
     def ok(e, d):  # cached on the same storefront base and fresh enough
         return bool(e) and e.get("storefronts") == ccs and _fresh(e, d)
 
+    def ok_artist(aid, e):  # 8 Dec 2026: expiry spread over cache_days..2×cache_days-1 by artist id, so the
+        return ok(e, days + (int(aid) % days if str(aid).isdigit() and days > 0 else 0))  # refresh is not all one day
+
     def ok_app(e, d):
-        return ok(e, d) and "rating_weighted" in e
+        return ok(e, d) and "rating_weighted" in e and "primary_genre_id" in e
 
     store = [i for i in items if i["_extra"].get("app_id")]
     prev_snaps = sorted(RATINGS_SNAP_DIR.glob("*.json")) if RATINGS_SNAP_DIR.exists() else []
@@ -368,10 +373,25 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
         except Exception as exc:
             stats["errors"].append(f"apps: {exc}")
 
+    # Pre-filter rules 1-2 (store genre, age of non-game apps): out-of-scope apps get no publisher lookup
+    from prefilter import store_scope
+    today = datetime.now(timezone.utc).date()
+    for it in store:
+        app = cache["apps"].get(str(it["_extra"]["app_id"]))
+        if not app:
+            continue
+        rel = app.get("release_date")
+        r = store_scope(it, app.get("primary_genre_id"), app.get("primary_genre"),
+                        (today - datetime.fromisoformat(rel).date()).days if rel else None, scoring)
+        if r:
+            it["prefilter"] = r
+    stats["prefiltered_store_scope"] = sum(1 for i in store if i.get("prefilter"))
+    store = [i for i in store if not i.get("prefilter")]
+
     need = []
     for it in store:
         app = cache["apps"].get(str(it["_extra"]["app_id"]))
-        if app and not ok(cache["artists"].get(app["artist_id"]), days) and app["artist_id"] not in need:
+        if app and not ok_artist(app["artist_id"], cache["artists"].get(app["artist_id"])) and app["artist_id"] not in need:
             need.append(app["artist_id"])
     if need:
         try:

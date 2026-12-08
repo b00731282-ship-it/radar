@@ -2,16 +2,20 @@
 
 Last updated: 8 Dec 2026. One line per source: what it measures, how far it can be trusted, what we do about it.
 Numbers below come from the runs of 7–8 Dec 2026 (data/status.json, data/recall.json, data/stability.json).
+Discovery sources (what the radar reads) and reference lists (what it is measured against) never overlap: the radar
+reads only store charts, Product Hunt, Show HN and BetaList; no press, no analytics blog.
 
 ## Sources
 
 | Source | Measures | Reliability | Policy |
 |---|---|---|---|
-| Apple RSS charts (marketing tools) | rank in top free / grossing / Games sub-genre charts, US GB FR TR VN KR | good, but **capped at 100 entries** (limit=200 returns 100) and **no "Arcade" Games sub-genre** | depth 100; ranks used as measured |
+| Apple RSS charts (marketing tools) | rank in top free / grossing / Games sub-genre charts (US GB FR TR VN KR CA AU PH) and, since 8 Dec, Social Networking 6005, Photo & Video 6008, Entertainment 6016, Lifestyle 6012 in the same 9 countries | good, but **capped at 100 entries** (limit=200 returns 100) and **no "Arcade" Games sub-genre** | depth 100; ranks used as measured |
 | iTunes Lookup API | ratings count per storefront, release date, seller, publisher catalogue | good, with **jitter**: the same app returned 638 then 559 US ratings minutes apart (Tidy House, 7 Dec) | no tolerance widening; velocity from snapshots ≥ 2 days apart |
 | App Store product page (HTML) | developer site, privacy policy, **copyright line** | good: the copyright line is a structured field (`"title":"Copyright","summary":…`) | evidence only; a company in it is "inferred", with the page as source |
+| Google Play top charts (`pipeline/sources/googleplay.py`, 8 Dec) | rank in top free (GAME + 6 sub-genres, SOCIAL, DATING) and top grossing GAME, 9 countries; installs bucket | good (see below); **no "new releases" collection**, novelty from the listing's release date | young-only items (games ≤ 180 d, social ≤ 3 y); ranks never scored |
 | Google Play via `google-play-scraper` 1.2.7 | installs bucket (`installs`, `minInstalls`), `realInstalls`, developer name / e-mail / website | **kept, with conditions** (see below) | used only for a listing matched to the App Store app by its developer |
-| the LLM (claude-opus-5-5) | category, lever, global-ready, one-line "why" | classification only, never a number | every number in a "why" is checked against its input (`why_unverified_numbers`) |
+| the LLM, two tiers (8 Dec) | Sonnet 5.5: bulk classification (relevant, category, lever, levels); Opus 5.5: the "why" sentences of section entrants only | classification only, never a number; Sonnet = Opus on 20/20 sampled items (Haiku 17/20 on category) | every number in a "why" is checked against the exact input sent (`input_sent`, `why_unverified_numbers`) |
+| App Store customer reviews RSS (`studio.py`, 8 Dec) | most recent reviews, US then GB, ≤ 50 per page | **weak**: throttled when called in parallel (the 10:12 run read 0 reviews for every candidate); on 8 Dec only page 1 of US answered; local games have no US/GB reviews | one call at a time, 1 s apart, one retry; an empty read is never cached (unknown, not "0 reviews"); the rules fire only on what was read (Wealth Roll: 28/50 cash-out) |
 | Product Hunt / Show HN / BetaList | launch posts | good for what they are (makers' own posts) | — |
 | Funding (`config/funding.yaml`) | rounds, investors | manual, sourced (Specter + press) | unknown stays unknown |
 
@@ -57,37 +61,109 @@ public Play listing (Contractor Online is in closed testing). **One false negati
 Play listing the radar missed, because the search skipped the FR and GB storefronts; fixed (every chart storefront
 is searched, then US) and found at 10K+. After the fix: 8 matched of 14 candidates, 0 wrong match found by hand.
 
+## Google Play charts (`pipeline/sources/googleplay.py`) — test of 8 Dec 2026
+
+Asked: read Play collections (top free and new releases, Games and sub-genres) for US GB FR TR VN KR CA AU PH; keep
+only what is reliable.
+1. The Python library (`google-play-scraper` 1.2.7) has no `list()`. The Node library (`google-play-scraper` 10.1.4,
+   MIT) has one: tested with Node 22 in a scratch folder, it works for TOP_FREE, TOP_PAID and GROSSING; **NEW_FREE /
+   NEW_PAID no longer exist on Google Play** (the library documents them as removed). Its request (one POST to the Play
+   web-app endpoint `batchexecute`, rpc `vyAe2`) was ported to Python (body kept in `gplay_list_body.txt`): no Node.
+2. **Repeatable**: the same chart fetched twice minutes apart gave the same order; 90 charts (9 countries × 10
+   collections) in 10–15 s with 4 threads; 0 errors on 4 runs. 200 entries max per chart; we read 100.
+3. An entry gives package id, title, developer, genre, installs bucket, description. **No release date**: it comes
+   from the listing (`app()`), fetched once per package and cached for good. A listing read from the US has **no
+   release date when the game is sold only in Korea / Vietnam** (Zeus, SOL: enchant): 285 apps were dropped for that on
+   the first run → the listing is re-read in the chart's own country; 2 left without a date (dropped, unknown).
+4. Dedupe: an entry whose name matches an App Store item is merged into it (208 merges); the rest (≈2,870) are
+   Play-only; **855 are young** and become items (games ≤ 180 days, social/dating ≤ 3 years).
+**Verdict: kept.** Fragility: an undocumented endpoint (same risk as the scraper); a failed chart is listed in
+`status.json → googleplay.partial_errors`, never filled in.
+
+## Cost and speed (8 Dec 2026)
+
+| | First run (backfill) | Normal day (measured) |
+|---|---|---|
+| Duration | 16.8 min (classification of 1,248 new items, 390 s of Play/studio lookups) | **5.9 min** (353 s, 11:13–11:19) |
+| LLM cost | $3.01 (Sonnet $2.67 + Opus $0.35) | **$0.44** (Sonnet $0.10 for 45 new items + Opus $0.34) |
+How:
+- **Deterministic pre-filter** (`pipeline/prefilter.py`) before the LLM: store genre out of scope (37), non-game app
+  older than 3 years / old game whose measured lever is not M&A (73), known group or giant → Market signal by rule
+  (62), Voodoo (2), already classified Market signal (27): ≈175 of ≈2,250 items never reach the LLM. The rest
+  (≈2,090: young games from 9 countries, young social apps, maker posts) are what the sections can take.
+- **Two tiers**: Sonnet 5.5 classifies, cached on a STABLE input (no daily counts) → re-classified only when what
+  the item is changes; Opus 5.5 writes the "why" only for the ~25 section entrants, reused for 7 days while the
+  item is unchanged ("as of" the date its counts were sent; the exact input is stored with it).
+- Haiku 5.5 tested on 20 items against cached Opus results: lever 20/20, relevant 20/20, **category 17/20**
+  (casual Publishing candidates called "midcore"), global-ready 4/6 → not used; Sonnet 5.5: 20/20 on all.
+- Speed: charts fetched by 4 threads (App Store 133 s → 49 s, Play 43 s → 10 s), Play / studio lookups by 4
+  threads (390 s → 0.1 s when cached, 7 days), owner evidence by 4 threads, iTunes app lookups cached 24 h, artist
+  catalogues refreshed over 7–13 days by id (no single heavy day), timeouts 15–30 s everywhere, iTunes kept at 3.2 s
+  between calls (~20/minute limit).
+- Progress in the log: every LLM batch prints "batch X / Y · cumulative $"; `daily.sh` runs Python unbuffered
+  (`-u`) under `caffeinate -i`, so a killed run still leaves its log and the Mac does not idle-sleep mid-run (this
+  morning's 08:00 run was killed silently: block-buffered output, no error line).
+
 ## Checks
 
 | Check | Command | Last result |
 |---|---|---|
-| Rule tests (no network) | `.venv/bin/python -m unittest tests/test_scoring.py` | 47/47 OK (8 Dec) |
+| Rule tests (no network) | `.venv/bin/python -m unittest tests/test_scoring.py` | 50/50 OK (8 Dec) |
 | Live accuracy (10 items vs iTunes) | `tests/check_accuracy.py` | 8/10: both KO are Apple count jumps (Tidy House 1,014 → 814; Tidy Room +7.5% in hours); tolerance not widened |
-| Grounding of the "why" sentences | `tests/check_grounding.py` | 0 unsourced number or name on 3 seeds × 10 sentences; 10/10 inputs proven identical to what was sent |
-| Recall vs press reference | `tests/check_recall.py [--strict-window]` | found 8/30 (27%); 8/23 on the App Store (35%); expected section 1/30 |
-| Stability between runs | `tests/check_stability.py` | 6 runs, mean overlap 83%, every change explained |
+| Grounding of the "why" sentences | `tests/check_grounding.py` | 8 Dec: 0 unsourced number on 3 seeds × 10 sentences; one false positive (the word "Niche" read as a name); 8–9/10 inputs proven (the others were written before `input_sent` was stored) |
+| Recall, two reference lists | `tests/check_recall.py [--strict-window]` | 8 Dec: **55%** of the items on a store (36/65): press 14/29 = 48%, analytics blogs 22/36 = 61% (7 Dec: 35% on press) |
+| Stability between runs | `tests/check_stability.py` | 9 runs, mean overlap 82%; last two runs 80–100% per section |
 
-### Recall test (`tests/recall_reference.yaml`, `tests/check_recall.py`)
-Reference: 30 games / social apps flagged by the trade press between June and December 2026 (PocketGamer.biz and
-mobilegamer.biz monthly charts, Sensor Tower top-10s, Mobidictum / AppMagic, Apple, TechCrunch…), built by a research
-agent that did not see the radar's data; every item has its sources and a quoted claim. Expected place: 13 publishing,
-5 ma, 7 market_signal, 5 social (labels are the agent's reading of the press, not our rules).
+### Recall test (`tests/check_recall.py`, two reference lists)
+Method (8 Dec): the reference lists are built by a research agent that never saw the radar's data, from sources the
+radar does not read, each item with sources and a quoted claim; App Store and Google Play URLs checked by hand.
+- **List 1** `tests/recall_reference.yaml`: 30 items from the trade press (PocketGamer.biz, mobilegamer.biz,
+  Mobidictum, TechCrunch…), June–Dec 2026. 29 on a store.
+- **List 2** `tests/recall_reference_2.yaml`: 38 items from market-intelligence blogs only (Sensor Tower monthly
+  top-10s, AppMagic, FoxData, GameRefinery, Deconstructor of Fun, Appfigures). 36 on a store; 17 also in list 1.
+  Gap: only 1 social app (these outlets wrote about TikTok, Instagram and AI apps, no new friendship app).
+- Found = an item of `data/items.json` has the App Store id, the Play package or the name (pre-filtered items count:
+  the radar saw them). Main measure: found / items on the App Store or Google Play. Objective ≥ 60%.
 
-| Measure (7 Dec run) | All | Strict launch window |
+| 8 Dec run (11:30) | Found / on a store | Expected section |
 |---|---|---|
-| Found in the radar's items | 8/30 = 27% | 6/28 = 21% |
-| Found, among the items with an App Store listing | 8/23 = 35% | 6/21 = 29% |
-| In the expected section | 1/30 = 3% | 1/28 = 4% |
+| List 1 (press) | 14/29 = **48%** (7 Dec: 8/23 = 35%) | 2/30 |
+| List 2 (analytics) | 22/36 = **61%** | 1/38 |
+| Both | 36/65 = **55%** | — |
 
-Why the misses: 7 reference items have no App Store listing (Android-first); the others are not in the charts we read
-(top 100 of 7 game genres in 6 countries + top free / grossing): e.g. 9 Kings, Dave the Diver (paid), Pokémon Champions,
-all 5 social apps. Why found-but-not-placed: our rules disagree with the press on purpose (Rotate Rings, Top Lords:
-Singapore entities with no identified owner; Smash Fest!: Tencent-led round → Relationships; Meowdoku!: Market signal).
-Weak spot: social (0/5). Honest reading: the radar is a chart radar, so its recall is bounded by the charts it reads.
+Gains: Google Play charts (MemeMix, Sheru Bhai, Clicker DIY, Surprise Dumpling, Amochiroom, Steal Eggs, Keyboard
+Escape, Gangster Miami RP, Zoo Prank, Lordrush, Top Force, Monster Hunter Outlanders, Zeus after the local re-read).
+
+Every remaining miss (21 distinct titles):
+- **In a chart we read, filtered by the young-only rule (5), rule applied as written**: Clash of Critters (store
+  release 20 May, 202 days), Cube Land and CubeAway (store release 18 Jan / 13 Mar: the stores show the soft launch,
+  the press the global launch), Jelly Busters (26 Jan), SOL: enchant (Play release 10 Jun: 181 days, 1 day over),
+  Yope (social, released 2022 → > 3 years).
+- **Not in any chart we read on 8 Dec (15)**: the reference covers six months, the radar reads today's charts. Games
+  that broke out in summer and have left the top 100 (Painty Hide n Seek, Mystery Dumpling, Invokers, Lumi Master,
+  hololive Dreams, Gangstar Mirage City, Game of Thrones: Dragonfire, Pokémon Champions, Aniimo, 9 Kings, Dave the
+  Diver — paid), Indian Play hits (Joshi ji, Indian Bike Gangster City 3D, Wheelie Master: India is not among the 9
+  countries), US social apps that are no longer in the Social top 100 (UpScrolled, Skylight Social, Divine).
+- **Not verifiable**: Honor of Kings Chess (China-only store, CN not read; the agent's id match rests on a translated
+  title), MiniMuse and World of Goblins (no verified store URL: excluded from the measure).
+Honest reading: on items still charting in a market we read, the radar misses only what its age rule excludes. The
+rest is a time effect: a daily radar run since June would have seen most of them; recall on today's snapshot
+under-counts it. Next: keep the daily snapshots and measure recall over the history; add IN and the top-paid chart.
+
+Found ≠ placed: Play-only games are found but cannot enter a section (Voodoo Fit coverage 0.25 < 0.6: no publisher
+data and no ratings on Google Play); Singapore entities without an identified owner (Rotate Rings, Top Lords) and
+known groups (Meowdoku!: OAKEVER, Bus Traffic Fever!: GOODROID) are kept out on purpose.
 
 ### Stability between runs (`data/history/`, `tests/check_stability.py`)
 Each run writes `data/history/sections-<time>.json`; `check_stability.py` compares consecutive runs (items kept,
 entered, left and where they went, Jaccard overlap, biggest score moves). 7 Dec: 6 runs, mean overlap 83%.
+8 Dec (9 runs, mean 82%), against the last run of 7 Dec: Publishing 29%, Studios to watch 57%, M&A 67%, Social 50%,
+explained by the rules added that day: Coin Bounce! → M&A (experienced self-publisher), Rising Racer out (paid
+traction, analyst), Grandma: Black Sea back as a candidate, City Transport Manager / Tanik / Draw zu / Yarici new
+(new countries and Play merge), frenzy out (Social age limit). Between the three runs of 8 Dec: M&A, Social,
+Relationships 100%; Publishing 67–80% and Studios to watch 71–86%, all from **global-ready flips** of two
+local-culture games (Grandma: Black Sea, Yarici) when Opus rewrote their judgement. Fixed since: the Opus result is
+now reused for 7 days while the item is unchanged.
 - Same rules, new fetch a few minutes apart: M&A, Social, Relationships, Studios to watch 100%; Publishing changed only
   by the analyst's KO of Wealth Roll (Rising Racer, 6th, moved up). Scores moved by ≤ 1 point.
 - Changes after rule changes are expected (3 sections → local velocity → global-ready).
@@ -101,5 +177,5 @@ entered, left and where they went, Jaccard overlap, biggest score moves). 7 Dec:
 `launchd/com.voodoo-radar.daily.plist`, installed in `~/Library/LaunchAgents`, runs `scripts/daily.sh` at 08:00 local
 time: run → digest → review sheet → stability → recall; log in `data/logs/run-YYYY-MM-DD.log` (gitignored). If the
 Mac is asleep at 08:00, launchd runs it once at wake; if it is off, that day is skipped. The key stays in `.env`.
-Cost per daily run: only new or changed items are billed; the measured traction of young Publishing games is re-sent
-at most every 7 days (`TRACTION_REFRESH_DAYS`), so a quiet day costs cents and a refresh day ~$2–4.
+Cost per daily run (8 Dec, see Cost and speed): Sonnet classifies only new or changed items (~$0.10 for ~50), Opus
+rewrites a why only for a new entrant or after 7 days: **< $0.50 and ~6 min on a normal day**.

@@ -680,6 +680,7 @@ items:
     - https://sidewrks.co
     paid_traction_evidence: privacy policy lists Meta SDK and Tenjin (attribution); reviews say the game was found through an ad ('best
       game I've downloaded from an ad')
+    paid_traction: true
   6815222000:
     studio: 'Rayan Adamczak (App Store seller, Brest) with Louis Genestier: two creators per the press kit (''Deux personnes, en France'').
       Not solo.'

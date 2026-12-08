@@ -43,22 +43,40 @@ def _norm(s):
     return re.sub(r"[^\w]+", " ", (s or "").lower()).strip()
 
 
+_REVIEWS_LOCK = __import__("threading").Lock()
+
+
 def app_store_reviews(app_id: str, ccs=("us", "gb"), pages=(1, 2)) -> List[dict]:
-    out = []
+    """Most recent reviews (RSS). 8 Dec 2026: Apple throttles this feed (parallel calls came back empty, so the run
+    of 10:12 read 0 reviews for every candidate): one call at a time (lock), 1 s apart, one retry on an empty page 1;
+    if no page answered at all, raise (the caller then caches nothing: unknown, not "0 reviews")."""
+    out, answered = [], 0
     for cc in ccs:
         for page in pages:
-            try:
-                d = requests.get(REVIEWS_RSS.format(cc=cc, page=page, id=app_id), timeout=20).json()
-            except Exception:
+            got = None
+            for attempt in range(2):
+                with _REVIEWS_LOCK:
+                    try:
+                        d = requests.get(REVIEWS_RSS.format(cc=cc, page=page, id=app_id), timeout=20).json()
+                    except Exception:
+                        d = None
+                    time.sleep(1.0)
+                if d is not None and "feed" in d:
+                    ents = d["feed"].get("entry", [])
+                    ents = [ents] if isinstance(ents, dict) else ents
+                    got = [{"cc": cc, "text": (e.get("title", {}).get("label", "") + " — " + e["content"]["label"])}
+                           for e in ents if "content" in e]
+                    if got or page > 1:
+                        break
+                time.sleep(2.0)
+            if got is None:
                 continue
-            ents = d.get("feed", {}).get("entry", [])
-            ents = [ents] if isinstance(ents, dict) else ents
-            got = [{"cc": cc, "text": (e.get("title", {}).get("label", "") + " — " + e["content"]["label"])}
-                   for e in ents if "content" in e]
+            answered += 1
             out += got
-            time.sleep(0.3)
             if len(got) < 50:
                 break
+    if not answered:
+        raise RuntimeError("App Store reviews feed did not answer")
     return out
 
 
@@ -148,25 +166,35 @@ def annotate(items: List[dict], cfg: dict, offline: bool = False) -> dict:
     details = json.loads(DETAILS_CACHE.read_text()) if DETAILS_CACHE.exists() else {}
     stats = {"looked_up": 0, "cached": 0, "paid_traction": 0, "cash_out_complaints": 0, "errors": []}
     now = datetime.now(timezone.utc)
-    for it in items:
-        key = it["id"]
-        e = cache.get(key)
-        fresh = e and (now - datetime.fromisoformat(e["checked_at"])).days < CACHE_DAYS
-        if not fresh and not offline:
-            try:
-                aid, pl = (it.get("_extra") or {}).get("app_id"), it.get("play") or {}
-                texts = app_store_reviews(str(aid)) if aid else play_reviews(pl.get("app_id")) if pl.get("app_id") else []
-                e = {"reviews": review_signals(texts, cfg), "checked_at": now_iso(),
-                     "reviews_source": "App Store customer reviews RSS (US, GB; most recent)" if aid
-                     else "Google Play reviews (US; newest)"}
-                if pl.get("status") == "matched" and pl.get("developer_id"):
-                    e["catalogue"] = play_catalogue(pl["developer_id"], pl["app_id"], details)
-                cache[key] = e
+    from concurrent.futures import ThreadPoolExecutor
+    todo = [it for it in items if not offline and not (cache.get(it["id"]) and
+            (now - datetime.fromisoformat(cache[it["id"]]["checked_at"])).days < CACHE_DAYS)]
+
+    def one(it):   # 8 Dec 2026: 4 candidates at a time; timeouts 20 s per request
+        try:
+            aid, pl = (it.get("_extra") or {}).get("app_id"), it.get("play") or {}
+            texts = app_store_reviews(str(aid)) if aid else play_reviews(pl.get("app_id")) if pl.get("app_id") else []
+            if not texts and aid:
+                raise RuntimeError("0 reviews read (feed empty or throttled): not cached")
+            e = {"reviews": review_signals(texts, cfg), "checked_at": now_iso(),
+                 "reviews_source": "App Store customer reviews RSS (US, GB; most recent)" if aid
+                 else "Google Play reviews (US; newest)"}
+            if pl.get("status") == "matched" and pl.get("developer_id"):
+                e["catalogue"] = play_catalogue(pl["developer_id"], pl["app_id"], details)
+            return it, e, None
+        except Exception as exc:
+            return it, None, f"{it['name'][:30]}: {str(exc)[:80]}"
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for it, e, err in pool.map(one, todo):
+            if err:
+                stats["errors"].append(err)
+            else:
+                cache[it["id"]] = e
                 stats["looked_up"] += 1
-            except Exception as exc:
-                stats["errors"].append(f"{it['name'][:30]}: {str(exc)[:80]}")
-        elif e:
-            stats["cached"] += 1
+    stats["cached"] = len(items) - len(todo)
+    for it in items:
+        e = cache.get(it["id"])
         if e:
             it["studio"] = e
             stats["paid_traction"] += bool(e["reviews"].get("paid_traction"))

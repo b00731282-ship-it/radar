@@ -564,6 +564,33 @@ class TestOwnerRules(unittest.TestCase):
         self.assertEqual(secs["publishing"], [])
         self.assertIn("paid traction", it2["tags"])
 
+    def test_prefilter_rules(self):
+        from prefilter import publisher_rule, store_scope
+        it = {"source": "appstore", "_extra": {}, "metrics": {"charts": {"us-games": {"rank": 3}}}}
+        self.assertEqual(store_scope(it, "6015", "Finance", 100, CFG)["rule"], "store genre")
+        self.assertIsNone(store_scope(it, "6014", "Games", 5000, CFG))          # games: any age here
+        self.assertIsNone(store_scope(it, "7012", "Puzzle", 10, CFG))
+        self.assertEqual(store_scope(it, "6005", "Social Networking", 2000, CFG)["rule"], "age")
+        self.assertIsNone(store_scope(it, "6005", "Social Networking", 200, CFG))
+        self.assertIsNone(store_scope(it, None, None, None, CFG))                # unknown genre: goes on
+        it["publisher_data"] = {"scale": "known_group", "seller_name": "X", "lever_rule": {"lever": "Market signal"}}
+        self.assertEqual(publisher_rule(it, CFG)["lever"], "Market signal")
+        it["publisher_data"] = {"scale": "small", "lever_rule": {"lever": "Publishing"}}
+        it["velocity"] = {"days_since_release": 400}
+        self.assertEqual(publisher_rule(it, CFG)["rule"], "age")                 # old game, not M&A
+        it["publisher_data"]["lever_rule"]["lever"] = "M&A"
+        self.assertIsNone(publisher_rule(it, CFG))                               # M&A has no age limit
+
+    def test_classification_key_ignores_daily_counts(self):
+        from enrich import _class_key
+        a = {"id": "x", "name": "G", "publisher_measured": {"scale": "small", "ratings_total": 100, "lever": "M&A"},
+             "traction_measured": {"ratings_us_gb_fr": 10}}
+        b = {"id": "x", "name": "G", "publisher_measured": {"scale": "small", "ratings_total": 180, "lever": "M&A"},
+             "traction_measured": {"ratings_us_gb_fr": 40}}
+        self.assertEqual(_class_key(a), _class_key(b))
+        b["publisher_measured"]["lever"] = "Publishing"
+        self.assertNotEqual(_class_key(a), _class_key(b))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

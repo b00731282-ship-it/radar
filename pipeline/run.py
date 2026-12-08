@@ -214,6 +214,16 @@ def print_sample(items: list, n: int) -> None:
         print(f"   why_voodoo: {i['why_voodoo']}")
 
 
+def _llm_status(status: dict, key: str, st: dict, t0: float) -> None:
+    u = st.pop("usage", None)
+    status[key] = {"ok": st["failed"] == 0 and st["skipped_offline"] == 0, **st, "seconds": round(time.time() - t0, 1)}
+    print(f"  {key}: {st}", flush=True)
+    if u:
+        status[key]["usage"] = u
+        print(f"  tokens: in {u['input_tokens']:,} / out {u['output_tokens']:,} → cost ${u.get('cost_usd', 0):.3f} "
+              f"({', '.join(u['models'])})", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true")
@@ -298,6 +308,7 @@ def main() -> int:
 
     items.sort(key=lambda i: i["seen_at"], reverse=True)
     t0 = time.time()
+    print(f"  [{time.strftime('%H:%M:%S')}] lookups start", flush=True)
     gcfg = load_config("scoring.yaml")["top_grossing"]
     if args.no_fetch or args.offline:
         gr = grossing.load()
@@ -314,8 +325,18 @@ def main() -> int:
     status["appstore_publishers"] = {"ok": not pst["errors"], **pst, "seconds": round(time.time() - t0, 1)}
     print(f"  publishers (iTunes Lookup): {pst}")
     assign_publisher(items)
+    ocfg = load_config("owners.yaml")
+    for it in items:                       # Google Play-only items: owner from the Play developer name (research
+        if it["source"] == "googleplay":   # in owners.yaml, or a person's name → solo developer), else unresolved
+            it["owner"] = owners.resolve(it["_extra"].get("developer"), ocfg)
+    import prefilter
+    from enrich import _load_cache
+    pfs = prefilter.apply(items, load_config("scoring.yaml"), _load_cache())
+    left = sum(1 for i in items if not i.get("prefilter") or i["prefilter"].get("keep_llm"))
+    status["prefilter"] = {"ok": True, "by_rule": pfs, "kept_for_llm": left, "items": len(items)}
+    print(f"  pre-filter: {pfs} → {left} of {len(items)} items go to the LLM", flush=True)
     # Owner evidence (App Store page, developer site, privacy policy) for App Store items with a target lever
-    cand = [i for i in items if i.get("publisher_data") and ((i["publisher_data"].get("lever_rule") or {}).get("lever")
+    cand = [i for i in items if not i.get("prefilter") and i.get("publisher_data") and ((i["publisher_data"].get("lever_rule") or {}).get("lever")
                                                              not in (None, "Market signal", "No clear Voodoo lever"))]
     if not args.offline:
         t0 = time.time()
@@ -323,24 +344,14 @@ def main() -> int:
         status["owner_evidence"] = {"ok": ost["errors"] == 0, **ost, "seconds": round(time.time() - t0, 1)}
         print(f"  owner evidence: {ost} for {len(cand)} candidate apps")
     owners.apply_evidence(items)
-    ocfg = load_config("owners.yaml")
-    for it in items:                       # Google Play-only items: owner from the Play developer name (research
-        if it["source"] == "googleplay":   # in owners.yaml, or a person's name → solo developer), else unresolved
-            it["owner"] = owners.resolve(it["_extra"].get("developer"), ocfg)
 
     offline = args.offline or not has_credentials()
     if offline and not args.offline:
         print("\n  ! no Anthropic credentials found: running offline (cached enrichments only)")
+    from enrich import classify
     t0 = time.time()
-    est = enrich(items, offline=offline)
-    status["llm_enrichment"] = {"ok": est["failed"] == 0 and est["skipped_offline"] == 0, **est,
-                                "seconds": round(time.time() - t0, 1)}
-    u = est.pop("usage", None)
-    print(f"  enrich: {est}")
-    if u:
-        status["llm_enrichment"]["usage"] = u
-        print(f"  tokens: in {u['input_tokens']:,} / out {u['output_tokens']:,} / cache read {u['cache_read_tokens']:,}"
-              f"  → cost ${u.get('cost_usd', 0):.2f} ({', '.join(u['models'])})")
+    cst = classify(items, offline=offline)
+    _llm_status(status, "llm_classification", cst, t0)
     score_all(items)
     # Google Play installs of the Publishing candidates (matched listings only), then the company behind a
     # person-named seller when the matched Play developer names one; re-score (owner type may change)
@@ -364,6 +375,17 @@ def main() -> int:
                              "seconds": round(time.time() - t0, 1)}
     print(f"  google play: {status['google_play']}")
     score_all(items)
+    # Tier 2: the "why" sentences (Opus) only for the items that enter a section; its judgement replaces the
+    # classification, so the sections are rebuilt (score_all again) on it
+    build(items, load_config("scoring.yaml"))
+    entrants = [i for i in items if (i.get("section") or {}).get("selected")
+                or ((i.get("section") or {}).get("would_be") and (i.get("section") or {}).get("score") is not None)]
+    t0 = time.time()
+    est = enrich(entrants, offline=offline)
+    _llm_status(status, "llm_enrichment", est, t0)
+    status["llm_enrichment"]["entrants"] = len(entrants)
+    score_all(items)
+    build(items, load_config("scoring.yaml"))     # sections and their tags (paid traction…) saved with the items
 
     DATA.mkdir(exist_ok=True)
     generated_at = now_iso()

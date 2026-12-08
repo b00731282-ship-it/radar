@@ -170,31 +170,40 @@ def _page_facts(url: str) -> dict:
             "mentions": [c for c in ("Hong Kong", "Singapore") if c.lower() in t.lower()]}
 
 
-def collect_evidence(items: List[dict], days: int = 30, pause_s: float = 0.6) -> dict:
+def collect_evidence(items: List[dict], days: int = 30, pause_s: float = 0.6, workers: int = 4) -> dict:
+    """App page (+ the developer site / privacy policy it links) per candidate app. 8 Dec 2026: fetched by
+    `workers` threads (each pausing `pause_s` between apps; different hosts per app), timeouts 15-20 s."""
+    from concurrent.futures import ThreadPoolExecutor
     cache = json.loads(EV_CACHE.read_text()) if EV_CACHE.exists() else {}
     limit = datetime.now(timezone.utc) - timedelta(days=days)
     stats = {"fetched": 0, "cached": 0, "errors": 0}
+    todo = []
     for it in items:
         aid = str(it["_extra"].get("app_id") or "")
-        if not aid:
+        if not aid or aid in todo:
             continue
         e = cache.get(aid)
         person = (it.get("owner") or {}).get("type") == "individual"
         if e and parse_iso(e["fetched_at"]) > limit and not (person and "copyright" not in e and not e.get("error")):
             stats["cached"] += 1
             continue
+        todo.append(aid)
+
+    def one(aid):
         try:
             page = _text(APP_PAGE.format(id=aid), timeout=20)
             links = _links(page)
             links["copyright"] = copyright_line(page)
         except Exception as exc:
-            cache[aid] = {"fetched_at": now_iso(), "error": str(exc)[:120]}
-            stats["errors"] += 1
-            continue
+            return aid, {"fetched_at": now_iso(), "error": str(exc)[:120]}
         pages = {k: _page_facts(u) for k, u in links.items()}
-        cache[aid] = {"fetched_at": now_iso(), "app_page": APP_PAGE.format(id=aid), **links, "pages": pages}
-        stats["fetched"] += 1
         time.sleep(pause_s)
+        return aid, {"fetched_at": now_iso(), "app_page": APP_PAGE.format(id=aid), **links, "pages": pages}
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for aid, e in pool.map(one, todo):
+            cache[aid] = e
+            stats["errors" if e.get("error") else "fetched"] += 1
     EV_CACHE.parent.mkdir(parents=True, exist_ok=True)
     EV_CACHE.write_text(json.dumps(cache, indent=1, ensure_ascii=False, sort_keys=True))
     return stats

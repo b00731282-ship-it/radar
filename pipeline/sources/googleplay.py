@@ -62,28 +62,34 @@ def fetch(cfg: dict, lookback_days: int) -> List[dict]:
     items: Dict[str, dict] = {}
     errors = []
     now = to_iso(datetime.now(timezone.utc))
-    for cc in cfg["countries"]:
-        for coll, cats in cfg["charts"].items():
-            for cat in cats:
-                key = f"gp:{cc}:{coll}:{cat}"
-                try:
-                    rows = chart(coll, cat, cc, cfg.get("limit", 100))
-                except Exception as exc:          # one chart failing must not kill the others
-                    errors.append(f"{key}: {str(exc)[:100]}")
-                    continue
-                for r in rows:
-                    iid = f"{SOURCE}:{r['app_id']}"
-                    url = f"https://play.google.com/store/apps/details?id={r['app_id']}"
-                    if iid not in items:
-                        items[iid] = make_item(
-                            id=iid, name=r["name"], source=SOURCE, source_url=url, seen_at=now, feed="studios",
-                            icon_url="", metrics={"play_charts": {}},
-                            extra={"play_app_id": r["app_id"], "developer": r["developer"],
-                                   "genres": [r["genre"]] if r["genre"] else [], "summary": r["summary"],
-                                   "play_installs": r["installs"],
-                                   "play_is_game": cat.startswith("GAME") or (r["genre"] or "") in GAME_GENRES})
-                    items[iid]["metrics"]["play_charts"][key] = {"rank": r["rank"], "app_id": r["app_id"]}
-        time.sleep(0.2)
+    jobs = [(cc, coll, cat) for cc in cfg["countries"] for coll, cats in cfg["charts"].items() for cat in cats]
+
+    def one(job):        # 8 Dec 2026: 4 threads, 30 s timeout per chart, order of the results kept
+        cc, coll, cat = job
+        try:
+            return job, chart(coll, cat, cc, cfg.get("limit", 100)), None
+        except Exception as exc:          # one chart failing must not kill the others
+            return job, None, f"gp:{cc}:{coll}:{cat}: {str(exc)[:100]}"
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(one, jobs))
+    for (cc, coll, cat), rows, err in results:
+        key = f"gp:{cc}:{coll}:{cat}"
+        if err:
+            errors.append(err)
+            continue
+        for r in rows:
+            iid = f"{SOURCE}:{r['app_id']}"
+            url = f"https://play.google.com/store/apps/details?id={r['app_id']}"
+            if iid not in items:
+                items[iid] = make_item(
+                    id=iid, name=r["name"], source=SOURCE, source_url=url, seen_at=now, feed="studios",
+                    icon_url="", metrics={"play_charts": {}},
+                    extra={"play_app_id": r["app_id"], "developer": r["developer"],
+                           "genres": [r["genre"]] if r["genre"] else [], "summary": r["summary"],
+                           "play_installs": r["installs"],
+                           "play_is_game": cat.startswith("GAME") or (r["genre"] or "") in GAME_GENRES})
+            items[iid]["metrics"]["play_charts"][key] = {"rank": r["rank"], "app_id": r["app_id"]}
     if not items:
         raise RuntimeError("all Google Play charts failed: " + "; ".join(errors[:5]))
     snap_dir = DATA / "snapshots" / "googleplay"          # ordered package ids per chart (recall diagnostics)
@@ -106,18 +112,26 @@ GAME_GENRES = {"Action", "Adventure", "Arcade", "Board", "Card", "Casino", "Casu
                "Racing", "Role Playing", "Simulation", "Sports", "Strategy", "Trivia", "Word"}
 
 
-def _details(pkg: str) -> dict:
+def _details(job) -> dict:
+    """Listing details read in English from the US store, then GB, then the chart's own country: a game sold only in
+    Korea or Vietnam has no release date (or no listing) when read from the US (8 Dec 2026: Zeus, SOL: enchant)."""
     from google_play_scraper import app
     from google_play_scraper.exceptions import NotFoundError
-    try:
-        d = app(pkg, lang="en", country="us")
-    except NotFoundError:
+    pkg, local = job
+    d = None
+    for cc in dict.fromkeys(["us", "gb", local]):
         try:
-            d = app(pkg, lang="en", country="gb")
+            d = app(pkg, lang="en", country=cc)
         except NotFoundError:
-            return {"error": "not found in US/GB listings", "fetched_at": to_iso(datetime.now(timezone.utc))}
-    except Exception as exc:
-        return {"error": str(exc)[:100], "transient": True, "fetched_at": to_iso(datetime.now(timezone.utc))}
+            continue
+        except Exception as exc:
+            return {"error": str(exc)[:100], "transient": True, "fetched_at": to_iso(datetime.now(timezone.utc))}
+        if d.get("released"):
+            d["_read_in"] = cc
+            break
+    if d is None:
+        return {"error": f"not found in {'/'.join(dict.fromkeys(['US', 'GB', local.upper()]))} listings",
+                "fetched_at": to_iso(datetime.now(timezone.utc)), "tried_local": local}
     time.sleep(DETAIL_PAUSE_S)
     rel = None
     for fmt in ("%b %d, %Y", "%B %d, %Y"):
@@ -131,20 +145,25 @@ def _details(pkg: str) -> dict:
             "developer_email": d.get("developerEmail"), "developer_website": d.get("developerWebsite"),
             "developer_address": d.get("developerAddress"), "genre": d.get("genre"),
             "min_installs": d.get("minInstalls"), "real_installs": d.get("realInstalls"),
-            "fetched_at": to_iso(datetime.now(timezone.utc))}
+            "read_in": d.get("_read_in"), "tried_local": local, "fetched_at": to_iso(datetime.now(timezone.utc))}
 
 
 def complete(items: List[dict], cfg: dict, offline: bool = False) -> dict:
     """Details for the Play-only items, then keep only the young ones. Returns stats; mutates the list."""
     cache = json.loads(DETAILS_CACHE.read_text()) if DETAILS_CACHE.exists() else {}
     play_only = [i for i in items if i["source"] == SOURCE]
-    todo = [i["_extra"]["play_app_id"] for i in play_only
-            if i["_extra"]["play_app_id"] not in cache or cache[i["_extra"]["play_app_id"]].get("transient")]
+    def local_cc(it):        # the chart country where the app ranks best
+        pc = it["metrics"]["play_charts"]
+        return min(pc.items(), key=lambda kv: kv[1]["rank"])[0].split(":")[1]
+
+    def need(e):             # not cached, transient error, or no release date and the local store not tried yet
+        return e is None or e.get("transient") or (not e.get("released") and "tried_local" not in e)
+    todo = [(i["_extra"]["play_app_id"], local_cc(i)) for i in play_only if need(cache.get(i["_extra"]["play_app_id"]))]
     stats = {"play_only": len(play_only), "details_cached": len(play_only) - len(todo), "details_fetched": 0,
              "merged_into_app_store": sum(1 for i in items if i["source"] != SOURCE and i["metrics"].get("play_charts"))}
     if todo and not offline:
         with ThreadPoolExecutor(max_workers=DETAIL_WORKERS) as pool:
-            for pkg, d in zip(todo, pool.map(_details, todo)):
+            for (pkg, _), d in zip(todo, pool.map(_details, todo)):
                 cache[pkg] = d
         stats["details_fetched"] = len(todo)
         DETAILS_CACHE.parent.mkdir(parents=True, exist_ok=True)

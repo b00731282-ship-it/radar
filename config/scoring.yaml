@@ -123,7 +123,7 @@ acquirability:
 # indie / small / mid → M&A-eligible; giant (or a known group by name) → Market signal.
 publisher_scale:
   cache_days: 7          # publisher catalogue (apps, total ratings)
-  app_cache_days: 0      # per-app ratings and release date: refreshed every run (velocity)
+  app_cache_days: 1      # per-app ratings and release date: refreshed once a day (velocity; 8 Dec: was 0)
   # Apple counts ratings per storefront: every count (app, publisher total, best app) is the SUM of these storefronts,
   # the same base for all items, whatever chart the item came from.
   storefronts: [us, gb, fr]
@@ -243,3 +243,9 @@ sections:
   relationships:
     title: "Relationships to build"
     max: 10
+
+# Deterministic pre-filter (8 Dec 2026, pipeline/prefilter.py): items no section can take never reach the LLM.
+prefilter:
+  app_store_genres_in_scope: [6005, 6008, 6016, 6012]   # + Games (6014, 7001-7019): Social Networking, Photo & Video,
+                                                        # Entertainment, Lifestyle (the Social section's genres)
+  play_genres_in_scope: [Social, Dating, Communication, Photography, Entertainment, Lifestyle]

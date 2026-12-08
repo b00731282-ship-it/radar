@@ -312,6 +312,9 @@ def owner_block(it: dict, orules: dict) -> Optional[str]:
 def exclusion(it: dict, rk: dict, orules: Optional[dict] = None) -> Optional[str]:
     """Why an item is kept out of the top / digest (it always stays in the feeds). None = eligible."""
     llm, sc = it.get("llm"), it.get("score") or {}
+    pf = it.get("prefilter")
+    if pf and not pf.get("keep_llm"):
+        return f"pre-filter ({pf['rule']}): {pf['reason']}"
     if not llm or not llm["relevant"]:
         return "not relevant"
     if "real-money gaming" in it["tags"]:
@@ -383,7 +386,8 @@ def unverified_rating_numbers(it: dict) -> list:
     if not why or not it.get("llm"):
         return []
     from enrich import _llm_input
-    known = _all_numbers(_llm_input(it)) | _all_numbers((it.get("llm") or {}).get("traction_sent"))
+    known = (_all_numbers(_llm_input(it)) | _all_numbers((it.get("llm") or {}).get("traction_sent"))
+             | _all_numbers((it.get("llm") or {}).get("input_sent")))
     bad = []
     for m in RATING_NUM.finditer(why):
         try:
@@ -405,7 +409,7 @@ def score_all(items: list) -> None:
         it["category"] = llm["category"] if llm else None
         it["relevant"] = llm["relevant"] if llm else None
         it["why_voodoo"] = llm["why_voodoo"] if llm else ""
-        it["voodoo_lever"] = llm["voodoo_lever"] if llm else None
+        it["voodoo_lever"] = llm["voodoo_lever"] if llm else (it.get("prefilter") or {}).get("lever")
         new = category_lever(it["voodoo_lever"], it["category"], cfg["ranking"])
         it["lever_override"] = None
         if llm and new != it["voodoo_lever"]:
