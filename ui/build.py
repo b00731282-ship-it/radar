@@ -98,6 +98,38 @@ def play_chart_countries(src):
     return [cc for cc, _ in sorted(best.items(), key=lambda x: x[1])]
 
 
+# A studio country is shown only when data/ gives exactly one country, with no qualifier
+# ("Brazil / USA", "United Kingdom (founder resident in Türkiye)", "... (mentioned on the seller's own pages)" are not sure).
+COUNTRY_CODE = {
+    "türkiye": "TR", "turkey": "TR", "france": "FR", "usa": "US", "united states": "US", "united kingdom": "GB",
+    "uk": "GB", "indonesia": "ID", "vietnam": "VN", "south korea": "KR", "ukraine": "UA", "denmark": "DK",
+    "spain": "ES", "brazil": "BR", "germany": "DE", "china": "CN", "singapore": "SG", "japan": "JP",
+    "canada": "CA", "israel": "IL", "finland": "FI", "sweden": "SE", "poland": "PL", "india": "IN",
+}
+
+
+def studio_country(src):
+    """ISO code of the owner's country, or None when it is unknown, ambiguous or qualified.
+
+    The curated owner country wins; the legal-form country is used only when no curated one exists.
+    Both must name one country with nothing else, so a guess is never shown as a fact.
+    """
+    o = src.get("owner") or {}
+    val = o.get("country") or o.get("entity_country")
+    return COUNTRY_CODE.get(val.strip().lower()) if isinstance(val, str) else None
+
+
+def funding_view(src):
+    """Funding status as the engine gives it (verified / no_rounds / unknown) and, for a verified round
+    without a USD amount, the amount as the source wrote it. Anything else is shown as unknown."""
+    f = src.get("funding") or {}
+    status = f.get("status") if f.get("status") in ("verified", "no_rounds") else "unknown"
+    text = None
+    if status == "verified" and not f.get("total_usd"):
+        text = next((r.get("amount_text") for r in f.get("rounds") or [] if r.get("amount_text")), None)
+    return status, text
+
+
 def last_run(status):
     """Duration and the LLM cost of the run that wrote status.json, read from its own fields.
 
@@ -159,7 +191,8 @@ def main():
             row["tagline_is_ai"] = bool(src.get("tagline_is_ai"))
             row["studio_site"] = studio_site(it, src)
             row["play_chart_countries"] = play_chart_countries(src)
-            row["funding_status"] = (src.get("funding") or {}).get("status")
+            row["funding_status"], row["raised_text"] = funding_view(src)
+            row["studio_country"] = studio_country(src)
             rows.append(row)
         out[key] = {"max": sec.get("max"), "min_score": sec.get("min_score"), "items": rows}
 

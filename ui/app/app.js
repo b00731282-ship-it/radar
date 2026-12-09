@@ -139,10 +139,12 @@ const icon = it => it.icon_url
   : `<div class="ic blank" title="No icon in the data">${/game/.test(it.category || "") ? GAME_SVG : APP_SVG}</div>`;
 const ring = it => `<div class="ring num" style="--v:${it.section_score}"><b>${it.section_score}</b></div>`;
 const NO_FUNDING_TAG = /^no outside funding found$/i;  // said by the funding chip
-const fundChip = it => it.raised_usd
-  ? `<span class="chip">${esc(usd(it.raised_usd))} raised</span>`
-  : it.funding_status === "searched_none" ? `<span class="chip" title="Searched: no round found">No funding found</span>`
-  : `<span class="chip" title="Not searched yet">Funding not checked</span>`;
+// funding_status is only "verified", "no_rounds" or "unknown" (ui/build.py maps anything else to unknown).
+const fundText = it => it.funding_status === "verified" && (it.raised_usd || it.raised_text)
+  ? `${it.raised_usd ? usd(it.raised_usd) : it.raised_text} raised`
+  : it.funding_status === "no_rounds" ? "No funding found" : "Funding unknown";
+const fundChip = it => `<span class="chip">${esc(fundText(it))}</span>`;
+const studioCountry = it => it.studio_country ? `<span class="ctry">${flag(it.studio_country)} ${esc(countryBare(it.studio_country))}</span>` : "";
 const tagChips = (it, key, n) => (it.tags || []).filter(t => !NO_FUNDING_TAG.test(t)).slice(0, n).map(t => cap(tagLabel(t, key, it)))
   .map(x => `<span class="chip ${HOT.test(x) ? "hot" : ""}">${esc(x)}</span>`).join("");
 const acts = it => { const sl = store.get("shortlist").has(it.id), ds = store.get("dismissed").has(it.id);
@@ -186,7 +188,7 @@ function tile(key) {
   const top = sec.items[0], to = s.tab === "watch" ? `#/watch/${key}` : `#/s/${key}`;
   return `<a class="tile" href="${to}" style="--acc:${s.c}"><div class="bar"></div>
     <div class="t"><b>${s.label}</b><div class="s">${s.sub}</div>
-      <div class="lead">${top ? `Top: ${esc(titleOf(key, top))} <em class="num">${top.section_score}</em>` : "No app reaches the minimum score today"}</div></div>
+      <div class="lead">${top ? `Top: ${esc(titleOf(key, top))}` : "No app reaches the minimum score today"}</div></div>
     <div class="stack">${sec.items.slice(0, 3).map(icon).join("")}</div>
     <div class="cnt num">${sec.items.length}</div><div class="chev">›</div></a>`;
 }
@@ -220,7 +222,7 @@ function card(key, it, dim, sel) {
     <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span></div>`
       : `<div class="row">${icon(it)}<div class="ttl"><div class="n">${titleHtml(key, it)}</div><div class="o">${studioLink(it, shortOwner(it.owner))}</div></div>${ring(it)}</div>
     <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span>${h ? `<span><span class="hl num">${h.big}</span> ${h.u} ${esc(h.where)}</span>` : ""}</div>`}
-    <div class="meta2">${esc(cap(it.category))}</div>
+    <div class="meta2">${esc(cap(it.category))}${it.studio_country ? ` · ${studioCountry(it)}` : ""}</div>
     <div class="w">${esc(why(it.why_voodoo, it))}</div>
     <div class="bottom"><div class="chips">${[fundChip(it), ...facts(it).slice(0, 1).map(x => `<span class="chip">${esc(x)}</span>`), tagChips(it, key, 2)].join("")}</div>${acts(it)}</div>
   </article>`;
@@ -319,7 +321,7 @@ function detail(key, id, inPanel) {
     ${kv("Type", esc(OWNER_TYPE[it.owner_type] || it.owner_type))}
     ${kv("Size", it.publisher_scale ? esc(SCALE[it.publisher_scale] || cap(it.publisher_scale)) : null)}
     ${kv("Owner identified from", it.owner_basis ? esc(it.owner_basis) : null)}
-    ${kv("Money raised", it.raised_usd ? usd(it.raised_usd) : it.funding_status === "searched_none" ? "No funding found (searched)" : "Funding not checked")}
+    ${kv("Money raised", esc(fundText(it)))}
     ${kv("Deal size", it.ticket && it.ticket !== "unknown" ? esc(cap(it.ticket)) : null)}
     ${kv("Main investors", (it.key_investors || []).length ? esc(it.key_investors.join(", ")) : null)}
   </div>
@@ -342,7 +344,7 @@ const M = {
     ["Google Play listings", "Installs (public bucket and exact count), developer, release date.", "Kept with conditions: used only when the Play developer is linked to the App Store seller. Play ratings are worldwide, so the countries behind a Play-only game are unknown."],
     ["App Store reviews", "The latest customer reviews, to spot paid traction or cash-out complaints.", "Weak: often throttled. An empty read means unknown, never zero reviews."],
     ["Product Hunt, Show HN, BetaList", "Launch posts written by the makers.", "Good for what they are."],
-    ["Funding rounds", "Rounds and investors, checked by hand from Specter and the trade press.", "Manual until the Specter integration. Unknown stays unknown."],
+    ["Funding rounds", "Rounds, amounts, dates and lead investors from a funding database for every section entrant, re-checked every 7 days. When the database has no matching company, the trade press (PocketGamer.biz, Mobilegamer.biz, GamesIndustry.biz) and the studio's own website are searched; an amount is kept only when the sentence stating it is found on the page, with the page's link and publication date. A hand-checked list (the funding database and the trade press) stays the reference where it exists.", "GamesIndustry.biz is read through its investment archive (since 2019) only. A studio's own site rarely mentions its investors, so \"found on its own site, no round\" is weaker evidence than a database profile without rounds. Amounts in euros or pounds are not converted."],
     ["the LLM (AI)", "Sonnet 5.5 classifies each app (category, lever). Opus 5.5 writes the \"why\" of section entrants and reviews it.", "The AI never produces a number. Every number in a \"why\" is checked against the exact input it was given."],
   ],
   sections: [
@@ -358,6 +360,7 @@ const M = {
     "Large known groups are market signals, never targets.",
     "Velocity is the pace of new ratings: the best of the US, UK and France combined or of a local App Store where the game charts. The US, UK and France pace is adjusted for the genre's typical pace; a local pace is not. For a Google Play-only game it is an estimate from installs a day, calibrated on games present on both stores, and labelled as such.",
     "Every entrant gets an automatic review by the LLM Opus. A rejection removes it; a hand review always wins.",
+    "Funding has three outcomes. Verified: an amount with its source (the funding database, or the article / page with its date). No round found: the company was found (in the funding database, in the trade press or on its own website) and no round was found anywhere. Unknown: nothing was found, a search failed, or the studio was not searched. Only \"no round found\" gives a funding tag: \"pre-funding, sign before VCs arrive\" (Publishing), \"no outside funding found\" (other sections), \"bootstrapped\" (mid-size publishers). Unknown is never read as unfunded.",
   ],
   fit: [["Momentum", "30%"], ["Category fit", "25%"], ["Monetization headroom", "20%"], ["Growth leverage", "15%"], ["Acquirability", "10%"]],
   limits: [
@@ -366,7 +369,6 @@ const M = {
     "The owner of a Google Play-only game is its developer account, not researched by hand.",
     "The AI judgement \"ready for a global launch\" was wrong twice out of 7 checked, both times towards yes. Every entrant is reviewed for that reason.",
     "Fast rating growth can be bought with misleading ads (one game had 28 of 50 reviews about cash-out promises). Reviews are read before any outreach.",
-    "Funding comes from a hand-checked list until the Specter integration.",
     "Chart climbs need a snapshot at least 3 days old; until then the trend is unknown, not zero.",
     "Google Play is read through undocumented pages: if Google changes them, lookups fail and nothing is filled in.",
   ],
