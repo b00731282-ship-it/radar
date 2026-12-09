@@ -1039,3 +1039,16 @@ class TestAuditFixes(unittest.TestCase):
         self.assertFalse(why_wording_ok("Publishing candidate: no traction data provided for this puzzle game."))
         self.assertTrue(why_wording_ok("Publishing candidate: small studio, traction is thin (2 ratings US+GB+FR)."))
         self.assertTrue(why_wording_ok("Social candidate: dating app with prompt-based icebreakers, 5,000+ installs."))
+
+
+class TestThresholdNotACount(unittest.TestCase):
+    """9 Dec 2026: ">100,000 ratings" in a why is the real-hit threshold, not a count: never flagged."""
+
+    def test_threshold_not_flagged(self):
+        from score import unverified_rating_numbers
+        it = item(name="S", llm_=llm())
+        it["llm"]["input_sent"] = {"publisher_measured": {"best_app_ratings": 707177}}
+        it["why_voodoo"] = "Relationships candidate: a measured real hit (>100,000 ratings US+GB+FR)."
+        self.assertEqual(unverified_rating_numbers(it), [])
+        it["why_voodoo"] = "Relationships candidate: a hit with 100,000 ratings US+GB+FR."   # cited as a count
+        self.assertEqual(unverified_rating_numbers(it), ["100,000 ratings"])

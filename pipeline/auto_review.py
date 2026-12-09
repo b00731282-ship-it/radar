@@ -144,16 +144,21 @@ def review(items: List[dict], *, offline: bool = False) -> dict:
     from enrich import _add_usage, _usage
     cache = json.loads(CACHE_PATH.read_text()) if CACHE_PATH.exists() else {}
     stats = {"cached": 0, "called": 0, "failed": 0, "ko": 0, "reformulate": 0, "ok": 0}
-    todo = []
+    todo, pending = [], []
     for it in items:
         k = _stable_key(it)
         e = cache.get(it["id"])
         if e and e["key"] == k and (parse_iso(now_iso()) - parse_iso(e["data"]["reviewed_at"])).days < REVIEW_DAYS:
             it["auto_review"] = e["data"]
             stats["cached"] += 1
+            # 9 Dec 2026: a cached "rewrite" whose rewrite was never re-reviewed (e.g. the second look failed) gets
+            # its second look now; until then it is not displayed (Smash Fest!, proposed 8 Dec, never re-reviewed)
+            d = e["data"]
+            if d.get("verdict") == "rewrite" and d.get("rewrite") and not d.get("rewrite_chain"):
+                pending.append((it, k))
         else:
             todo.append((it, k))
-    if todo and not offline:
+    if (todo or pending) and not offline:
         import anthropic
         client = anthropic.Anthropic()
         batches = [todo[i:i + 8] for i in range(0, len(todo), 8)]
@@ -194,9 +199,9 @@ def review(items: List[dict], *, offline: bool = False) -> dict:
                 print(f"  auto review [{MODEL}] batch {n}/{len(batches)} · cumulative "
                       f"${(stats.get('usage') or {}).get('cost_usd', 0):.3f}", flush=True)
         # Second look: every proposed rewrite is reviewed as the item's why (same model, same rules, same input).
-        nxt_why = {it["id"]: it["auto_review"]["rewrite"] for it, _ in todo
+        nxt_why = {it["id"]: it["auto_review"]["rewrite"] for it, _ in todo + pending
                    if (it.get("auto_review") or {}).get("verdict") == "rewrite" and it["auto_review"].get("rewrite")}
-        by_id = {it["id"]: (it, k) for it, k in todo}
+        by_id = {it["id"]: (it, k) for it, k in todo + pending}
         for rnd in range(1, MAX_REWRITE_ROUNDS + 1):
             if not nxt_why:
                 break
@@ -219,7 +224,7 @@ def review(items: List[dict], *, offline: bool = False) -> dict:
                 elif r.verdict == "rewrite" and r.rewrite and r.rewrite != why:
                     after[i] = r.rewrite              # reviewed next round (if any); never displayed unreviewed
             nxt_why = after
-        for it, k in todo:
+        for it, k in todo + pending:
             if it.get("auto_review"):
                 cache[it["id"]] = {"key": k, "data": it["auto_review"]}
         CACHE_PATH.write_text(json.dumps(cache, indent=1, ensure_ascii=False, sort_keys=True))

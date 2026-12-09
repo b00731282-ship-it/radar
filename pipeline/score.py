@@ -448,6 +448,9 @@ def ma_block(it: dict, cfg: dict) -> Optional[str]:
 RATING_NUM = re.compile(r"(\d[\d,.]*)\s*(k\b)?\s*(?:[A-Z+]{2,8}\s+)?(?:\w+\s+)?(ratings?|reviews?|avis|/day|per day)", re.I)
 
 
+THRESHOLD_BEFORE = re.compile(r"(>|≥|<|≤|\bmore than|\bless than|\bover|\babove|\bunder|\bbelow|\bat least)\s*$", re.I)
+
+
 def _all_numbers(d) -> set:
     out = set()
     if isinstance(d, dict):
@@ -474,11 +477,17 @@ def unverified_rating_numbers(it: dict) -> list:
     if it.get("why_voodoo_original"):           # a reviewed rewrite: its writer saw the review input (section reason…)
         from auto_review import review_input
         known |= _all_numbers(review_input(it))
+    # 9 Dec 2026: a rule threshold written as a threshold (">100,000 ratings", "more than 100,000 ratings") is not a
+    # count: it is never flagged. Only the thresholds of the written rules qualify, and only after ">"-like words.
+    lv = load_config("scoring.yaml")["chart_levers"]
+    thresholds = {float(lv["ma"]["min_hit_ratings"]), float(lv["established_app"]["min_ratings"])}
     bad = []
     for m in RATING_NUM.finditer(why):
         try:
             v = float(m.group(1).replace(",", "").rstrip(".")) * (1000 if m.group(2) else 1)
         except ValueError:
+            continue
+        if v in thresholds and THRESHOLD_BEFORE.search(why[max(0, m.start() - 14):m.start()]):
             continue
         if not any(k == v or (k and abs(k - v) / abs(k) <= 0.06) for k in known):
             bad.append(m.group(0))
