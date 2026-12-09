@@ -55,7 +55,17 @@ const FIELD_TEXT = [
 const RATE_NUM = /(\d[\d,]*(?:\.\d+)?)(?=\s*(?:(?:equivalent\s+)?(?:App Store\s+)?(?:ratings|installs)\s*)?(?:\/day\b|\/d\b|\s+a day\b|\s+per day\b))/g;
 const COUNT_DOT0 = /\b(\d[\d,]*)\.0+\b(?!\d)(?=\s+(?:days?|ratings|installs|games|apps|reviews|places)\b)|(#\d+)\.0+\b/g;
 const numbers = t => t.replace(RATE_NUM, m => n1(parseFloat(m.replace(/,/g, "")))).replace(COUNT_DOT0, (m, a, b) => a || b);
-const decode = t => numbers(FIELD_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t.replace(CHART_KEY, chartLabel)));
+// "US+GB+FR" and its variants (US/GB/FR, US + UK + FR, "the US, GB and FR") -> "US, UK and France".
+const UGF = String.raw`US\s*[+/,]\s*(?:GB|UK)\s*[+/,]\s*FR`;
+const COUNTRY_TEXT = [
+  [new RegExp(String.raw`(\d[\d,]*)\s+${UGF}\s+ratings`, "g"), "$1 ratings in the US, UK and France"],
+  [new RegExp(String.raw`\b(?:on|in)\s+(?:the\s+)?${UGF}\b`, "g"), "in the US, UK and France"],
+  [new RegExp(String.raw`ratings\s+${UGF}\b`, "g"), "ratings in the US, UK and France"],
+  [new RegExp(String.raw`\b${UGF}\b`, "g"), "US, UK and France"],
+  [/\bthe US, GB and FR\b/g, "the US, UK and France"],
+];
+const countries = t => COUNTRY_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t);
+const decode = t => numbers(countries(FIELD_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t.replace(CHART_KEY, chartLabel))));
 
 /* ---------- format helpers ---------- */
 // No long dashes or middle dots on screen: data text is cleaned at display time.
@@ -68,8 +78,8 @@ const SHORT_REGION = {US:"the US", GB:"the UK"};
 const country = cc => SHORT_REGION[cc] || (cc && /^[A-Z]{2}$/.test(cc) ? REGION.of(cc) : cc);
 const countryBare = cc => ({US:"US", GB:"UK"})[cc] || country(cc);
 const n0 = v => Math.round(v).toLocaleString("en-US");
-// A per-day average: whole from 10 up, one decimal below 10, never ".0" (2.0 -> "2"). Counts always use n0.
-const n1 = v => Math.abs(v) >= 10 ? n0(v) : String(+(+v).toFixed(1));
+// An average keeps one decimal, except ".0" which shows the whole number (12.0 -> "12", 8.7 -> "8.7"). Counts always use n0.
+const n1 = v => (+v).toLocaleString("en-US", {maximumFractionDigits:1});
 const usd = v => v >= 1e6 ? "$" + (v/1e6).toLocaleString("en-US", {maximumFractionDigits:1}) + "M" : "$" + n0(v);
 const when = iso => {   // "Tue 8 Dec 17:02", Paris time
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Paris", weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hour12:false})
