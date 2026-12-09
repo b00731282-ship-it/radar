@@ -149,6 +149,43 @@ def last_run(status):
     return {"finished_at": status["generated_at"], "seconds": seconds, "llm_cost_usd": round(cost, 4)}
 
 
+def recall_view(path):
+    """Recall figures as data/recall.json gives them (found / on a store, per list and combined), and the
+    misses grouped by the reason it records. None when the file is missing."""
+    if not os.path.exists(path):
+        return None
+    r = load(path)
+    lists, miss = [], {"age": 0, "not_charting": 0, "no_store": 0, "other": 0}
+    for name, l in r.get("lists", {}).items():
+        lists.append({"name": name, "found": l.get("found_on_store"), "n": l.get("n_on_store"), "total": l.get("n")})
+        for it in l.get("items", []):
+            if it.get("found"):
+                continue
+            why = it.get("why_missed") or ""
+            key = ("no_store" if not it.get("on_store") else "age" if "young-only rule" in why
+                   else "not_charting" if why.startswith("not in any chart") else "other")
+            miss[key] += 1
+    found, n = sum(l["found"] or 0 for l in lists), sum(l["n"] or 0 for l in lists)
+    return {"generated_at": r.get("generated_at"), "found": found, "n": n,
+            "rate": r.get("combined_recall_on_store"), "lists": lists, "missed": miss}
+
+
+def stability_view(path):
+    """Run count, mean overlap, and each section's mean overlap over the consecutive runs where it existed
+    on both sides (data/stability.json). None when the file is missing."""
+    if not os.path.exists(path):
+        return None
+    st = load(path)
+    per = {}
+    for pair in st.get("pairs", []):
+        for key, v in pair.get("sections", {}).items():
+            if v.get("before") and v.get("after") and v.get("jaccard") is not None:
+                per.setdefault(key, []).append(v["jaccard"])
+    summ = st.get("summary", {})
+    return {"runs": summ.get("runs"), "pairs": summ.get("pairs"), "mean_overlap": summ.get("mean_overlap"),
+            "sections": {k: {"mean": round(sum(v) / len(v), 2), "pairs": len(v)} for k, v in per.items()}}
+
+
 def read_picks(path):
     """`## Weekly` block (my weekly read), then `## Pick` blocks: an `id:` line and
     ### My take / Bull / Bear / Next step. HTML comments are ignored."""
@@ -218,6 +255,8 @@ def main():
         "picks": picks,
         "sources": sources,
         "run": last_run(status),
+        "recall": recall_view(os.path.join(DATA, "recall.json")),
+        "stability": stability_view(os.path.join(DATA, "stability.json")),
         # The AI weekly read is shown only when it was written from the current run (trend.py runs after run.py).
         "trend": trend and {
             "week": trend["week"], "generated_at": trend["generated_at"], "model": trend.get("model"),

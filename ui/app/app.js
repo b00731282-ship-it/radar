@@ -17,8 +17,8 @@ const SCORE_RULE = {
   publishing:       "Section score: velocity 50%, chart climb 30%, category fit 20%. Minimum to enter: 50.",
   studios_to_watch: "Section score: velocity 50%, chart climb 30%, category fit 20%, the same score and minimum (50) as Publishing.",
   social:           "Section score: velocity 60%, category fit 40%. Minimum to enter: 50.",
-  ma:               "Section score: the Voodoo Fit itself. To enter: Voodoo Fit of at least 70 and a real hit.",
-  relationships:    "Section score: the Voodoo Fit itself (an M&A target whose recent funding round blocks M&A).",
+  ma:               "Section score: the Voodoo Fit recomputed with the best chart rank of the last 7 days and without the rank-trend bonus, so it can differ from the Voodoo Fit shown, which uses today's rank. To enter: at least 70 and a real hit.",
+  relationships:    "Section score: the Voodoo Fit recomputed with the best chart rank of the last 7 days and without the rank-trend bonus (an M&A target whose recent funding round blocks M&A).",
 };
 const FIT_RULE = "Voodoo Fit: momentum 30%, category fit 25%, monetization headroom 20%, growth leverage 15%, acquirability 10%. A missing part counts as n/a and the other weights are scaled up.";
 const VERDICT = {"OK":["Passed",""], "rewrite":["Rewritten after review","rw"], "ko":["Rejected","ko"], "KO":["Rejected","ko"]};
@@ -29,9 +29,33 @@ const SRC_NAME = {producthunt:"Product Hunt", hackernews:"Show HN", appstore:"Ap
                   betalist:"BetaList", appstore_top_grossing:"App Store top-grossing charts"};
 const HOT = /fast riser|Local hit|experienced|founder-owned/i;
 
+/* ---------- internal codes -> plain words (chart keys, field names), applied to every text shown ---------- */
+const CHART_KIND = {overall:"Top free", games:"Games", social:"Social Networking", photo:"Photo & Video", entertainment:"Entertainment",
+                    lifestyle:"Lifestyle", puzzle:"Puzzle", casual:"Casual", board:"Board", word:"Word", simulation:"Simulation"};
+const PLAY_CAT = c => c === "GAME" ? "Games" : c === "SOCIAL" ? "Social" : c === "DATING" ? "Dating" : cap(c.replace(/^GAME_/, "").toLowerCase());
+// "gp:vn:topselling_free:GAME_ARCADE" -> "Vietnam, Google Play, Top free Arcade"; "ph-pub-simulation" -> "Philippines, App Store, Simulation"
+function chartLabel(k) {
+  const g = String(k).match(/^gp:([a-z]{2}):(\w+?):([A-Z_]+)$/);
+  if (g) return `${countryBare(g[1].toUpperCase())}, Google Play, ${g[2] === "topgrossing" ? "Top grossing" : "Top free"} ${PLAY_CAT(g[3])}`;
+  const a = String(k).match(/^([a-z]{2})-(?:pub-|soc-)?([a-z]+)$/);
+  return a && CHART_KIND[a[2]] ? `${countryBare(a[1].toUpperCase())}, App Store, ${CHART_KIND[a[2]]}` : k;
+}
+const CHART_KEY = /\bgp:[a-z]{2}:\w+?:[A-Z_]+\b|\b(?:us|gb|fr|tr|vn|kr|ca|au|ph)-(?:pub-|soc-)?(?:overall|games|social|photo|entertainment|lifestyle|puzzle|casual|board|word|simulation)\b/g;
+const FIELD_TEXT = [
+  [/\bglobal_ready\s*(?:is\s+|=\s*|:\s*)?["']?(yes|no|unknown)["']?/g, "ready for a global launch: $1"],
+  [/\bpaid_traction\s*(?:is\s+|=\s*|:\s*)?["']?false["']?/g, "no paid traction"],
+  [/\bpaid_traction\s*(?:is\s+|=\s*|:\s*)?["']?true["']?/g, "paid traction"],
+  [/\bglobal_ready\b/g, "readiness for a global launch"], [/\bpaid_traction\b/g, "paid traction"],
+  [/\bsection_reason\b/g, "the section rule"], [/\bpublisher_measured\b/g, "the measured publisher data"],
+  [/\btraction_measured\b/g, "the measured traction"], [/\bfunding_verified\b/g, "verified funding"],
+  [/\bstudios_to_watch\b/g, "Studios to watch"],
+  [/\b[a-z]+(?:_[a-z]+)+\b/g, m => m.replace(/_/g, " ")],   // any other field name: plain words
+];
+const decode = t => FIELD_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t.replace(CHART_KEY, chartLabel));
+
 /* ---------- format helpers ---------- */
 // No long dashes or middle dots on screen: data text is cleaned at display time.
-const clean = s => String(s ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s*·\s*/g, ", ");
+const clean = s => decode(String(s ?? "")).replace(/\s*[—–]\s*/g, ", ").replace(/\s*·\s*/g, ", ");
 const raw = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const esc = s => raw(clean(s));
 const flag = cc => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(ch => 0x1F1A5 + ch.charCodeAt(0))) : "";
@@ -55,6 +79,7 @@ const why = (s, it) => {
   return brands.includes(first) && first !== cap(first) ? t : cap(t);
 };
 const chartName = c => {  // "gb-games" -> "UK Games chart", "ph-pub-simulation" -> "Philippines Simulation chart"
+  if (/^gp:/.test(c || "")) return `${chartLabel(c).replace(/,/g, "")} chart`;
   const [cc, ...rest] = String(c || "").split("-");
   const words = rest.filter(w => !["pub", "soc"].includes(w)).map(cap).join(" ");
   return `${cc.length === 2 ? countryBare(cc.toUpperCase()) : cap(cc)} ${words} chart`.replace(/\s+/g, " ");
@@ -141,7 +166,7 @@ const ring = it => `<div class="ring num" style="--v:${it.section_score}"><b>${i
 const NO_FUNDING_TAG = /^no outside funding found$/i;  // said by the funding chip
 // funding_status is only "verified", "no_rounds" or "unknown" (ui/build.py maps anything else to unknown).
 const fundText = it => it.funding_status === "verified" && (it.raised_usd || it.raised_text)
-  ? `${it.raised_usd ? usd(it.raised_usd) : it.raised_text} raised`
+  ? (it.raised_usd ? `${usd(it.raised_usd)} raised` : /undisclosed/i.test(it.raised_text) ? "Raised, amount undisclosed" : `${it.raised_text} raised`)
   : it.funding_status === "no_rounds" ? "No funding found" : "Funding unknown";
 const fundChip = it => `<span class="chip">${esc(fundText(it))}</span>`;
 const studioCountry = it => it.studio_country ? `<span class="ctry">${flag(it.studio_country)} ${esc(countryBare(it.studio_country))}</span>` : "";
@@ -160,7 +185,7 @@ function weeklyBlock() {
   if (D.weekly) return `<div class="read"><div class="h"><b>The week in one read</b></div><p class="mine">${raw(D.weekly)}</p></div>`;
   const T = D.trend;
   if (T && T.current) return `<div class="read"><div class="h"><b>The week in one read</b><span class="ai">AI summary</span></div><p>${esc(T.text)}</p>
-    <details><summary>Written by the LLM (${esc(T.model)}) on ${esc(when(T.generated_at))}. Caveats ›</summary><ul>${T.caveats.map(c => `<li>${esc(cap(c))}</li>`).join("")}</ul></details></div>`;
+    <details><summary>Written by AI on ${esc(when(T.generated_at))}. Caveats ›</summary><ul>${T.caveats.map(c => `<li>${esc(cap(c))}</li>`).join("")}</ul></details></div>`;
   return `<div class="read empty-read"><div class="h"><b>The week in one read</b></div><p>Weekly read not written yet.</p></div>`;
 }
 function pickCard(p, i) {
@@ -327,7 +352,7 @@ function detail(key, id, inPanel) {
   </div>
 
   ${ar ? `<div class="blk"><h3>Automatic review <span class="verdict ${vCls}">${esc(vLabel)}</span></h3><p style="font-size:14px;color:var(--tx2)">${esc(cap(keysToLabels(ar.justification)))}</p>
-    <p class="muted" style="font-size:12px;margin-top:8px"><span class="ai">AI review</span> by the LLM (${esc(ar.model || "")})</p></div>` : ""}
+    <p class="muted" style="font-size:12px;margin-top:8px"><span class="ai">AI review</span></p></div>` : ""}
 
   <div class="d-actions"><a class="primary" href="${raw(it.url)}" target="_blank" rel="noopener">See on ${esc(it.data_source)} ↗</a>
     ${play && play.url && it.source !== "googleplay" ? `<a class="ghost" href="${raw(play.url)}" target="_blank" rel="noopener">Google Play ↗</a>` : ""}</div>
@@ -337,21 +362,21 @@ function detail(key, id, inPanel) {
 /* ---------- Methodology: every figure below is from RELIABILITY.md and PROGRESS.md (8 Dec 2026) ---------- */
 const M = {
   sources: [
-    ["App Store charts", "Ranks in the top free, top-grossing and Games sub-genre charts, plus Social Networking, Photo & Video, Entertainment and Lifestyle, in 9 countries: US, UK, France, Türkiye, Vietnam, South Korea, Canada, Australia, Philippines.", "Good, but Apple shows at most 100 apps per chart and has no Arcade sub-genre. Ranks are used as measured."],
-    ["App Store data (iTunes Lookup)", "Ratings per country, release date, seller, the publisher's other apps.", "Good, with jitter: the same app showed 638 then 559 US ratings minutes apart. Pace is therefore measured on snapshots at least 2 days apart."],
+    ["App Store charts", "Ranks in the top free and Games sub-genre charts, plus Social Networking, Photo & Video, Entertainment and Lifestyle, in 9 countries: US, UK, France, Türkiye, Vietnam, South Korea, Canada, Australia, Philippines. Top-grossing Games charts in 6 of them: US, UK, France, South Korea, Türkiye, Vietnam.", "Good, but Apple shows at most 100 apps per chart and has no Arcade sub-genre. Ranks are used as measured."],
+    ["App Store data (public lookup)", "Ratings per country, release date, seller, the publisher's other apps.", "Good, with jitter: the same app showed 638 then 559 US ratings minutes apart. Pace is therefore measured on snapshots at least 2 days apart."],
     ["App Store product page", "Developer site, privacy policy, copyright line.", "Good. Used as evidence only: a company found there is marked as inferred, with the page as its source."],
     ["Google Play charts (unofficial)", "Ranks in top free games and 6 game sub-genres, Social, Dating and top-grossing games, in the same 9 countries.", "Repeatable: the same chart read twice gave the same order, 0 errors on 4 runs. An undocumented endpoint, so a failed chart is reported, never filled in."],
     ["Google Play listings", "Installs (public bucket and exact count), developer, release date.", "Kept with conditions: used only when the Play developer is linked to the App Store seller. Play ratings are worldwide, so the countries behind a Play-only game are unknown."],
     ["App Store reviews", "The latest customer reviews, to spot paid traction or cash-out complaints.", "Weak: often throttled. An empty read means unknown, never zero reviews."],
     ["Product Hunt, Show HN, BetaList", "Launch posts written by the makers.", "Good for what they are."],
     ["Funding rounds", "Rounds, amounts, dates and lead investors from a funding database for every section entrant, re-checked every 7 days. When the database has no matching company, the trade press (PocketGamer.biz, Mobilegamer.biz, GamesIndustry.biz) and the studio's own website are searched; an amount is kept only when the sentence stating it is found on the page, with the page's link and publication date. A hand-checked list (the funding database and the trade press) stays the reference where it exists.", "GamesIndustry.biz is read through its investment archive (since 2019) only. A studio's own site rarely mentions its investors, so \"found on its own site, no round\" is weaker evidence than a database profile without rounds. Amounts in euros or pounds are not converted."],
-    ["the LLM (AI)", "Sonnet 5.5 classifies each app (category, lever). Opus 5.5 writes the \"why\" of section entrants and reviews it.", "The AI never produces a number. Every number in a \"why\" is checked against the exact input it was given."],
+    ["AI", "One model classifies each app (category, lever). A larger model writes the \"why\" of section entrants and reviews it.", "The AI never produces a number. Rating counts cited in a \"why\" are checked against the exact input it was given (±6 % for rounding); a count not found is flagged on the card. Ranks, installs, amounts and dates are not checked automatically."],
   ],
   sections: [
     ["publishing", "Young games (released within 180 days) from an indie or small studio or a solo developer, with no real hit yet and less than $5M raised (or none known), judged ready for a global launch. Out: games with 10M+ Google Play installs (already scaled), paid traction or cash-out complaints. At most 2 Google Play-only games while their countries are unknown. Up to 5.", "Velocity 50%, chart climb 30%, category fit 20%. Minimum 50."],
     ["studios_to_watch", "Games that would qualify for Publishing but are not ready for a global launch (local language, culture or economy): real local execution worth following. Up to 10.", "Same score and minimum as Publishing."],
-    ["ma", "An identified company (not a person) with a real hit: an app in a top-grossing Games chart (US, UK, France, South Korea, Türkiye, Vietnam), or more than 100,000 ratings on one game in the US, UK and France, or a self-publisher with a sourced hit of 10M+ installs and 3+ years of self-publishing. Up to 5.", "The Voodoo Fit itself. Minimum 70."],
-    ["relationships", "M&A targets that raised more than $50M in one round, or whose round was led by a strategic investor, in the last 12 months: to approach later.", "The Voodoo Fit itself."],
+    ["ma", "An identified company (not a person) with a real hit: an app in a top-grossing Games chart (US, UK, France, South Korea, Türkiye, Vietnam), or more than 100,000 ratings on one game in the US, UK and France, or a self-publisher with a sourced hit of 10M+ installs and 3+ years of self-publishing. Up to 5.", "The Voodoo Fit recomputed with the best chart rank of the last 7 days and without the rank-trend bonus, so a studio does not enter or leave for a few chart places. It can differ from the Voodoo Fit shown next to it, which uses today's rank. Minimum 70."],
+    ["relationships", "M&A targets that raised more than $50M in one round, or whose round was led by a strategic investor, in the last 12 months: to approach later.", "The Voodoo Fit recomputed with the best chart rank of the last 7 days and without the rank-trend bonus, so a studio does not enter or leave for a few chart places. It can differ from the Voodoo Fit shown next to it, which uses today's rank."],
     ["social", "Social and dating apps released within 3 years, from an identified owner, with a mobile app. Up to 3.", "Velocity 60%, category fit 40%. Minimum 50."],
   ],
   rules: [
@@ -359,8 +384,8 @@ const M = {
     "The owner must be identified (researched by hand, a solo developer, or a maker posting their own launch). Unidentified owners and entities in Singapore or Hong Kong stay out.",
     "Large known groups are market signals, never targets.",
     "Velocity is the pace of new ratings: the best of the US, UK and France combined or of a local App Store where the game charts. The US, UK and France pace is adjusted for the genre's typical pace; a local pace is not. For a Google Play-only game it is an estimate from installs a day, calibrated on games present on both stores, and labelled as such.",
-    "Every entrant gets an automatic review by the LLM Opus. A rejection removes it; a hand review always wins.",
-    "Funding has three outcomes. Verified: an amount with its source (the funding database, or the article / page with its date). No round found: the company was found (in the funding database, in the trade press or on its own website) and no round was found anywhere. Unknown: nothing was found, a search failed, or the studio was not searched. Only \"no round found\" gives a funding tag: \"pre-funding, sign before VCs arrive\" (Publishing), \"no outside funding found\" (other sections), \"bootstrapped\" (mid-size publishers). Unknown is never read as unfunded.",
+    "Every entrant gets an automatic review by the AI. A rejection removes it; a hand review always wins. A rejection made by hand applies to every version of the same game (App Store and Google Play).",
+    "Funding has three outcomes. Verified: an amount with its source (the funding database, or the article / page with its date). No round found: the company was found (in the funding database, in the trade press or on its own website) and no round was found anywhere. Unknown: nothing was found, a search failed, or the studio was not searched. Only \"no round found\" gives a funding tag: \"pre-funding, sign before VCs arrive\" (Publishing), \"no outside funding found\" (other sections), \"bootstrapped\" (mid-size publishers). Unknown is never read as unfunded. A round verified by hand always wins over the automatic search (a round with an undisclosed amount is shown as such, never as no funding).",
   ],
   fit: [["Momentum", "30%"], ["Category fit", "25%"], ["Monetization headroom", "20%"], ["Growth leverage", "15%"], ["Acquirability", "10%"]],
   limits: [
@@ -371,20 +396,51 @@ const M = {
     "Fast rating growth can be bought with misleading ads (one game had 28 of 50 reviews about cash-out promises). Reviews are read before any outreach.",
     "Chart climbs need a snapshot at least 3 days old; until then the trend is unknown, not zero.",
     "Google Play is read through undocumented pages: if Google changes them, lookups fail and nothing is filled in.",
+    "Velocity is not compared with each country's normal: a local pace (ratings a day on one local App Store) is used as measured, while the US, UK and France pace is adjusted for the genre. One local store usually has a higher median than the US, UK and France together (young games, 9 Dec: Canada 1.9, South Korea 1.1, Australia 1.1, Vietnam 1.0, Türkiye 0.8, Philippines 0.6 ratings a day, against 0.5), so local hits are favoured. France is part of the reference base (US, UK and France combined): an app rated almost only in France gets its full pace counted in that base, with no local comparison; a game charted in France can carry the tag \"local hit (FR)\" (only the US never can), but social apps get no such tag (Ghosted, 98 % of its ratings in France). Japan and India are not read (no chart, no storefront).",
   ],
   roadmap: [
-    ["Meta Ad Library", "Number of active ads per studio and how it changes, as a sign of user-acquisition growth.", "Measured counts only, with the date of each read. A studio with no Ad Library page is unknown, not 0."],
-    ["AppKittie, or Sensor Tower under Voodoo's licence", "Download and revenue estimates.", "Only for the section entrants, always labelled as an estimate with the provider, never mixed unlabelled with store figures in a score."],
+    ["Ad activity", "Number of active ads per studio in a public ad library and how it changes, as a sign of user-acquisition growth.", "Measured counts only, with the date of each read. A studio with no ad library page is unknown, not 0."],
+    ["Market estimates", "Download and revenue estimates from a market-intelligence provider.", "Only for the section entrants, always labelled as an estimate with the provider, never mixed unlabelled with store figures in a score."],
     ["Recall over the daily history", "A reference title counts as found if any daily snapshot since the start had it; add India to the countries read.", "Same two reference lists."],
-    ["Cloud run", "The daily run no longer depends on a Mac being awake (GitHub Actions).", "API key in GitHub secrets only; caches and snapshots kept between runs."],
+    ["Cloud run", "The daily run no longer depends on a Mac being awake (hosted scheduler).", "API key in the host's secret store only; caches and snapshots kept between runs."],
   ],
 };
+// Recall and stability: every figure is read from data/recall.json and data/stability.json (ui/build.py).
+const pct = v => v == null ? "n/a" : `${Math.round(v * 100)}%`;
+const RECALL_GOAL = 0.6;   // objective set in PROGRESS.md
+const LIST_LABEL = n => /press/.test(n) ? "trade press list" : /analytics/.test(n) ? "analytics list" : n;
+function recallBlock() {
+  const R = D.recall, fig = (v, l) => `<div class="m-fig"><div class="v num">${v}</div><div class="l">${esc(l)}</div></div>`;
+  if (!R) return `<div class="sh"><h2>Recall</h2></div><div class="blk"><p>No recall measure in the last run.</p></div>`;
+  const rate = R.n ? R.found / R.n : null, m = R.missed;
+  const notes = [
+    m.age ? `Age rule, applied on purpose (${m.age}): in a chart the radar reads, but older than its window (games 180 days, social apps 3 years).` : null,
+    m.not_charting ? `Not in any chart the radar reads on the day of the run (${m.not_charting}): the lists cover June to December while the radar reads that day's charts, so earlier hits have left the top 100; others chart only in markets or charts it does not read (India, the top-paid chart, China).` : null,
+    m.no_store ? `Not verifiable (${m.no_store}): no verified store link, left out of the measure.` : null,
+    m.other ? `Other reasons (${m.other}).` : null,
+  ].filter(Boolean);
+  return `<div class="sh"><h2>Recall: ${pct(rate)}</h2></div>
+  <p class="m-lead">${pct(rate)} of the reference titles on a store were found by the last run (${R.found} of ${R.n}), against an objective of ${pct(RECALL_GOAL)}. The radar reads one day's charts in 9 countries, while the reference lists cover six months and more markets.</p>
+  <div class="m-figs">${fig(pct(rate), `of ${R.n} reference titles found (${R.found})`)}${R.lists.map(l => fig(pct(l.n ? l.found / l.n : null), `${LIST_LABEL(l.name)} (${l.found} of ${l.n})`)).join("")}</div>
+  <div class="blk"><h3>How it is measured</h3>
+    <p>Two reference lists were built by a research agent that never saw the radar's data, from sources the radar never uses to find apps: ${R.lists.map(l => `${l.total} titles from ${/press/.test(l.name) ? "the trade press" : /analytics/.test(l.name) ? "market-intelligence blogs" : esc(l.name)} (${l.n} on a store)`).join(" and ")}. A title is found when the radar read it on the day of the run. Measured ${esc(when(R.generated_at))}.</p></div>
+  <div class="blk"><h3>Why the others are missed</h3>${notes.length ? `<ul class="m-list">${notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>None missed.</p>"}
+    <p class="m-rel">"Placed in the section the press expected" measures agreement with the press, not errors, and is not independent: some hand reviews cite the same articles as the reference lists.</p></div>`;
+}
+function stabilityBlock() {
+  const S = D.stability, fig = (v, l) => `<div class="m-fig"><div class="v num">${v}</div><div class="l">${esc(l)}</div></div>`;
+  if (!S) return `<div class="sh"><h2>Stability</h2></div><div class="blk"><p>No stability measure yet.</p></div>`;
+  const secs = Object.keys(SECTIONS).filter(k => S.sections[k]);
+  return `<div class="sh"><h2>Stability</h2></div>
+  <div class="m-figs">${fig(pct(S.mean_overlap), `average overlap of each section between consecutive runs (${S.runs} runs)`)}${secs.map(k => fig(pct(S.sections[k].mean), `${SECTIONS[k].label}, over ${S.sections[k].pairs} pairs of runs`)).join("")}</div>
+  <div class="blk"><p>Every run is saved and compared with the previous one. Changes come from a rule change, a hand review, or an AI judgement that flipped; the AI result is now reused for 7 days while the app is unchanged. Target: at least 80% per section after a week of daily runs.</p></div>`;
+}
 function methodology() {
   const li = xs => `<ul class="m-list">${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
   const fig = (v, l) => `<div class="m-fig"><div class="v num">${v}</div><div class="l">${esc(l)}</div></div>`;
   return `${topbar(back("#/"), "")}
   <section class="hero"><div class="eyebrow">How it works</div><h1>Sources and method</h1>
-    <p class="lede">What the radar reads, how an app gets into a section, how well it works and what it cannot see. Figures as of 8 Dec 2026.</p></section>
+    <p class="lede">What the radar reads, how an app gets into a section, how well it works and what it cannot see. Figures as of ${esc(when(D.generated_at))} (Paris time).</p></section>
 
   <div class="m-guard">
     <div><b>No made-up data.</b> Unknown stays unknown; nothing is estimated silently.</div>
@@ -393,7 +449,7 @@ function methodology() {
   </div>
 
   <div class="sh"><h2>What it reads</h2></div>
-  <p class="m-note">The radar reads only store charts and makers' launch posts: no press, no analytics blog. Those are kept for testing it (see Recall).</p>
+  <p class="m-note">To find apps, the radar reads only store charts and makers' launch posts. To check the funding of section entrants it also reads the trade press (PocketGamer.biz, Mobilegamer.biz, GamesIndustry.biz) and the studios' own websites; this does not find new apps, so it does not change the recall.</p>
   ${M.sources.map(([n, what, rel]) => `<details class="m-acc"><summary><span>${esc(n)}</span><span class="chev">›</span></summary>
     <p>${esc(what)}</p><p class="m-rel"><b>Reliability.</b> ${esc(rel)}</p></details>`).join("")}
 
@@ -405,27 +461,14 @@ function methodology() {
     ${M.fit.map(([l, w]) => `<div class="b"><div class="l"><span>${esc(l)}</span><span class="num">${w}</span></div><div class="track"><div class="fill" style="width:${parseInt(w) * 100 / 30}%"></div></div></div>`).join("")}
     <p class="m-rel" style="margin-top:12px">A missing part counts as n/a and the other weights are scaled up.</p></div>
 
-  <div class="sh"><h2>Recall: 55%</h2></div>
-  <p class="m-lead">55%, because the radar reads only today's charts in 9 countries while the reference lists cover six months and more markets: most misses had left the charts before today or are in markets it does not read, and the rest are excluded by its age rule.</p>
-  <div class="m-figs">${fig("55%", "of 65 reference titles found (36)")}${fig("48%", "trade press list (14 of 29)")}${fig("61%", "analytics list (22 of 36)")}</div>
-  <div class="blk"><h3>How it is measured</h3>
-    <p>Two reference lists were built by a research agent that never saw the radar's data, from sources the radar does not read: 30 titles from the trade press (June to December 2026, 29 on a store) and 38 from market-intelligence blogs (36 on a store). A title is found when the radar read it that day. The objective is 60%.</p></div>
-  <div class="blk"><h3>Why the others are missed</h3>${li([
-    "Age rule, applied on purpose (5): in a chart the radar reads, but older than its window (games 180 days, social apps 3 years).",
-    "Time (about 12): the lists cover June to December, the radar reads today's charts. Summer hits have left the top 100.",
-    "Markets and charts not read (about 5): India, the top-paid chart, China.",
-    "Not verifiable (2): no verified store link, left out of the measure.",
-  ])}<p class="m-rel">Among reference titles still charting in a market the radar reads, it misses only what its age rule excludes. "Placed in the section the press expected" is lower (2 of 30, 1 of 38): it measures agreement with the press, not errors.</p></div>
-
-  <div class="sh"><h2>Stability</h2></div>
-  <div class="m-figs">${fig("89%", "average overlap of each section between consecutive runs (21 runs)")}${fig("100%", "M&A, Social, Relationships and Studios to watch, same rules, new fetch minutes apart")}</div>
-  <div class="blk"><p>Every run is saved and compared with the previous one. Changes come from a rule change, a hand review, or an AI judgement that flipped; the AI result is now reused for 7 days while the app is unchanged. Target: at least 80% per section after a week of daily runs.</p></div>
+  ${recallBlock()}
+  ${stabilityBlock()}
 
   <div class="sh"><h2>Cost and speed</h2></div>
   ${(() => { const r = D.run || {};
     const day = when(r.finished_at || D.generated_at).split(" ");
-    return `<div class="m-figs">${fig(r.seconds != null ? `${(r.seconds / 60).toFixed(1)} min` : "n/a", "duration of the last run")}${fig(r.llm_cost_usd != null ? `$${r.llm_cost_usd.toFixed(2)}` : "n/a", "the LLM cost of the last run")}${fig(`${day.slice(0, 3).join(" ")}<br>${day[3]}`, "last run finished, Paris time")}</div>`; })()}
-  <div class="blk"><p>Read from the last run's own log, not typed in. The radar runs daily at 08:00. the LLM classifies only new or changed apps, and Opus writes a "why" only for a new entrant or after 7 days, so a day with few new apps costs much less than a day when many apps are classified again.</p></div>
+    return `<div class="m-figs">${fig(r.seconds != null ? `${(r.seconds / 60).toFixed(1)} min` : "n/a", "duration of the last run")}${fig(r.llm_cost_usd != null ? `$${r.llm_cost_usd.toFixed(2)}` : "n/a", "AI cost of the last run")}${fig(`${day.slice(0, 3).join(" ")}<br>${day[3]}`, "last run finished, Paris time")}</div>`; })()}
+  <div class="blk"><p>Read from the last run's own log, not typed in. The radar runs daily at 08:00. The AI classifies only new or changed apps, and writes a "why" only for a new entrant or after 7 days, so a day with few new apps costs much less than a day when many apps are classified again.</p></div>
 
   <div class="sh"><h2>Limits</h2></div>
   <div class="blk">${li(M.limits)}</div>
