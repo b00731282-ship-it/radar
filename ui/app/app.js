@@ -70,7 +70,24 @@ const COUNTRY_TEXT = [
   [/\bUS\s*[+\/]\s*(?:GB|UK)\b/g, "US and UK"],
   [/\bGB\b/g, "UK"],   // always UK, never GB
 ];
-const countries = t => COUNTRY_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t);
+// Every other country code in a text, written out in English ("TR ratings" -> "ratings in Türkiye").
+// CC_ALL is used where the context says it is a country; CC_BARE (no ID / IN / IT / NO, which are also words) before a figure.
+const CC_ALL = "US|UK|FR|TR|VN|KR|CA|AU|PH|JP|IN|ID|DE|BR|CN|SG|HK|TW|TH|MY|CH|LU|BE|ES|IT|MX|RU|NL|PL|SE|FI|DK|NO|IL|AE|SA|EG|NG|ZA|AR|CL|CO|PE|NZ|IE|AT|PT|GR|CZ|RO|HU|UA|PK|BD";
+const CC_BARE = CC_ALL.split("|").filter(c => !["US", "UK", "IN", "ID", "IT", "NO"].includes(c)).join("|");
+const ccName = cc => countryBare(cc === "UK" ? "GB" : cc);            // "Türkiye", "US", "UK"
+const ccIn = cc => country(cc === "UK" ? "GB" : cc);                  // "in Türkiye", "in the US", "in the Philippines"
+const CODE_TEXT = [
+  [new RegExp(String.raw`\b(?:${CC_ALL})(?:/(?:${CC_ALL}))+\b`, "g"), m => listJoin(m.split("/").map(ccName))],
+  [new RegExp(String.raw`(\d[\d,]*)\s+(${CC_ALL})\s+(ratings|installs)\b`, "g"), (m, n, cc, w) => `${n} ${w} in ${ccIn(cc)}`],
+  [new RegExp(String.raw`\blocal (${CC_ALL}) traction\b`, "g"), (m, cc) => `local traction in ${ccIn(cc)}`],
+  [new RegExp(String.raw`\b(in|on) (${CC_ALL})\b`, "g"), (m, p, cc) => `in ${ccIn(cc)}`],
+  [new RegExp(String.raw`(#\d+) (${CC_ALL})(?=[,.;)]|$)`, "g"), (m, r, cc) => `${r} in ${ccIn(cc)}`],
+  [new RegExp(String.raw`(#\d+) (${CC_ALL}) `, "g"), (m, r, cc) => `${r} ${ccName(cc)} `],
+  [new RegExp(String.raw`\((${CC_ALL})\)`, "g"), (m, cc) => `(${ccName(cc)})`],
+  // A bare code only before a figure ("PH 5,708", "CA 0.3/day"), so capitalised app or studio names are left alone.
+  [new RegExp(String.raw`\b(${CC_BARE}) (?=\d)`, "g"), (m, cc) => `${ccName(cc)} `],
+];
+const countries = t => CODE_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), COUNTRY_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t));
 const decode = t => numbers(countries(FIELD_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t.replace(CHART_KEY, chartLabel))));
 
 /* ---------- format helpers ---------- */
@@ -80,9 +97,9 @@ const raw = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const esc = s => raw(clean(s));
 const flag = cc => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(ch => 0x1F1A5 + ch.charCodeAt(0))) : "";
 const REGION = new Intl.DisplayNames(["en"], {type:"region"});
-const SHORT_REGION = {US:"the US", GB:"the UK"};
+const SHORT_REGION = {US:"the US", GB:"the UK", PH:"the Philippines", NL:"the Netherlands", AE:"the UAE"};
 const country = cc => SHORT_REGION[cc] || (cc && /^[A-Z]{2}$/.test(cc) ? REGION.of(cc) : cc);
-const countryBare = cc => ({US:"US", GB:"UK"})[cc] || country(cc);
+const countryBare = cc => ({US:"US", GB:"UK", PH:"Philippines", NL:"Netherlands", AE:"UAE"})[cc] || country(cc);
 const n0 = v => Math.round(v).toLocaleString("en-US");
 // An average keeps one decimal, except ".0" which shows the whole number (12.0 -> "12", 8.7 -> "8.7"). Counts always use n0.
 const n1 = v => (+v).toLocaleString("en-US", {maximumFractionDigits:1});
@@ -164,7 +181,7 @@ function headline(it) {
     return {big:n0(pv.installs_per_day), u:"installs a day", where:"on Google Play",
             sub:`Google Play installs per day: ${n0(pv.real_installs)} in ${pv.days_since_release} days since release`};
   if (lv && sc && sc.scope === "local")
-    return {big:n1(lv.ratings_per_day), u:"ratings a day", where:`in ${flag(lv.country)} ${country(lv.country)}`,
+    return {big:n1(lv.ratings_per_day), u:"ratings a day", where:`in ${/^the /.test(country(lv.country)) ? "the " : ""}${flag(lv.country)} ${countryBare(lv.country)}`,
             sub:`App Store ratings per day in ${country(lv.country)}, ${lv.basis}`};
   if (it.ratings_per_day != null)
     return {big:n1(it.ratings_per_day), u:"ratings a day", where:"in the US, UK and France",
