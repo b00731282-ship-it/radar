@@ -10,3 +10,4 @@ data/ingested.json
 # Audit 9 Dec 2026: run data, caches and snapshots stay local (never committed)
 data/
 /index.html
+digest/
