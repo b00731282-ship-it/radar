@@ -205,6 +205,7 @@ footer a{color:var(--tx2);text-decoration:underline}
 .read.empty-read{background:var(--s1)}
 .read.empty-read p{color:var(--tx2);font-size:15px}
 .read p.mine{white-space:pre-line}
+.read p{text-align:justify;hyphens:none}
 /* small additions */
 .card .meta2{font-size:12.5px;color:var(--tx3);margin-top:4px}
 .d-hero .alt{color:var(--tx3);font-size:13px;margin-top:4px}
@@ -254,7 +255,7 @@ footer a{color:var(--tx2)}
   h1{font-size:56px}
   .hero{padding:10px 0 24px}
   .filters{flex-wrap:wrap;overflow:visible;margin:0 0 20px;padding:0}
-  .read{max-width:960px}
+  .read{max-width:none}                                 /* same left and right edges as the row of 3 pick cards */
   /* My 3 picks: one shared row grid (subgrid), so each part of a card lines up with the same part of the other two:
      label, title, traction figure, tags, "My take" label, take, Bull, Bear, Next, buttons = 10 rows. */
   .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(10,auto);column-gap:16px;row-gap:0;align-items:stretch}
