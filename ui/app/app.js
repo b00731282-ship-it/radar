@@ -285,7 +285,7 @@ function card(key, it, dim, sel) {
     <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span></div>`
       : `<div class="row">${icon(it)}<div class="ttl"><div class="n">${titleHtml(key, it)}</div><div class="o">${studioLink(it, shortOwner(it.owner))}</div></div>${ring(it)}</div>
     <div class="meta"><span class="fit num">Fit ${it.voodoo_fit}</span>${h ? `<span><span class="hl num">${h.big}</span> ${h.u} ${esc(h.where)}</span>` : ""}</div>`}
-    <div class="meta2">${esc(cap(it.category))}${it.studio_country ? ` · ${studioCountry(it)}` : ""}</div>
+    <div class="meta2">${esc(cap(it.category))}${it.studio_country ? `, ${studioCountry(it)}` : ""}</div>
     <div class="w">${esc(why(it.why_voodoo, it))}</div>
     <div class="bottom"><div class="chips">${[fundChip(it), ...facts(it).slice(0, 1).map(x => `<span class="chip">${esc(x)}</span>`), tagChips(it, key, 2)].join("")}</div>${acts(it)}</div>
   </article>`;
