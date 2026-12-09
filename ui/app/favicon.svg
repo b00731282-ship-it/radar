@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Radar mark, same as the app's .mark: black tile, blue ring and sweep, white centre dot. -->
+  <defs>
+    <linearGradient id="sweep" x1="32" y1="32" x2="10" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3D7BFF" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#3D7BFF" stop-opacity=".15"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#000"/>
+  <path d="M32 32 L9.4 20.2 A25.5 25.5 0 0 1 22.3 8.4 Z" fill="url(#sweep)"/>
+  <circle cx="32" cy="32" r="25.5" fill="none" stroke="#3D7BFF" stroke-width="3.5"/>
+  <circle cx="32" cy="32" r="13" fill="none" stroke="#3D7BFF" stroke-opacity=".45" stroke-width="2"/>
+  <circle cx="32" cy="32" r="6" fill="#FFFFFF"/>
+</svg>
