@@ -132,7 +132,7 @@ Third pass (7 Dec, three sections): Publishing entrants Drag Bike, Bi Çay?, Mes
 
 - **Beek Game Studio (seller account: Emre Beyoglu)** (studio, None): The App Store seller is a person (Emre Beyoglu); the App Store copyright line (“© Beek Game Studio”) names Beek Game Studio: the game is published under that company or brand. Inferred from public listings, not checked in a company registry.
 - Source: [https://apps.apple.com/us/app/id6836499974](https://apps.apple.com/us/app/id6836499974)
-- Evidence (collected 2026-12-07): [developer site](https://www.beekgamestudio.com) · [privacy policy](https://www.beekgamestudio.com/privacy-policy) · contact e-mails: [email removed], [email removed], [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://www.beekgamestudio.com) · [privacy policy](https://www.beekgamestudio.com/privacy-policy) · contact domains: beekgamestudio.com, sentry-next.wixpress.com, sentry.wixpress.com
 
 **Why it matters** *(AI summary)*: Publishing candidate: Beek Game Studio game, 857 ratings (47.6/day) on US+GB+FR and local hit in PH with 5,708 ratings (317.1/day) as of 2026-12-08.
 
@@ -254,7 +254,7 @@ Commentaire :
 
 - **Ecy Games (seller account: EMRECAN YARDIMCI)** (studio, None): The App Store seller is a person (EMRECAN YARDIMCI); the matched Google Play developer name (“Ecy Games”, developer website / e-mail domain + similar title) names Ecy Games: the game is published under that company or brand. Inferred from public listings, not checked in a company registry.
 - Source: [https://play.google.com/store/apps/details?id=com.emrecanyardimci.muteahhitpatronu.android](https://play.google.com/store/apps/details?id=com.emrecanyardimci.muteahhitpatronu.android)
-- Evidence (collected 2026-12-07): [developer site](https://www.web-tasarimcim.com) · [privacy policy](https://www.web-tasarimcim.com/muteahhit/gizlilik.html) · contact e-mails: [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://www.web-tasarimcim.com) · [privacy policy](https://www.web-tasarimcim.com/muteahhit/gizlilik.html) · contact domains: web-tasarimcim.com
 
 **Why it matters** *(AI summary)*: Publishing candidate: local hit in Türkiye with 4,987 ratings (76.7/day) vs 46 US+GB+FR as of 2026-12-08, top-grossing #69 TR, solo developer.
 
@@ -376,7 +376,7 @@ Commentaire :
 **Owner**
 
 - **OKAN IRTIS (self-publishing developer)** (individual, None): Inferred: the App Store seller is a person's name with no company form (a self-publishing developer). Not researched.
-- Evidence (collected 2026-12-07): [developer site](https://oirtis.github.io/) · [privacy policy](https://oirtis.github.io/sari-durak-site/privacy.html) · contact e-mails: [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://oirtis.github.io/) · [privacy policy](https://oirtis.github.io/sari-durak-site/privacy.html) · contact domains: okanirtis.com
 
 **Why it matters** *(AI summary)*: Publishing candidate: solo developer with no real hit, but a local hit in Türkiye with 500 ratings (14.3/day) as of 2026-12-08, versus 4 on US+GB+FR.
 
@@ -511,7 +511,7 @@ Commentaire :
 - Source: [Fanatee](https://fanatee.com/about)
 - Source: [Built In](https://builtin.com/company/fanatee)
 - Entity country: Brazil / USA
-- Evidence (collected 2026-12-07): [developer site](http://fanatee.com) · [privacy policy](https://fanatee.com/privacy.html) · contact e-mails: [email removed], [email removed], [email removed]
+- Evidence (collected 2026-12-07): [developer site](http://fanatee.com) · [privacy policy](https://fanatee.com/privacy.html) · contact domains: fanatee.com
 
 **Why it matters** *(AI summary)*: M&A candidate: Fanatee already has a real hit, CodyCross (518,854 ratings US+GB+FR), within a small 8-app catalogue.
 
@@ -584,12 +584,12 @@ Commentaire :
 
 **Owner**
 
-- **Spyke Games** (label, Türkiye): Combo Games is Spyke Games' experimental label: the privacy policy's only contact is [email removed]; press credits Yarn Loop to Spyke.
+- **Spyke Games** (label, Türkiye): Combo Games is Spyke Games' experimental label: the privacy policy's only contact is an address on spykegames.com; press credits Yarn Loop to Spyke.
 - Source: [Combo privacy policy](https://combo-games.net/pp.html)
 - Source: [Gamigion](https://www.gamigion.com/yarn-loop-knit-puzzle-by-spyke-games-huge-hit-nobody-talks-about/)
 - Source: [PocketGamer.biz](https://www.pocketgamer.biz/the-top-30-turkiye-game-makers-of-2026/)
 - Entity country: Turkey
-- Evidence (collected 2026-12-07): [developer site](https://combo-games.net/) · [privacy policy](https://combo-games.net/pp.html) · contact e-mails: [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://combo-games.net/) · [privacy policy](https://combo-games.net/pp.html) · contact domains: spykegames.com
 - ⚠ Contact on another company's domain: **spykegames.com**
 
 **Why it matters** *(AI summary)*: M&A candidate: Combo Games, a label of Spyke Games, has Yarn Loop at #34 top-grossing GB; Spyke Games raised $105M from Moon Active and Griffin Gaming Partners.
@@ -622,7 +622,7 @@ $105.00M raised — key investors: Moon Active, Griffin Gaming Partners
 
 ### Analyst review
 
-- **Studio:** Combo Games (Combo Yazılım A.Ş., Istanbul), described by the press as the experimental label of Spyke Games; privacy contact [email removed].
+- **Studio:** Combo Games (Combo Yazılım A.Ş., Istanbul), described by the press as the experimental label of Spyke Games; privacy contact on spykegames.com.
 - **Country:** Türkiye (Istanbul)
 - **Real size:** Spyke: 94 (Dealroom) to 180+ (Salestools) staff, unverified. 6 apps under the Combo seller.
 - **Other games:** Spyke: Tile Busters. Combo: Knock Out, Cube Smash, Knit Craft, Cluedoku!, Bounce Busters.
@@ -677,7 +677,7 @@ Commentaire :
 - **Agave Games** (independent, Türkiye): Istanbul studio (Find the Cat), VC-backed (Balderton, Felix Capital).
 - Source: [Specter](https://app.tryspecter.com/companies/all/637cda3caab093538e2eae35/overview)
 - Entity country: Turkey
-- Evidence (collected 2026-12-07): [developer site](http://agave.games) · [privacy policy](https://agave.games/privacy-policy/word-tiles/) · contact e-mails: [email removed], [email removed]
+- Evidence (collected 2026-12-07): [developer site](http://agave.games) · [privacy policy](https://agave.games/privacy-policy/word-tiles/) · contact domains: agave.games, agavegames.com
 
 **Why it matters** *(AI summary)*: M&A candidate: Agave Games (Türkiye) has a real hit, Find The Cat (307,114 ratings US+GB+FR), a 7-app catalogue, and $25.4M verified funding from Balderton and Felix.
 
@@ -735,7 +735,7 @@ Commentaire :
 - Source: [PR Times (ZVC seed)](https://prtimes.jp/main/html/rd/p/000000135.000041941.html)
 - Source: [Dealroom](https://app.dealroom.co/companies/new_chat)
 - Entity country: USA
-- Evidence (collected 2026-12-07): [developer site](https://setlog.kr/) · [privacy policy](https://newchat.kr/privacy) · contact e-mails: [email removed], [email removed], [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://setlog.kr/) · [privacy policy](https://newchat.kr/privacy) · contact domains: newchat.kr, setlog.kr, tencent.com
 
 **Why it matters** *(AI summary)*: Social candidate: indie friends-camera social app from New Chat Inc. in the charts; input is thin beyond a tagline.
 
@@ -999,7 +999,7 @@ Commentaire :
 
 - **Foster Lab (seller account: Thien Nguyen)** (studio, None): The App Store seller is a person (Thien Nguyen); the App Store copyright line (“© Foster Lab”) names Foster Lab: the game is published under that company or brand. Inferred from public listings, not checked in a company registry.
 - Source: [https://apps.apple.com/us/app/id6789813779](https://apps.apple.com/us/app/id6789813779)
-- Evidence (collected 2026-12-07): [developer site](https://foster-lab.cloud/choi-chu/index.html) · [privacy policy](https://foster-lab.cloud/privacy/choi-chu.html) · contact e-mails: [email removed], [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://foster-lab.cloud/choi-chu/index.html) · [privacy policy](https://foster-lab.cloud/privacy/choi-chu.html) · contact domains: foster-lab.cloud, gmail.com
 
 **Why it matters** *(AI summary)*: Studios to watch candidate: Foster Lab's Vietnamese word game is a local hit in VN with 429 ratings (2.9/day) vs 0.1/day on US+GB+FR, as of 2026-12-08.
 
@@ -1170,7 +1170,7 @@ Commentaire :
 **Owner**
 
 - **Caner Altuntas (self-publishing developer)** (individual, None): Inferred: the App Store seller is a person's name with no company form (a self-publishing developer). Not researched.
-- Evidence (collected 2026-12-07): [developer site](https://muteahhit.app) · [privacy policy](https://muteahhit.app/privacy) · contact e-mails: [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://muteahhit.app) · [privacy policy](https://muteahhit.app/privacy) · contact domains: gmail.com
 
 **Why it matters** *(AI summary)*: Studios to watch candidate: Contractor Online: Builder is a local hit in TR with 543 ratings (30.2/day) vs 0.8/day on US+GB+FR, built around a Turkey-specific player economy.
 
@@ -1244,7 +1244,7 @@ Commentaire :
 
 - **Drawzu (seller account: Huseyin GOKTEPE)** (studio, None): The App Store seller is a person (Huseyin GOKTEPE); the App Store copyright line (“© 2026 Drawzu”) names Drawzu: the game is published under that company or brand. Inferred from public listings, not checked in a company registry.
 - Source: [https://apps.apple.com/us/app/id6826905467](https://apps.apple.com/us/app/id6826905467)
-- Evidence (collected 2026-12-07): [developer site](https://drawzu.com/en/) · [privacy policy](https://drawzu.com/en/privacy.html) · contact e-mails: [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://drawzu.com/en/) · [privacy policy](https://drawzu.com/en/privacy.html) · contact domains: drawzu.com
 
 **Why it matters** *(AI summary)*: Studios to watch candidate: Drawzu, a draw-and-guess game with language-bound word modes, is a local hit in TR with 58 ratings (1.9/day) vs 0 on US+GB+FR.
 
@@ -1346,7 +1346,7 @@ Commentaire :
 **Owner**
 
 - **Tomi Arakaki (self-publishing developer)** (individual, None): Inferred: the App Store seller is a person's name with no company form (a self-publishing developer). Not researched.
-- Evidence (collected 2026-12-07): [developer site](https://brillion.lol/) · [privacy policy](https://itsmeethankim.github.io/brillion-legal/privacy.html) · contact e-mails: [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://brillion.lol/) · [privacy policy](https://itsmeethankim.github.io/brillion-legal/privacy.html) · contact domains: gmail.com
 
 **Why it matters** *(AI summary)*: Studios to watch candidate: solo developer Tomi Arakaki's Brillion is a trivia game checked against one-language word lists, with 24 US+GB+FR ratings in 8 days and 12.0/day recently.
 
@@ -1400,7 +1400,7 @@ Commentaire :
 - **Flow Games** (independent, Türkiye): Istanbul studio founded 2024 (Mehmet Emin Taşcı, CEO), ~18 staff; Tencent led its $46M funding package.
 - Source: [InvestGame](https://investgame.net/news/tencent-leads-46m-round-in-flow-games-as-turkiye-out-raises-asia-pacific-and-north-america-in-mobile-game-funding/)
 - Entity country: Turkey
-- Evidence (collected 2026-12-07): [developer site](https://www.flowgames.net/) · [privacy policy](https://www.flowgames.net/privacy) · contact e-mails: [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://www.flowgames.net/) · [privacy policy](https://www.flowgames.net/privacy) · contact domains: domain.com
 - ⚠ Recently funded by strategic: Tencent (2026-10-13)
 
 **Why it matters** *(AI summary)*: M&A candidate: Flow Games' single app Smash Fest! is a measured real hit (>100,000 ratings US+GB+FR); $48.5M raised from Tencent, Makers Fund, Arcadia.
@@ -1485,7 +1485,7 @@ Commentaire :
 - **Grand Games** (independent, Türkiye): Istanbul studio (Magic Sort!), VC-backed (Balderton).
 - Source: [Specter](https://app.tryspecter.com/companies/all/65faed3b929463e5b82cb282/overview)
 - Entity country: Turkey
-- Evidence (collected 2026-12-07): [developer site](https://grand.gs/) · [privacy policy](https://grand.gs/privacy.html) · contact e-mails: [email removed], [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://grand.gs/) · [privacy policy](https://grand.gs/privacy.html) · contact domains: grand.gs, grandgames.com
 
 **Why it matters** *(AI summary)*: Relationships candidate: Grand Games has Magic Sort! (901,734 ratings) and Block Out! at #24 top-grossing GB, 8 apps; a $70M round led by Balderton Capital on 2026-05-11 blocks M&A.
 
@@ -1572,7 +1572,7 @@ Commentaire :
 - Source: [Circle Games](https://circle.gs)
 - Source: [PocketGamer.biz](https://www.pocketgamer.biz/circle-games-raises-25m-in-series-a-led-by-tencent/)
 - Entity country: Turkey
-- Evidence (collected 2026-12-07): [developer site](https://circle.gs) · [privacy policy](https://circle.gs/privacy-policy) · contact e-mails: [email removed]
+- Evidence (collected 2026-12-07): [developer site](https://circle.gs) · [privacy policy](https://circle.gs/privacy-policy) · contact domains: circle.gs
 - ⚠ Recently funded by strategic: Tencent (2026-09-24)
 
 **Why it matters** *(AI summary)*: Relationships candidate: Circle Games has Tidy Room! at #54 top-grossing Games US in a 4-app catalogue; a round led by strategic Tencent on 2026-09-24 blocks M&A for now.

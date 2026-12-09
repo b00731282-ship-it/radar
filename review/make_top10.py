@@ -163,7 +163,8 @@ for i in top:
         if ev:
             links = [f"[{lbl}]({ev[k]})" for k, lbl in (("developer_site", "developer site"), ("privacy_policy", "privacy policy")) if ev.get(k)]
             out.append(f"- Evidence (collected {ev['fetched_at'][:10]}): {' · '.join(links) or 'no links on the App Store page'}"
-                       + (f" · contact e-mails: {', '.join(ev['emails'][:5])}" if ev.get("emails") else ""))
+                       + (f" · contact domains: {', '.join(sorted({e.split('@', 1)[-1] for e in ev['emails'][:5]}))}"
+                          if ev.get("emails") else ""))   # domains only: no personal address in a public file
         for d in o.get("foreign_contact_domains") or []:
             out.append(f"- ⚠ Contact on another company's domain: **{d}**")
     if i.get("strategic_round"):

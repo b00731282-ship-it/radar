@@ -348,11 +348,16 @@ class TestOwnerRules(unittest.TestCase):
 
     def test_foreign_contact_domain_flag(self):
         from owners import foreign_contact_domains
-        ocfg = load_config("owners.yaml")
-        ev = {"developer_site": "https://combo-games.net/", "privacy_policy": "https://combo-games.net/pp.html",
-              "pages": {"privacy_policy": {"emails": ["[email removed]", "[email removed]", "[email removed]"]}}}
-        self.assertEqual(foreign_contact_domains("Combo Yazilim Anonim Sirketi", ev, ocfg), ["spykegames.com"])
-        ev["pages"]["privacy_policy"]["emails"] = ["[email removed]"]
+        import copy
+        # Fictitious addresses only (reserved domains: example.com, *.example). example.com is a listed third party;
+        # webmail.example stands in for a mail provider in this test's own copy of the config.
+        ocfg = copy.deepcopy(load_config("owners.yaml"))
+        ocfg["evidence"]["generic_mail_domains"] = ocfg["evidence"]["generic_mail_domains"] + ["webmail.example"]
+        ev = {"developer_site": "https://combo-studio.example/", "privacy_policy": "https://combo-studio.example/pp.html",
+              "pages": {"privacy_policy": {"emails": ["contact@parent-studio.example", "x@webmail.example",
+                                                      "dpo@example.com"]}}}
+        self.assertEqual(foreign_contact_domains("Combo Yazilim Anonim Sirketi", ev, ocfg), ["parent-studio.example"])
+        ev["pages"]["privacy_policy"]["emails"] = ["hi@combo-studio.example"]
         self.assertEqual(foreign_contact_domains("Combo Yazilim Anonim Sirketi", ev, ocfg), [])
         it = self.scored(dict(self.RES, foreign_contact_domains=["spykegames.com"]))
         self.assertIn("Contact email on another company's domain (spykegames.com)", it["tags"])
