@@ -55,7 +55,8 @@ const FIELD_TEXT = [
 const RATE_NUM = /(\d[\d,]*(?:\.\d+)?)(?=\s*(?:(?:equivalent\s+)?(?:App Store\s+)?(?:ratings|installs)\s*)?(?:\/day\b|\/d\b|\s+a day\b|\s+per day\b))/g;
 const COUNT_DOT0 = /\b(\d[\d,]*)\.0+\b(?!\d)(?=\s+(?:days?|ratings|installs|games|apps|reviews|places)\b)|(#\d+)\.0+\b/g;
 const numbers = t => t.replace(RATE_NUM, m => n1(parseFloat(m.replace(/,/g, "")))).replace(COUNT_DOT0, (m, a, b) => a || b);
-// "US+GB+FR" and its variants (US/GB/FR, US + UK + FR, "the US, GB and FR") -> "US, UK and France".
+// Countries as the text measures them, never more: "US+GB+FR" (and variants) -> "US, UK and France";
+// "US+GB" -> "US and UK"; "GB" alone -> "UK".
 const UGF = String.raw`US\s*[+/,]\s*(?:GB|UK)\s*[+/,]\s*FR`;
 const COUNTRY_TEXT = [
   [new RegExp(String.raw`(\d[\d,]*)\s+${UGF}\s+ratings`, "g"), "$1 ratings in the US, UK and France"],
@@ -63,6 +64,11 @@ const COUNTRY_TEXT = [
   [new RegExp(String.raw`ratings\s+${UGF}\b`, "g"), "ratings in the US, UK and France"],
   [new RegExp(String.raw`\b${UGF}\b`, "g"), "US, UK and France"],
   [/\bthe US, GB and FR\b/g, "the US, UK and France"],
+  // Only two countries measured: say only those two.
+  [/(\d[\d,]*)\s+US\s*[+\/]\s*(?:GB|UK)\s+ratings/g, "$1 ratings in the US and UK"],
+  [/\b(?:on|in)\s+(?:the\s+)?US\s*[+\/]\s*(?:GB|UK)\b/g, "in the US and UK"],
+  [/\bUS\s*[+\/]\s*(?:GB|UK)\b/g, "US and UK"],
+  [/\bGB\b/g, "UK"],   // always UK, never GB
 ];
 const countries = t => COUNTRY_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t);
 const decode = t => numbers(countries(FIELD_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t.replace(CHART_KEY, chartLabel))));
