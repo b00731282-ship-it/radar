@@ -51,7 +51,11 @@ const FIELD_TEXT = [
   [/\bstudios_to_watch\b/g, "Studios to watch"],
   [/\b[a-z]+(?:_[a-z]+)+\b/g, m => m.replace(/_/g, " ")],   // any other field name: plain words
 ];
-const decode = t => FIELD_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t.replace(CHART_KEY, chartLabel));
+// Numbers in data text: a per-day average follows n1; a count written "12.0" loses its ".0".
+const RATE_NUM = /(\d[\d,]*(?:\.\d+)?)(?=\s*(?:(?:equivalent\s+)?(?:App Store\s+)?(?:ratings|installs)\s*)?(?:\/day\b|\/d\b|\s+a day\b|\s+per day\b))/g;
+const COUNT_DOT0 = /\b(\d[\d,]*)\.0+\b(?!\d)(?=\s+(?:days?|ratings|installs|games|apps|reviews|places)\b)|(#\d+)\.0+\b/g;
+const numbers = t => t.replace(RATE_NUM, m => n1(parseFloat(m.replace(/,/g, "")))).replace(COUNT_DOT0, (m, a, b) => a || b);
+const decode = t => numbers(FIELD_TEXT.reduce((acc, [re, to]) => acc.replace(re, to), t.replace(CHART_KEY, chartLabel)));
 
 /* ---------- format helpers ---------- */
 // No long dashes or middle dots on screen: data text is cleaned at display time.
@@ -64,7 +68,8 @@ const SHORT_REGION = {US:"the US", GB:"the UK"};
 const country = cc => SHORT_REGION[cc] || (cc && /^[A-Z]{2}$/.test(cc) ? REGION.of(cc) : cc);
 const countryBare = cc => ({US:"US", GB:"UK"})[cc] || country(cc);
 const n0 = v => Math.round(v).toLocaleString("en-US");
-const n1 = v => v >= 100 ? n0(v) : v.toLocaleString("en-US", {maximumFractionDigits:1});
+// A per-day average: whole from 10 up, one decimal below 10, never ".0" (2.0 -> "2"). Counts always use n0.
+const n1 = v => Math.abs(v) >= 10 ? n0(v) : String(+(+v).toFixed(1));
 const usd = v => v >= 1e6 ? "$" + (v/1e6).toLocaleString("en-US", {maximumFractionDigits:1}) + "M" : "$" + n0(v);
 const when = iso => {   // "Tue 8 Dec 17:02", Paris time
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Paris", weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hour12:false})
@@ -313,10 +318,10 @@ function detail(key, id, inPanel) {
     <div style="margin-top:14px">
     ${kv("Pace over the last few days", it.recent_ratings_per_day != null ? `${n1(it.recent_ratings_per_day)} ratings a day` : null)}
     ${kv("Ratings in the US, UK and France", it.ratings_us_gb_fr != null ? n0(it.ratings_us_gb_fr) : null)}
-    ${kv("Released", it.age_days != null ? `${it.age_days} days ago` : null)}
+    ${kv("Released", it.age_days != null ? `${n0(it.age_days)} days ago` : null)}
     ${kv("Google Play installs", play ? esc(play.real_installs ? n0(play.real_installs) : play.installs) : pv ? n0(pv.real_installs) : null)}
     ${kv("Google Play ratings, worldwide", pv && pv.ratings_worldwide != null ? `${n0(pv.ratings_worldwide)}, ${n1(pv.ratings_per_day)} a day` : null)}
-    ${gn ? `<div class="kv wide"><span>Typical young ${esc(gn.genre)} ${noun}</span><span>${gn.genre_median} ratings a day (median of ${gn.n} young ${esc(gn.genre)} ${noun}s); this ${noun}'s pace counts ×${gn.factor} in the score</span></div>` : ""}
+    ${gn ? `<div class="kv wide"><span>Typical young ${esc(gn.genre)} ${noun}</span><span>${n1(gn.genre_median)} ratings a day (median of ${gn.n} young ${esc(gn.genre)} ${noun}s); this ${noun}'s pace counts ×${gn.factor} in the score</span></div>` : ""}
     </div></div>` : ""}
 
   ${shares.length || local.length ? `<div class="blk bars" style="--acc:${s.c}"><h3>Where the ratings come from <span class="muted" style="text-transform:none;letter-spacing:0">${ts && ts.ratings ? `${n0(ts.ratings)} in total` : ""}</span></h3>
@@ -326,7 +331,7 @@ function detail(key, id, inPanel) {
 
   ${rt || it.top_grossing ? `<div class="blk"><h3>Charts</h3>
     ${kv("Top-grossing", it.top_grossing ? esc(grossing(it.top_grossing)) : null)}
-    ${rt ? kv("Biggest climb", `Up ${rt.best_gain} places in the ${esc(chartName(rt.best_chart))}, over ${rt.interval_days} days`) +
+    ${rt ? kv("Biggest climb", `Up ${rt.best_gain} places in the ${esc(chartName(rt.best_chart))}, over ${n0(rt.interval_days)} days`) +
            kv("Climbing in", rt.countries_up.map(c => `${flag(c)} ${esc(countryBare(c))}`).join(", ") || null) +
            kv("New entry in", rt.entered.length ? esc(rt.entered.map(chartName).join(", ")) : null) : ""}
   </div>` : ""}
@@ -396,7 +401,7 @@ const M = {
     "Fast rating growth can be bought with misleading ads (one game had 28 of 50 reviews about cash-out promises). Reviews are read before any outreach.",
     "Chart climbs need a snapshot at least 3 days old; until then the trend is unknown, not zero.",
     "Google Play is read through undocumented pages: if Google changes them, lookups fail and nothing is filled in.",
-    "Velocity is not compared with each country's normal: a local pace (ratings a day on one local App Store) is used as measured, while the US, UK and France pace is adjusted for the genre. One local store usually has a higher median than the US, UK and France together (young games, 9 Dec: Canada 1.9, South Korea 1.1, Australia 1.1, Vietnam 1.0, Türkiye 0.8, Philippines 0.6 ratings a day, against 0.5), so local hits are favoured. France is part of the reference base (US, UK and France combined): an app rated almost only in France gets its full pace counted in that base, with no local comparison; a game charted in France can carry the tag \"local hit (FR)\" (only the US never can), but social apps get no such tag (Ghosted, 98 % of its ratings in France). Japan and India are not read (no chart, no storefront).",
+    "Velocity is not compared with each country's normal: a local pace (ratings a day on one local App Store) is used as measured, while the US, UK and France pace is adjusted for the genre. One local store usually has a higher median than the US, UK and France together (young games, 9 Dec: Canada 1.9, South Korea 1.1, Australia 1.1, Vietnam 1, Türkiye 0.8, Philippines 0.6 ratings a day, against 0.5), so local hits are favoured. France is part of the reference base (US, UK and France combined): an app rated almost only in France gets its full pace counted in that base, with no local comparison; a game charted in France can carry the tag \"local hit (FR)\" (only the US never can), but social apps get no such tag (Ghosted, 98 % of its ratings in France). Japan and India are not read (no chart, no storefront).",
   ],
   roadmap: [
     ["Ad activity", "Number of active ads per studio in a public ad library and how it changes, as a sign of user-acquisition growth.", "Measured counts only, with the date of each read. A studio with no ad library page is unknown, not 0."],
