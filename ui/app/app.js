@@ -220,11 +220,11 @@ const footer = () => `<footer><a href="#/methodology">Sources and method</a></fo
 
 /* ---------- Digest ---------- */
 function weeklyBlock() {
-  if (D.weekly) return `<div class="read"><div class="h"><b>The week in one read</b></div><p class="mine">${raw(D.weekly)}</p></div>`;
+  if (D.weekly) return `<div class="read"><div class="h"><b>The week in a nutshell</b></div><p class="mine">${raw(D.weekly)}</p></div>`;
   const T = D.trend;
-  if (T && T.current) return `<div class="read"><div class="h"><b>The week in one read</b><span class="ai">AI summary</span></div><p>${esc(T.text)}</p>
+  if (T && T.current) return `<div class="read"><div class="h"><b>The week in a nutshell</b><span class="ai">AI summary</span></div><p>${esc(T.text)}</p>
     <details><summary>Written by AI on ${esc(when(T.generated_at))}. Caveats ›</summary><ul>${T.caveats.map(c => `<li>${esc(cap(c))}</li>`).join("")}</ul></details></div>`;
-  return `<div class="read empty-read"><div class="h"><b>The week in one read</b></div><p>Weekly read not written yet.</p></div>`;
+  return `<div class="read empty-read"><div class="h"><b>The week in a nutshell</b></div><p>Weekly read not written yet.</p></div>`;
 }
 function pickCard(p, i) {
   if (!p.id) return `<article class="pick unchosen"><div class="lev"><span>Pick ${i + 1}</span></div><p>Pick not chosen yet.</p></article>`;

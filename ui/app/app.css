@@ -97,8 +97,8 @@ details ul{margin:8px 0 0 16px}
 .take.written{border:1px solid var(--line2);background:var(--s2)}
 .take.written .k{color:var(--tx)}
 .take.written p{font-size:15px;color:var(--tx);line-height:1.5;white-space:pre-line}
-.bbn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
-.bbn div{font-size:11.5px;color:var(--tx3);background:var(--s2);border-radius:10px;padding:6px 8px;white-space:pre-line}
+.bbn{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px}   /* Bull, Bear, Next stacked, full width */
+.bbn div{font-size:12.5px;line-height:1.45;color:var(--tx3);background:var(--s2);border-radius:10px;padding:8px 10px;white-space:pre-line}
 .take.written .bbn div{background:var(--s1);color:var(--tx2)}
 .bbn b{display:block;color:var(--tx2);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase}
 .foot-row{display:flex;justify-content:space-between;align-items:center;margin-top:13px}
@@ -255,8 +255,20 @@ footer a{color:var(--tx2)}
   .hero{padding:10px 0 24px}
   .filters{flex-wrap:wrap;overflow:visible;margin:0 0 20px;padding:0}
   .read{max-width:960px}
-  .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
-  .picks .pick,.picks .missing{margin:0}
+  /* My 3 picks: one shared row grid (subgrid), so each part of a card lines up with the same part of the other two:
+     label, title, traction figure, tags, "My take" label, take, Bull, Bear, Next, buttons = 10 rows. */
+  .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(10,auto);column-gap:16px;row-gap:0;align-items:stretch}
+  .picks .pick,.picks .missing{margin:0;grid-row:span 10}
+  .picks .pick{display:grid;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);align-content:start}
+  .picks .pick .why{display:none}                       /* my take replaces the AI summary on the picks */
+  .picks .pick .lev{margin-bottom:0;padding-bottom:12px}
+  .picks .pick .stat{margin:0;padding-top:16px;align-items:flex-end}
+  .picks .pick .chips{align-self:start;align-content:flex-start;margin-top:0;padding-top:12px}
+  .picks .pick .take{grid-row:span 5;display:grid;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);row-gap:0;margin-top:14px}
+  .picks .pick .take p{margin-top:3px}
+  .picks .pick .bbn{grid-row:span 3;grid-template-rows:subgrid;row-gap:6px;margin-top:10px}
+  .picks .pick .foot-row{align-self:end;margin-top:14px}
+  .picks .pick.unchosen > *{grid-row:auto}
   .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px}
   .tiles .tile{margin:0}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;align-items:start}
