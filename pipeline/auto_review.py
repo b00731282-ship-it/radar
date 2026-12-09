@@ -2,13 +2,13 @@
 
 Every item a section selects gets a verdict, from its own data only (no web, no outside facts):
   OK            placement and "why" are consistent with the data and the section rules;
-  à reformuler  the placement holds but the "why" is wrong or misleading (a rewrite is proposed, from the data);
+  rewrite       the placement holds but the "why" is wrong or misleading (a rewrite is proposed, from the data);
   KO            the item does not belong in this section per the data and the rules → sections.build takes it out,
                 with the justification as the reason, and the next item enters (reviewed in turn, up to 3 rounds).
 A hand-made review (review/analyst_review.yaml, web-sourced) takes precedence for placement (its KO / move wins; an auto
 KO is ignored on those items), but their "why" is auto-reviewed too (8 Dec 2026: Coin Bounce!'s why still said
 Publishing after the track-record rule moved it to M&A).
-"à reformuler" (8 Dec 2026): the rewrite is reviewed again by the same model, as the "why" of the item; up to
+"rewrite" (8 Dec 2026): the rewrite is reviewed again by the same model, as the "why" of the item; up to
 MAX_REWRITE_ROUNDS. The first rewrite judged OK becomes `why_final`, which replaces the displayed why (score.score_all);
 the original stays in llm.why_voodoo and it["why_voodoo_original"]. A rewrite never judged OK is not displayed.
 Cached per item on a stable input (classification key, section, why, tags, review flags): re-reviewed only when one of
@@ -26,7 +26,7 @@ from pydantic import BaseModel
 from common import DATA, now_iso, parse_iso
 
 MODEL = "claude-opus-5-5"
-REVIEW_VERSION = "r4"
+REVIEW_VERSION = "r6"   # v1.3: candidate wording, English verdict "rewrite", section names (never "ma")
 MAX_REWRITE_ROUNDS = 2
 REVIEW_DAYS = 7
 CACHE_PATH = DATA / "cache" / "auto_review.json"
@@ -34,7 +34,7 @@ CACHE_PATH = DATA / "cache" / "auto_review.json"
 
 class Review(BaseModel):
     id: str
-    verdict: Literal["OK", "KO", "à reformuler"]
+    verdict: Literal["OK", "KO", "rewrite"]
     justification: str
     issues: List[str]
     rewrite: Optional[str] = None
@@ -50,25 +50,30 @@ runs social apps (BeReal, Wizz). A radar placed each item below in a section; yo
 before it goes to the team.
 
 Section rules (applied by code, from measured data):
-- publishing: a young game (released < 180 days) from an indie/small studio or a solo developer, no real hit, < $5M \
+- Publishing: a young game (released < 180 days) from an indie/small studio or a solo developer, no real hit, < $5M \
 raised, global-ready (universal mechanic, re-skinnable theme, no local-language dependency), traction not bought \
 (no "paid traction"), no cash-out complaints, not already scaled (< 10M Google Play installs), not an experienced \
 self-publisher with a 10M+ hit.
-- studios_to_watch: a game with real local execution that is NOT global-ready, or an experienced self-publisher \
+- Studios to watch: a game with real local execution that is NOT global-ready, or an experienced self-publisher \
 too small for M&A.
-- ma: a game studio (a company, not a person) with a real hit (≥ 100,000 US+GB+FR ratings on one game or an app in a \
+- M&A: a game studio (a company, not a person) with a real hit (≥ 100,000 US+GB+FR ratings on one game or an app in a \
 top-grossing chart) and ≤ 15 apps; or an experienced self-publisher. Not owned by a known group.
-- social: a young (< 3 years) social or dating mobile app from a small owner.
-- relationships: an M&A-type studio (real hit) that M&A realism blocks for now: a round > $50M from ANY investor (VC included) in the last 12 months, or a round LED by a strategic investor in the last 12 months. The section_reason names the blocking round. An older or minority strategic shareholder ("strategic shareholder: X" tag) does not block M&A; an owner of type "label" is the studio behind the account, not a blocking group.
+- Social: a young (< 3 years) social or dating mobile app from a small owner.
+- Relationships: an M&A-type studio (real hit) that M&A realism blocks for now: a round > $50M from ANY investor (VC included) in the last 12 months, or a round LED by a strategic investor in the last 12 months. The section_reason names the blocking round. An older or minority strategic shareholder ("strategic shareholder: X" tag) does not block M&A; an owner of type "label" is the studio behind the account, not a blocking group.
 
 Google Play-only games (source "googleplay", v1.1): there is no App Store data by design; installs, ratings (worldwide: Google Play has no per-country count) and the developer's size come from Google Play (traction_measured, play data). Missing App Store fields are not a reason for KO.
 
-The why must argue for the section the item is in NOW (field "section"), naming that section's logic: a why that pitches another section (e.g. "Publishing … Voodoo would sign the game" for an item in studios_to_watch, ma or relationships; "M&A" for an item in relationships) is "à reformuler", even if every number in it is right.
-When "placement_decided_by_analyst" is true, a human analyst placed the item from sourced web research (the section_reason carries it, e.g. a hit on a sister App Store account, so publisher_measured can differ without being contradictory): never return KO for it; judge only the why ("OK" or "à reformuler" with a rewrite).
+The why must argue for the section the item is in NOW (field "section"), naming that section's logic: a why that pitches another section (e.g. "Publishing candidate: …" for an item in Studios to watch, M&A or Relationships; "M&A" for an item in Relationships) is "rewrite", even if every number in it is right.
+Wording (v1.3): the why states facts, never what Voodoo would, could, should or will do (no "Voodoo would sign it", \
+"Voodoo could scale it", "a studio Voodoo could buy"). It starts with the current section as a candidate label: \
+"Publishing candidate:", "Studios to watch candidate:", "M&A candidate:", "Social candidate:", \
+"Relationships candidate:". A why that breaks either rule is "rewrite", \
+and the rewrite follows both rules.
+When "placement_decided_by_analyst" is true, a human analyst placed the item from sourced web research (the section_reason carries it, e.g. a hit on a sister App Store account, so publisher_measured can differ without being contradictory): never return KO for it; judge only the why ("OK" or "rewrite" with a rewrite).
 
 For EACH item return:
 - id: copy it.
-- verdict: "OK" when the placement and the "why" are consistent with the data and the rules; "à reformuler" when the \
+- verdict: "OK" when the placement and the "why" are consistent with the data and the rules; "rewrite" when the \
 placement holds but the "why" states something wrong, misleading or contradicted by the data (e.g. calls the studio \
 "indie, no hit" while the section reason says it has a 10M+ hit); "KO" ONLY when the data shows the item does not \
 belong in this section under the rules (e.g. not a game in a game section, a known group or giant behind it, \
@@ -76,11 +81,19 @@ cash-out / scam signals, traction bought, already scaled, a web-only product in 
 Thin data alone is not a KO.
 - justification: ONE sentence (max 40 words) naming the deciding fields.
 - issues: short list of concrete problems (empty if none).
-- rewrite: for "à reformuler" only, a corrected one-sentence why (max 30 words), using ONLY numbers and names present \
+- rewrite: for "rewrite" only, a corrected one-sentence why (max 30 words), using ONLY numbers and names present \
 in the input; null otherwise.
 
+Write section names exactly as Publishing, Studios to watch, M&A, Social, Relationships in every text you return \
+(justification, issues, rewrite).
 Hard rules: use only the input. Never add facts, numbers, funding or names that are not in it. Never contradict a \
 measured field with an opinion."""
+
+
+# v1.3: the reviewer only ever sees the display names, so no internal code ("ma", "studios_to_watch") can leak
+# into a justification, an issue or a rewrite
+SECTION_NAMES = {"publishing": "Publishing", "studios_to_watch": "Studios to watch", "ma": "M&A",
+                 "social": "Social", "relationships": "Relationships"}
 
 
 def review_input(it: dict, why: Optional[str] = None) -> dict:
@@ -92,7 +105,7 @@ def review_input(it: dict, why: Optional[str] = None) -> dict:
     o = it.get("owner") or {}
     from sections import analyst_entries, review_key
     return {
-        "id": it["id"], "section": s.get("section"),
+        "id": it["id"], "section": SECTION_NAMES.get(s.get("section"), s.get("section")),
         "placement_decided_by_analyst": review_key(it) in analyst_entries(),
         "section_reason": s.get("why"), "section_score": s.get("score"),
         "section_parts": {k: (p or {}).get("why") for k, p in (s.get("parts") or {}).items()},
@@ -182,7 +195,7 @@ def review(items: List[dict], *, offline: bool = False) -> dict:
                       f"${(stats.get('usage') or {}).get('cost_usd', 0):.3f}", flush=True)
         # Second look: every proposed rewrite is reviewed as the item's why (same model, same rules, same input).
         nxt_why = {it["id"]: it["auto_review"]["rewrite"] for it, _ in todo
-                   if (it.get("auto_review") or {}).get("verdict") == "à reformuler" and it["auto_review"].get("rewrite")}
+                   if (it.get("auto_review") or {}).get("verdict") == "rewrite" and it["auto_review"].get("rewrite")}
         by_id = {it["id"]: (it, k) for it, k in todo}
         for rnd in range(1, MAX_REWRITE_ROUNDS + 1):
             if not nxt_why:
@@ -203,7 +216,7 @@ def review(items: List[dict], *, offline: bool = False) -> dict:
                     {"why": why, "verdict": r.verdict, "justification": r.justification, "issues": r.issues})
                 if r.verdict == "OK":
                     d["why_final"] = why
-                elif r.verdict == "à reformuler" and r.rewrite and r.rewrite != why:
+                elif r.verdict == "rewrite" and r.rewrite and r.rewrite != why:
                     after[i] = r.rewrite              # reviewed next round (if any); never displayed unreviewed
             nxt_why = after
         for it, k in todo:
@@ -213,5 +226,5 @@ def review(items: List[dict], *, offline: bool = False) -> dict:
     for it in items:
         v = (it.get("auto_review") or {}).get("verdict")
         if v:
-            stats[{"KO": "ko", "à reformuler": "reformulate", "OK": "ok"}[v]] += 1
+            stats[{"KO": "ko", "rewrite": "reformulate", "OK": "ok"}[v]] += 1
     return stats

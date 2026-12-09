@@ -66,8 +66,28 @@ def http_json(url: str, **kw: Any) -> Any:
     raise RuntimeError(f"{url} did not return valid JSON: {last_exc}")
 
 
+# Run clock (8 Dec 2026 fix): every computation downstream of ingestion reads utcnow(), pinned by run.py to the
+# moment the sources were read. A --no-fetch run pins it to the same moment as the fetch run it replays, so ages,
+# snapshot gaps and cache freshness are identical (otherwise a replay minutes or days later gives other results).
+_CLOCK: Optional[datetime] = None
+
+
+def set_clock(dt: Optional[datetime]) -> None:
+    global _CLOCK
+    _CLOCK = dt
+
+
+def utcnow() -> datetime:
+    return _CLOCK if _CLOCK is not None else datetime.now(timezone.utc)
+
+
+def today():
+    """Local calendar date of the run clock (what date.today() gave before the clock was pinned)."""
+    return utcnow().astimezone().date()
+
+
 def now_iso() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return utcnow().replace(microsecond=0).isoformat()
 
 
 def to_iso(dt: datetime) -> str:

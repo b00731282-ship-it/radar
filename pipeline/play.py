@@ -23,7 +23,7 @@ from typing import List, Optional
 
 import requests
 
-from common import DATA, domain_of, now_iso, parse_iso
+from common import DATA, domain_of, now_iso, parse_iso, utcnow
 
 CACHE_PATH = DATA / "cache" / "play.json"
 SEARCH = "https://play.google.com/store/search"
@@ -164,7 +164,7 @@ def lookup(it: dict, countries: List[str]) -> dict:
 def annotate(items: List[dict], offline: bool = False) -> dict:
     """it["play"] for the given items (Publishing candidates), from cache or live."""
     cache = json.loads(CACHE_PATH.read_text()) if CACHE_PATH.exists() else {}
-    limit = datetime.now(timezone.utc) - timedelta(days=CACHE_DAYS)
+    limit = utcnow() - timedelta(days=CACHE_DAYS)
     stats = {"cached": 0, "looked_up": 0, "matched": 0, "errors": []}
     from concurrent.futures import ThreadPoolExecutor
     from publishers import chart_countries

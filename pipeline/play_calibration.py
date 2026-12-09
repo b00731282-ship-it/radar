@@ -24,7 +24,7 @@ from datetime import date, datetime, timezone
 from statistics import median
 from typing import Dict, List, Optional
 
-from common import DATA, now_iso, parse_iso
+from common import DATA, now_iso, parse_iso, utcnow
 
 DETAILS_CACHE = DATA / "cache" / "play_details.json"
 GAME_GENRE_IDS = ("6014",)          # App Store Games and its sub-genres (70xx)
@@ -99,7 +99,7 @@ def ratio_for(table: dict, genre: Optional[str]) -> Optional[dict]:
 def calibrate(items: List[dict], cfg: dict, offline: bool = False) -> dict:
     """Pairs → ratio table; sets it["play_velocity"]["equivalent"] on Play-only items. Returns the table + stats."""
     cache = json.loads(DETAILS_CACHE.read_text()) if DETAILS_CACHE.exists() else {}
-    now = datetime.now(timezone.utc)
+    now = utcnow()
     cand = [(it, play_app_id(it)) for it in items if it.get("source") == "appstore" and _is_game(it)
             and (it.get("velocity") or {}).get("ratings_per_day") is not None]
     cand = [(it, pk) for it, pk in cand if pk]

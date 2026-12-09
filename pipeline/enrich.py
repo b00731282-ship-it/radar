@@ -19,6 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, List, Literal, Optional
 
@@ -27,22 +28,40 @@ from pydantic import BaseModel
 from common import DATA, load_config, now_iso, parse_iso
 
 MODEL = "claude-opus-5-5"
-PROMPT_VERSION = "v14"
+PROMPT_VERSION = "v16"   # audit 9 Dec 2026: no backstage sentence in why_voodoo (only the why rule changed)
+# (v15, v1.3: candidate wording of why_voodoo)
 # Irrelevant items from these versions are carried over unchanged: v4 and v5 only changed the lever list,
 # the lever rules and the game taxonomy rules, none of which can make an out-of-scope item relevant.
 CARRY_OVER_IRRELEVANT_FROM = ("v3", "v4", "v5")
 # Any item (relevant or not) whose exact input is unchanged is carried over: v7-v9 only changed the rules for
 # App Store chart items (and v9 adds verified funding), so the items they affect always get a different input.
-CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13")
+CARRY_OVER_ANY_FROM = ("v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15")
+# v16 (audit) only changed the why rule (no backstage sentence): v15 judgements are carried over unchanged
+# v15 (v1.3) only changed the wording rule of why_voodoo: v14 judgements are carried over unchanged (an entrant
+# whose why has the old wording is re-written first, see why_wording_ok)
 # v13 adds measured traction (US+GB+FR and local) and the global_ready judgement for young games on the Publishing
 # path: those items get a new input and are re-classified; the others keep their v12 result (unchanged input).
 # Cached results with lever "Publishing" but no global_ready are never carried over (they must be judged).
-CARRY_OVER_ANY_CATEGORY_FROM = ("v12", "v13")
+CARRY_OVER_ANY_CATEGORY_FROM = ("v12", "v13", "v14", "v15")
 # v14 only adds the Google Play rule (items of source "googleplay", new): every other input is carried over.
 # Measured traction changes every run: a cached result whose only difference is the traction block is reused while
 # that block is younger than this, so daily runs do not re-bill every young game (the why then cites the counts
 # "as of" the date sent, which is in the block).
 TRACTION_REFRESH_DAYS = 7
+# v1.3: a cached why that speaks for Voodoo or lacks the candidate label is never reused for a section entrant
+WHY_PREFIXES = ("Publishing candidate:", "M&A candidate:", "Social candidate:", "New Apps candidate:", "Market signal:",
+                "No clear Voodoo lever:", "Studios to watch candidate:", "Relationships candidate:")
+_VOODOO_ACTS = re.compile(r"\b(Voodoo|we)\s+(would|could|should|will|can|might|may)\b|\bworth signing\b", re.I)
+# v16 (audit, 9 Dec 2026): no backstage sentence about what the model was given ("input is thin beyond a tagline",
+# "data provided"): a why states facts about the app, never about its input.
+_BACKSTAGE = re.compile(r"\binput\b|\b(data|information|details?) (provided|given|supplied|sent)\b"
+                        r"|\bbeyond (a|the|its) (tagline|title|description)\b|\b(only|just) (a|the|its) tagline\b", re.I)
+
+
+def why_wording_ok(why: Optional[str]) -> bool:
+    """Pure (tested): candidate label first, no sentence about what Voodoo would do, no backstage sentence."""
+    w = (why or "").strip()
+    return bool(w) and w.startswith(WHY_PREFIXES) and not _VOODOO_ACTS.search(w) and not _BACKSTAGE.search(w)
 # v11 adds owner / top-grossing fields and their rules: only items carrying them get a new input.
 # v10 only changed the lever of social apps (Social instead of M&A): those are never carried over.
 # v12 changed the category of game-companion utilities and the lever of dating apps: games and dating apps are
@@ -174,8 +193,13 @@ the studio; "M&A" means the studio already has a real hit and a small catalogue.
 (strong traction) and whose growth or monetization looks underexploited from the input.
   * "No clear Voodoo lever": use it when no lever clearly applies. Never force a lever, and do not fall back on a \
 generic one by default. Irrelevant items always get "No clear Voodoo lever".
-- why_voodoo: ONE sentence (max 30 words) on why this matters for Voodoo, naming that lever; if the lever is \
-"No clear Voodoo lever", say briefly why nothing applies.
+- why_voodoo: ONE sentence (max 30 words) stating the measured facts that make the item a candidate for its lever. \
+Start with the lever as a candidate label: "Publishing candidate:", "M&A candidate:", "Social candidate:", \
+"New Apps candidate:", "Market signal:"; if the lever is "No clear Voodoo lever", start with "No clear Voodoo lever:" \
+and say briefly why nothing applies. State facts only: never say what Voodoo would, could, should or will do (no \
+"Voodoo would sign it", "Voodoo could scale it", "worth signing", "a studio to buy"). Never comment on the input \
+itself or on what it lacks (no "input is thin", "the input only gives a tagline", "no data provided"): state the \
+facts you have about the app and nothing else.
 - global_ready: ONLY for a relevant game whose voodoo_lever is "Publishing" (null for every other item). Can the \
 game be published worldwide as it is, or with a re-skin? level "yes" when ALL three hold: a universal core \
 mechanic (no rules tied to one language), an adaptable theme (a local setting can be re-skinned), and no dependency \
@@ -243,6 +267,11 @@ def _llm_input(item: dict) -> dict:
     if f.get("status") == "verified":  # only verified funding is ever sent; unknown funding is simply absent
         payload["funding_verified"] = {"total_usd": f["total_usd"], "ticket": f["ticket"],
                                        "key_investors": f["key_investors"]}
+        if f["total_usd"] is None:     # 9 Dec 2026: a verified round with an undisclosed amount (never estimated)
+            payload["funding_verified"]["rounds"] = [
+                {"date": str(r.get("date")), "type": r.get("type") or r.get("label"),
+                 "amount": r.get("amount_text") or "undisclosed", "investors": (r.get("lead") or []) + (r.get("others") or [])}
+                for r in f.get("rounds") or []]
         if f.get("matched_via") == "owner":
             payload["funding_verified"]["funded_entity"] = f["funded_entity"]
     return {k: v for k, v in payload.items() if v not in (None, [], "")}
@@ -354,6 +383,12 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
         payload = _llm_input(it)
         k = _key(payload)
         hit = cache.get(it["id"])
+        if hit and hit.get("data") and hit["data"].get("tier") != "classification" \
+                and hit["data"].get("prompt_version") != PROMPT_VERSION \
+                and not why_wording_ok(hit["data"].get("why_voodoo")):    # once per item: never a re-billing loop
+            todo.append((it, payload, k))            # v1.3: regenerated (old wording), then reviewed
+            stats["regenerated_wording"] = stats.get("regenerated_wording", 0) + 1
+            continue
         needs_gr = bool(hit) and hit["data"].get("voodoo_lever") == "Publishing" and not hit["data"].get("global_ready")
         older = [v for v in CARRY_OVER_ANY_FROM if v not in CARRY_OVER_ANY_CATEGORY_FROM]
         full = hit and hit.get("data") and hit["data"].get("tier") != "classification" and hit["data"].get("input_sent_on")
@@ -369,7 +404,7 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
             it["llm"] = dict(hit["data"], traction_as_of=hit["data"]["input_sent_on"][:10])
             stats["cached_as_of"] = stats.get("cached_as_of", 0) + 1
         elif hit and is_full and "traction_measured" in payload \
-                and hit.get("traction_key") in {_key(_without_traction(payload), v) for v in (PROMPT_VERSION, "v13")} \
+                and hit.get("traction_key") in {_key(_without_traction(payload), v) for v in (PROMPT_VERSION, "v13", "v14", "v15")} \
                 and hit.get("traction_sent_on") and (parse_iso(now_iso()) - parse_iso(hit["traction_sent_on"])).days \
                 < TRACTION_REFRESH_DAYS:
             it["llm"] = dict(hit["data"], traction_as_of=hit["traction_sent_on"][:10])
@@ -435,11 +470,13 @@ def enrich(items: List[dict], *, offline: bool = False) -> dict:
                 data = r.model_dump()
                 data.pop("id")
                 data["model"] = MODEL
+                data["prompt_version"] = PROMPT_VERSION
                 data["generated_at"] = now_iso()
                 data["input_sent_on"] = now_iso()
                 data["input_sent"] = p_of[it["id"]]          # the counts this why may cite (grounding, "as of")
                 it["llm"] = data
-                cache[it["id"]] = {"key": k, "data": data, "class_key": _class_key(p_of[it["id"]])}
+                cache[it["id"]] = {"key": k, "data": data, "class_key": _class_key(p_of[it["id"]]),
+                                   "classes": kept_classes(cache.get(it["id"]))}
                 p = next(p for i2, p, _ in batch if i2 is it)
                 if "traction_measured" in p:
                     data["traction_sent"] = p["traction_measured"]
@@ -498,6 +535,28 @@ def _stable(payload: dict) -> dict:
     return p
 
 
+# 9 Dec 2026 fix (--no-fetch replay differed from its fetch run): an item classified on one input (owner = the
+# App Store seller) and then written up by Opus on another (owner found through its Google Play listing) lost its
+# classification when the Opus result replaced the cache entry, so the replay (and the next run) found no cached
+# result for the first input: offline it became "not relevant", online it was classified again (billed).
+# The earlier classifications are now kept by their input key and reused only for that exact input.
+MAX_KEPT_CLASSES = 3
+
+
+def kept_classes(prev: Optional[dict]) -> Dict[str, dict]:
+    """Pure (tested): the classifications of a cache entry, by class key, to keep when the entry is replaced."""
+    prev = prev or {}
+    out = dict(prev.get("classes") or {})
+    if prev.get("class_key") and prev.get("class"):
+        out[prev["class_key"]] = prev["class"]
+    return dict(list(out.items())[-MAX_KEPT_CLASSES:])
+
+
+def class_for(hit: Optional[dict], ck: str) -> Optional[dict]:
+    """Pure (tested): a kept classification of exactly this input (class key), else None."""
+    return ((hit or {}).get("classes") or {}).get(ck)
+
+
 def _class_key(payload: dict) -> str:
     raw = json.dumps(_stable(payload), sort_keys=True, ensure_ascii=False) + CLASSIFY_VERSION
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
@@ -542,7 +601,7 @@ def classify(items: List[dict], *, offline: bool = False, model: str = CLASSIFY_
         ck = _class_key(payload)
         legacy = hit and not hit.get("class_key") and hit.get("data") and (
             any(hit.get("key") == _key(payload, v) for v in CARRY_OVER_ANY_FROM)
-            or hit.get("traction_key") in {_key(_without_traction(payload), v) for v in (PROMPT_VERSION, "v13")})
+            or hit.get("traction_key") in {_key(_without_traction(payload), v) for v in (PROMPT_VERSION, "v13", "v14", "v15")})
         if hit and hit.get("key") == _key(payload):            # full result, exact input
             it["llm"] = hit["data"]
             stats["cached"] += 1
@@ -554,6 +613,9 @@ def classify(items: List[dict], *, offline: bool = False, model: str = CLASSIFY_
             it["llm"] = dict(hit.get("class") or hit["data"])
             if hit.get("class") is None:
                 it["llm"]["full_result_input_changed"] = True  # its why may cite older counts: rewritten if it enters
+            stats["cached"] += 1
+        elif class_for(hit, ck):                               # kept classification of this exact input
+            it["llm"] = dict(class_for(hit, ck))
             stats["cached"] += 1
         else:
             todo.append((it, payload, ck))
@@ -590,6 +652,7 @@ def classify(items: List[dict], *, offline: bool = False, model: str = CLASSIFY_
                 it["llm"] = data
                 prev = cache.get(it["id"]) or {}
                 cache[it["id"]] = {**prev, "class_key": ck, "class": data, "data": prev.get("data") or data,
+                                   "classes": kept_classes(prev),
                                    "key": prev.get("key") if prev.get("data") else None}
                 stats["called"] += 1
             print(f"  classify [{model}] batch {done}/{len(batches)} · {len(b)} items · "

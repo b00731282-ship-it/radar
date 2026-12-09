@@ -5,7 +5,9 @@
 fetch -> normalize -> dedupe -> enrich (the LLM) -> score -> write data/items.json + data/status.json.
 
 Flags:
-  --no-fetch    do not fetch sources: re-enrich and re-score the items already in data/items.json
+  --no-fetch    replay the last fetch run: same ingested items (data/ingested.json), same clock, no network
+                read (iTunes, Google Play, owner pages, Specter, press: caches only); gives the same sections
+                and scores as that run (tests/test_no_fetch.py)
   --offline     skip LLM calls (cached enrichments are still used)
   --top N       print the top N relevant items (default 10)
   --sample N    print N random items with their justifications, for review (default 0)
@@ -16,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import sys
 import time
@@ -25,7 +28,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import DATA, load_config, norm_name, now_iso  # noqa: E402
+from common import DATA, load_config, norm_name, now_iso, set_clock, to_iso  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
+import copy  # noqa: E402
 from enrich import enrich, has_credentials  # noqa: E402
 import grossing  # noqa: E402
 import owners  # noqa: E402
@@ -33,6 +38,8 @@ from publishers import enrich_publishers  # noqa: E402
 from score import score_all, select_top  # noqa: E402
 from sections import build_rows  # noqa: E402
 from sources import appstore, betalist, googleplay, hackernews, producthunt  # noqa: E402
+
+INGESTED = DATA / "ingested.json"      # post-ingestion items of the last fetch run (gitignored), for --no-fetch
 
 SOURCES = [
     ("producthunt", producthunt),
@@ -100,11 +107,12 @@ def assign_publisher(items: list) -> None:
 
 def print_sections(items: list) -> None:
     secs = build_rows(items)
-    doc = json.dumps({"generated_at": now_iso(), "sections": secs}, indent=1, ensure_ascii=False)
+    wall = to_iso(datetime.now(timezone.utc))      # wall clock: a replay must not overwrite the fetch run's file
+    doc = json.dumps({"generated_at": wall, "as_of": now_iso(), "sections": secs}, indent=1, ensure_ascii=False)
     (DATA / "sections.json").write_text(doc)
     hist = DATA / "history"                     # one file per run, for tests/check_stability.py
     hist.mkdir(exist_ok=True)
-    (hist / f"sections-{now_iso()[:16].replace(':', '')}.json").write_text(doc)
+    (hist / f"sections-{wall[:16].replace(':', '')}.json").write_text(doc)
     for key in ("publishing", "studios_to_watch", "ma", "social", "relationships"):
         sec = secs[key]
         thr = f", score ≥ {sec['min_score']}" if key != "relationships" else ""
@@ -113,6 +121,7 @@ def print_sections(items: list) -> None:
             for it in items:
                 if (it.get("section") or {}).get("capped"):
                     print(f"   (capped, not shown: {it['name'][:40]} [{it['section']['score']}] — {it['section']['capped']})")
+        by_id = {i["id"]: i for i in items}
         for k, r in enumerate(sec["items"], 1):
             ts = (r.get("traction_scope") or {})
             head = (f"  {k}. [{r['section_score']}] {r['name'][:38]} — owner: {r['owner']} · source {r['data_source']}"
@@ -135,7 +144,8 @@ def print_sections(items: list) -> None:
                     (f"global-ready {r['global_ready']['level']}: {r['global_ready']['why']}"
                      if key == "publishing" and r.get("global_ready") else None),
                     f"top-grossing {r['top_grossing']}" if r["top_grossing"] else None,
-                    f"${r['raised_usd']/1e6:.1f}M raised" if r["raised_usd"] else "no funding found",
+                    f"${r['raised_usd']/1e6:.1f}M raised" if r["raised_usd"] else FUNDING_WORDS.get(
+                        (by_id.get(r["id"], {}).get("funding") or {}).get("status"), "funding not searched"),
                     ", ".join(r["tags"]) or None]
             print("     " + " · ".join(b for b in bits if b))
             if key == "relationships":
@@ -161,8 +171,9 @@ def print_top(items: list, n: int) -> None:
     for k, i in enumerate(top, 1):
         s, pd, f, v = i["score"], i.get("publisher_data") or {}, i.get("funding") or {}, i.get("velocity") or {}
         fund = (f"${f['total_usd']/1e6:.2f}M raised — {', '.join(f['key_investors'])}" if f.get("total_usd") is not None
-                else "funding: unknown" + (" (searched: Specter + trade press)" if f.get("status") == "searched_none"
-                                           else " (not checked yet)" if f.get("status") == "not_checked" else ""))
+                else "funding: no round found (company found, no round)" if f.get("status") == "no_rounds"
+                else "funding: verified round(s), amount not in USD" if f.get("status") == "verified"
+                else "funding: unknown" + ("" if f.get("searched", True) else " (not searched)"))
         size = (f"{pd['apps_count']} apps, {pd['ratings_total']:,} ratings, {pd['scale']}" if pd else "no publisher (maker)")
         ticket = f.get("ticket") if f.get("ticket") not in (None, "unknown") else "ticket unknown"
         star = "★ " if any(t.startswith(("pre-funding", "bootstrapped")) for t in i.get("tags", [])) else "  "
@@ -197,6 +208,10 @@ def print_top(items: list, n: int) -> None:
 
 
 def print_checks(items: list) -> None:
+    bad = [i for i in items if (i.get("section") or {}).get("selected") and i.get("why_wording_ok") is False]
+    print(f"\nSection whys with the old wording (no candidate label, what Voodoo would do, or a backstage sentence): {len(bad)}")
+    for i in bad:
+        print(f"  ! {i['name'][:40]}: {i.get('why_voodoo')}")
     port = [i for i in items if i.get("voodoo_portfolio")]
     print(f"\nVoodoo portfolio items (tagged, not scored): {len(port)}")
     for i in port:
@@ -258,6 +273,10 @@ def _llm_status(status: dict, key: str, st: dict, t0: float) -> None:
               f"({', '.join(u['models'])})", flush=True)
 
 
+# 9 Dec 2026: the printed summary follows the three funding statuses (it said "no funding found" for unknown too)
+FUNDING_WORDS = {"no_rounds": "no funding round found", "unknown": "funding unknown", "verified": "funding verified"}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true")
@@ -269,23 +288,16 @@ def main() -> int:
 
     merges = []
     if args.no_fetch:
-        prev = json.loads((DATA / "items.json").read_text())
-        items = prev["items"]
-        for it in items:  # recompute everything downstream of ingestion
-            it["metrics"]["total_funding_usd"] = None
-            it.pop("velocity", None)
-            it.pop("rating", None)
-            for k in ("llm", "score", "top_eligible", "category", "relevant", "why_voodoo", "voodoo_lever",
-                      "publisher_data", "publisher", "tags", "lever_rule_violation", "voodoo_portfolio",
-                      "funding", "exclusion", "owner", "strategic_round"):
-                it.pop(k, None)
-            if it.pop("tagline_is_ai", False):
-                it["tagline"] = ""
-        status = json.loads((DATA / "status.json").read_text())["sources"]
-        status.pop("llm_enrichment", None)
-        status.pop("appstore_publishers", None)
+        # 8 Dec 2026 fix: replay the ingested state of the last fetch run instead of stripping data/items.json
+        # (leftovers such as `prefilter` kept 40 App Store games out of the publisher lookups: no velocity, fewer
+        # Play calibration pairs). Same items, same source status, same run clock; every lookup reads its cache.
+        if not INGESTED.exists():
+            raise SystemExit("--no-fetch: data/ingested.json missing: run once with fetch first")
+        ing = json.loads(INGESTED.read_text())
+        items, status, merges = ing["items"], ing["status"], [tuple(m) for m in ing.get("merges", [])]
         all_items = items
-        print(f"  --no-fetch: {len(items)} items reloaded from data/items.json (sources not refreshed)")
+        set_clock(datetime.fromisoformat(ing["as_of"]))
+        print(f"  --no-fetch: {len(items)} items replayed from the fetch run of {ing['as_of']} (clock pinned to it)")
     else:
         cfg = load_config("sources.yaml")
         lookback = cfg.get("lookback_days", 30)
@@ -339,10 +351,17 @@ def main() -> int:
             gst = googleplay.complete(items, cfg["googleplay"], offline=args.offline)
             status.setdefault("googleplay", {}).update(completion=gst, completion_seconds=round(time.time() - t0, 1))
             print(f"  google play charts: {gst}")
+        # Ingested state + run clock, for --no-fetch replays. The clock is pinned here: everything below (ages,
+        # snapshot gaps, cache freshness, cache stamps) reads this moment, in this run and in its replays.
+        as_of = datetime.now(timezone.utc).replace(microsecond=0)
+        set_clock(as_of)
+        INGESTED.write_text(json.dumps({"as_of": as_of.isoformat(), "items": items, "status": status,
+                                        "merges": merges}, ensure_ascii=False))
 
     items.sort(key=lambda i: i["seen_at"], reverse=True)
     import rank_trend                     # 8 Dec 2026: rank change vs the snapshot ~7 days ago, every chart read
-    rts = rank_trend.annotate(items, load_config("scoring.yaml")["momentum"]["rank_trend"])
+    _mc = load_config("scoring.yaml")["momentum"]
+    rts = rank_trend.annotate(items, _mc["rank_trend"], best_days=_mc.get("ma_best_rank_days"))
     status["rank_trend"] = {"ok": True, **rts}
     print(f"  rank trend: {rts}", flush=True)
     t0 = time.time()
@@ -359,7 +378,8 @@ def main() -> int:
                                        "countries": list((gr or {}).get("charts", {}))}
     n_g = grossing.annotate(items, gr)
     print(f"  top-grossing: {n_g} radar items found in a chart")
-    pst = enrich_publishers(items, gr)
+    lookups_offline = args.offline or args.no_fetch     # --no-fetch: caches only
+    pst = enrich_publishers(items, gr, offline=lookups_offline)
     status["appstore_publishers"] = {"ok": not pst["errors"], **pst, "seconds": round(time.time() - t0, 1)}
     print(f"  publishers (iTunes Lookup): {pst}")
     assign_publisher(items)
@@ -386,12 +406,17 @@ def main() -> int:
     # Owner evidence (App Store page, developer site, privacy policy) for App Store items with a target lever
     cand = [i for i in items if not i.get("prefilter") and i.get("publisher_data") and ((i["publisher_data"].get("lever_rule") or {}).get("lever")
                                                              not in (None, "Market signal", "No clear Voodoo lever"))]
-    if not args.offline:
+    if not lookups_offline:
         t0 = time.time()
         ost = owners.collect_evidence(cand)
         status["owner_evidence"] = {"ok": ost["errors"] == 0, **ost, "seconds": round(time.time() - t0, 1)}
         print(f"  owner evidence: {ost} for {len(cand)} candidate apps")
     owners.apply_evidence(items)
+    from publishers import refresh_lever_rule        # audit fix: lever rule follows the owner found after the lookup
+    _sc = load_config("scoring.yaml")
+    n_rl = sum(refresh_lever_rule(i, _sc) for i in items)
+    if n_rl:
+        print(f"  lever rule recomputed for {n_rl} item(s) whose seller publishes under a company")
 
     offline = args.offline or not has_credentials()
     if offline and not args.offline:
@@ -406,14 +431,14 @@ def main() -> int:
         t0 = time.time()
         pog = [i for i in items if play_only.is_play_only(i) and (i.get("llm") or {}).get("voodoo_lever") == "Publishing"
                and (i.get("llm") or {}).get("category") in ("hybrid-casual game", "casual/puzzle game", "midcore game")]
-        pst2 = play_only.refresh(pog, offline=args.offline, refresh_days=pcfg["play_only"]["stats_refresh_days"])
+        pst2 = play_only.refresh(pog, offline=lookups_offline, refresh_days=pcfg["play_only"]["stats_refresh_days"])
         status["play_only"] = {"ok": not pst2["errors"], **pst2, "seconds": round(time.time() - t0, 1)}
         print(f"  google play-only games: {status['play_only']}", flush=True)
         # v1.2: their installs/day → equivalent App Store ratings/day (ratio by genre, games on both stores)
         import play_calibration
         t0 = time.time()
         cal = play_calibration.calibrate(items, load_config("scoring.yaml")["momentum"]["play_calibration"],
-                                         offline=args.offline)
+                                         offline=lookups_offline)
         (DATA / "play_calibration.json").write_text(json.dumps(cal.pop("pair_list"), indent=1, ensure_ascii=False))
         status["play_calibration"] = {"ok": cal["pairs"] > 0, **cal, "seconds": round(time.time() - t0, 1)}
         print(f"  play calibration: {status['play_calibration']}", flush=True)
@@ -437,10 +462,13 @@ def main() -> int:
     cands = [i for i in cands if not (i.get("section") or {}).get("pending")] + pend[:cap]
     status["play_only_pending"] = {"pending": len(pend), "read_this_run": min(len(pend), cap)}
     t0 = time.time()
-    plst = play.annotate(cands, offline=args.offline)
+    plst = play.annotate(cands, offline=lookups_offline)
     n_pc = owners.apply_play_company(items)
+    n_rl = sum(refresh_lever_rule(i, scfg) for i in items)
+    if n_rl:
+        print(f"  lever rule recomputed for {n_rl} item(s) whose Play developer names a company")
     import studio                         # track record (Play catalogue) and review signals of the same candidates
-    sst = studio.annotate(cands, scfg["sections"]["publishing"], offline=args.offline)
+    sst = studio.annotate(cands, scfg["sections"]["publishing"], offline=lookups_offline)
     status["studio_signals"] = {"ok": not sst["errors"], **sst}
     status["studio_signals"]["play_only_sized"] = play_only.apply_catalogue(items, pcfg["play_scale"])
     print(f"  studio signals: {sst}")
@@ -454,10 +482,27 @@ def main() -> int:
     import auto_review
     scfg_final = load_config("scoring.yaml")
     t0, est_all, rst_all = time.time(), {}, {}
-    for rnd in range(4):
+    import specter                        # v1.3: funding of every entrant from the Specter API (cache 7 days)
+    import press_funding
+    spec_all = {"rounds": []}
+    for rnd in range(6):
         build(items, scfg_final)
         entrants = [i for i in items if (i.get("section") or {}).get("selected")
                     or ((i.get("section") or {}).get("would_be") and (i.get("section") or {}).get("score") is not None)]
+        if os.environ.get("SPECTER_API_KEY"):
+            sp = specter.annotate(entrants, scfg_final["tickets"], offline=lookups_offline)
+            # 8 Dec 2026: owners not in Specter → trade press + own site (verified / no_rounds / unknown)
+            sp["press"] = press_funding.annotate(entrants, scfg_final["tickets"], offline=lookups_offline)
+            spec_all["rounds"].append(sp)
+            score_all(items)              # a funded studio can change section (Publishing < $5M, M&A realism)
+            build(items, scfg_final)
+            entrants = [i for i in items if (i.get("section") or {}).get("selected")
+                        or ((i.get("section") or {}).get("would_be") and (i.get("section") or {}).get("score") is not None)]
+            if any(r.get("stopped") for r in spec_all["rounds"]):
+                pass                      # quota reached: the remaining entrants stay not_checked (reported)
+            elif any((i.get("funding") or {}).get("status") in (None, "not_checked") for i in entrants
+                     if specter.owner_name(i)):
+                continue                  # new entrants after the funding change: check them first
         est = enrich(entrants, offline=offline)
         _merge_stats(est_all, est)
         score_all(items)
@@ -468,20 +513,42 @@ def main() -> int:
         _merge_stats(rst_all, rst)
         build(items, scfg_final)
         unreviewed = [i for i in items if (i.get("section") or {}).get("selected") and (
-            not i.get("auto_review") or (i.get("llm") or {}).get("tier") == "classification")]
+            not i.get("auto_review") or (i.get("llm") or {}).get("tier") == "classification"
+            or (os.environ.get("SPECTER_API_KEY") and not any(r.get("stopped") for r in spec_all["rounds"])
+                and (i.get("funding") or {}).get("status") in (None, "not_checked") and specter.owner_name(i)))]
         if not unreviewed:                    # every selected item has a full why (Opus) and a verdict: done
             break
     _llm_status(status, "llm_enrichment", est_all, t0)
+    if spec_all["rounds"]:
+        used = sum(r.get("credits_used") or 0 for r in spec_all["rounds"])
+        stop = next((r["stopped"] for r in spec_all["rounds"] if r.get("stopped")), None)
+        status["specter_funding"] = {"ok": not stop, "credits_used": used, "stopped": stop,
+                                     "credits_before": next((r["credits_before"] for r in spec_all["rounds"]
+                                                             if r.get("credits_before")), None),
+                                     "credits_after": next((r["credits_after"] for r in reversed(spec_all["rounds"])
+                                                            if r.get("credits_after")), None),
+                                     "lookups": sum(r.get("checked") or 0 for r in spec_all["rounds"]),
+                                     "differences_with_funding_yaml": sorted({d for r in spec_all["rounds"]
+                                                                              for d in r["differences"]}),
+                                     "press": {"owners_searched": sum(r["press"]["searched"] for r in spec_all["rounds"]),
+                                               "web_searches": sum(r["press"]["searches"] for r in spec_all["rounds"]),
+                                               "cost_usd": round(sum(r["press"]["cost_usd"] for r in spec_all["rounds"]), 4),
+                                               "errors": [e for r in spec_all["rounds"] for e in r["press"]["errors"]]}}
+        print(f"  specter funding: {status['specter_funding']}", flush=True)
     _llm_status(status, "auto_review", rst_all, t0)
+    for it in items:                      # 8 Dec 2026: three final funding statuses (verified / no_rounds / unknown)
+        if it.get("funding"):
+            it["funding"] = press_funding.final_status(it["funding"])
+    status["funding_status"] = dict(Counter((i.get("funding") or {}).get("status") for i in items if i.get("funding")))
     score_all(items)
     build(items, load_config("scoring.yaml"))     # sections and their tags (paid traction…) saved with the items
 
     DATA.mkdir(exist_ok=True)
-    generated_at = now_iso()
+    generated_at = to_iso(datetime.now(timezone.utc))
     (DATA / "items.json").write_text(json.dumps(
-        {"generated_at": generated_at, "count": len(items), "items": items}, indent=1, ensure_ascii=False))
+        {"generated_at": generated_at, "as_of": now_iso(), "count": len(items), "items": items}, indent=1, ensure_ascii=False))
     (DATA / "status.json").write_text(json.dumps(
-        {"generated_at": generated_at, "sources": status}, indent=1))
+        {"generated_at": generated_at, "as_of": now_iso(), "replay": bool(args.no_fetch), "sources": status}, indent=1))
 
     multi = [i for i in items if i["also_seen_in"]]
     print(f"\n{len(all_items)} raw → {len(items)} unique items written to data/items.json")

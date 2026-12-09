@@ -10,7 +10,7 @@ import re
 from datetime import date
 from typing import Optional
 
-from common import load_config
+from common import load_config, today as run_today
 
 GAME_CATEGORIES = ("hybrid-casual game", "casual/puzzle game", "midcore game")
 
@@ -21,16 +21,23 @@ def _clamp(x: float) -> int:
     return int(round(max(0.0, min(100.0, x))))
 
 
-def momentum(item: dict, c: dict) -> dict:
+def momentum(item: dict, c: dict, ma: bool = False) -> dict:
+    """ma=True (v1.3, M&A / Relationships section score): the best rank of the last `ma_best_rank_days` days on the
+    scored charts replaces today's rank, and the rank-trend bonus is left out."""
     m = item["metrics"]
     parts, reasons = [], []
 
     charts = m.get("charts") or {}
-    if charts:
-        best_key, best = min(charts.items(), key=lambda kv: kv[1]["rank"])
+    b7 = item.get("best_rank_7d") if ma else None
+    if charts or b7:
+        best_key, best = min(charts.items(), key=lambda kv: kv[1]["rank"]) if charts else (None, None)
+        b7_note = ""
+        if b7 and (best is None or b7["rank"] < best["rank"]):
+            best_key, best = b7["chart"], {"rank": b7["rank"]}
+            b7_note = f", best rank of the last {c.get('ma_best_rank_days', 7)} days ({b7['at']})"
         span = c["chart_rank_top"] - c["chart_rank_floor"]
         v = c["chart_rank_top"] - (best["rank"] - 1) * span / 24
-        why = f"#{best['rank']} on App Store top free ({best_key})"
+        why = f"#{best['rank']} on App Store top free ({best_key}){b7_note}"
         if len(charts) > 1:
             why += f", on {len(charts)} charts"
         if any(ch.get("new_entry") for ch in charts.values()):
@@ -106,7 +113,7 @@ def momentum(item: dict, c: dict) -> dict:
         return NA("No traction metric in the sources (Product Hunt/BetaList feeds carry no votes).")
 
     v = max(parts)
-    tb = rank_trend_bonus(item, c["rank_trend"])          # 8 Dec 2026: replaces the 7-day delta of scored charts
+    tb = None if ma else rank_trend_bonus(item, c["rank_trend"])   # 8 Dec 2026: replaces the 7-day delta
     if tb:
         v += tb["value"]
         reasons.append(tb["why"])
@@ -248,7 +255,17 @@ def score_item(item: dict, cfg: Optional[dict] = None) -> dict:
     avail = {k: v for k, v in subs.items() if v["value"] is not None}
     wsum = sum(w[k] for k in avail)
     total = _clamp(sum(w[k] * v["value"] for k, v in avail.items()) / wsum) if wsum else None
-    return {"total": total, "coverage": round(wsum, 2), **subs}
+    out = {"total": total, "coverage": round(wsum, 2), **subs}
+    # v1.3: Voodoo Fit of the M&A and Relationships sections: momentum with the best rank of the last 7 days and no
+    # rank-trend bonus (and acquirability, which divides momentum by funding), so an established studio does not
+    # enter or leave for a few chart places. "total" keeps today's rank and the trend.
+    mom_ma = momentum(item, cfg["momentum"], ma=True)
+    s2 = {**subs, "momentum": mom_ma, "acquirability": acquirability(item, mom_ma, cfg["acquirability"])}
+    a2 = {k: v for k, v in s2.items() if v["value"] is not None}
+    ws2 = sum(w[k] for k in a2)
+    out["total_ma"] = _clamp(sum(w[k] * v["value"] for k, v in a2.items()) / ws2) if ws2 else None
+    out["momentum_ma"] = {"value": mom_ma["value"], "why": mom_ma["why"]}
+    return out
 
 
 def _norm(name: str) -> str:
@@ -308,12 +325,24 @@ SCALE_ORDER = ["indie", "small", "mid", "giant"]
 
 
 def funding_tag(it: dict, c: dict) -> Optional[str]:
-    """No round found after a search → "pre-funding" (indie/small) or "bootstrapped" (scale ≥ threshold)."""
+    """The company is known (Specter / hand search) and has NO recorded round ("no_rounds") → "pre-funding"
+    (indie/small) or "bootstrapped" (scale ≥ threshold). "not_in_specter" (no company found) gives no tag (v1.3)."""
     scale = (it.get("publisher_data") or {}).get("scale")
-    if (it.get("funding") or {}).get("status") != "searched_none" or scale not in SCALE_ORDER:
+    if (it.get("funding") or {}).get("status") != "no_rounds" or scale not in SCALE_ORDER:
         return None
     big = SCALE_ORDER.index(scale) >= SCALE_ORDER.index(c["bootstrapped_min_scale"])
     return c["bootstrapped"] if big else c["pre_funding"]
+
+
+def contact_domain_tag(domain: str, owner: dict) -> str:
+    """v1.3, pure (tested): the contact e-mail is on the PARENT's domain (owner of type label / group / publisher whose
+    name is in the domain, e.g. Spyke Games ← spykegames.com: evidence of the owner) or on another company's domain
+    (an alert: who really runs the account?)."""
+    root = re.sub(r"[^a-z0-9]", "", domain.split(".")[0].lower())
+    name = re.sub(r"[^a-z0-9]", "", (owner.get("owner") or "").lower())
+    if owner.get("type") in ("label", "group", "publisher") and root and name and (root in name or name in root):
+        return f"Contact email on parent company domain ({domain})"
+    return f"Contact email on another company's domain ({domain})"
 
 
 def is_real_money(it: dict, cfg: dict) -> bool:
@@ -335,7 +364,7 @@ def strategic_shareholders(it: dict, sr: dict, blocking: Optional[dict]) -> list
 
 def strategic_round(it: dict, sr: dict, today: Optional[date] = None) -> Optional[dict]:
     """Most recent round led or co-led by a strategic investor within the window, else None."""
-    today = today or date.today()
+    today = today or run_today()
     names = {_norm(x) for x in sr["investors"]}
     best = None
     for r in (it.get("funding") or {}).get("rounds", []):
@@ -390,7 +419,7 @@ def exclusion(it: dict, rk: dict, orules: Optional[dict] = None) -> Optional[str
 
 def big_recent_round(it: dict, realism: dict, today: Optional[date] = None) -> Optional[dict]:
     """Largest round above realism.max_round_usd in the window, whatever the investor."""
-    today = today or date.today()
+    today = today or run_today()
     best = None
     for r in (it.get("funding") or {}).get("rounds", []):
         try:
@@ -461,7 +490,7 @@ def traction_scope(it: dict, c: dict) -> Optional[dict]:
     storefronts US, GB, FR and the chart countries measured locally (velocity["local"]). Pure (tested).
     Play-only games: Google Play ratings are worldwide (no country split) → scope unknown."""
     if it.get("source") == "googleplay":
-        return {"tag": "portée de traction : inconnue (Google Play, avis mondiaux)", "scope": "unknown",
+        return {"tag": "traction scope: unknown (Google Play, worldwide ratings)", "scope": "unknown",
                 "why": "Google Play gives one worldwide ratings count, no split by country."}
     v = it.get("velocity") or {}
     counts = {cc.lower(): n for cc, n in (v.get("ratings_by_storefront") or {}).items() if n is not None}
@@ -477,11 +506,11 @@ def traction_scope(it: dict, c: dict) -> Optional[dict]:
     base = sum(shares.get(cc, 0) for cc in c["base"])
     pct = {cc.upper(): round(100 * x) for cc, x in sorted(shares.items(), key=lambda kv: -kv[1]) if x >= 0.005}
     if loc[0] and loc[1] > c["local_share"]:
-        return {"tag": f"hit local ({loc[0].upper()})", "scope": "local", "country": loc[0].upper(),
+        return {"tag": f"local hit ({loc[0].upper()})", "scope": "local", "country": loc[0].upper(),
                 "shares_pct": pct, "ratings": total}
     if base > 0.5:
         return {"tag": "international", "scope": "international", "shares_pct": pct, "ratings": total}
-    return {"tag": "en train de s'exporter", "scope": "exporting", "shares_pct": pct, "ratings": total}
+    return {"tag": "spreading abroad", "scope": "exporting", "shares_pct": pct, "ratings": total}
 
 
 def score_all(items: list) -> None:
@@ -496,9 +525,12 @@ def score_all(items: list) -> None:
         it["why_voodoo"] = llm["why_voodoo"] if llm else ""
         it["why_voodoo_original"] = None
         ar = it.get("auto_review") or {}
-        # 8 Dec 2026: an "à reformuler" rewrite that Opus re-reviewed as OK replaces the displayed why, for the
+        # 8 Dec 2026: a "rewrite" verdict whose rewrite that Opus re-reviewed as OK replaces the displayed why, for the
         # section it was reviewed in; the original stays in llm.why_voodoo and why_voodoo_original (traceability).
-        if llm and ar.get("why_final") and ar.get("section_reviewed") == (it.get("section") or {}).get("section"):
+        # Audit (9 Dec 2026): a rewrite with a backstage sentence ("input is thin…") is never displayed.
+        from enrich import _BACKSTAGE
+        if llm and ar.get("why_final") and ar.get("section_reviewed") == (it.get("section") or {}).get("section") \
+                and not _BACKSTAGE.search(ar["why_final"]):
             it["why_voodoo_original"], it["why_voodoo"] = llm["why_voodoo"], ar["why_final"]
         it["voodoo_lever"] = llm["voodoo_lever"] if llm else (it.get("prefilter") or {}).get("lever")
         new = category_lever(it["voodoo_lever"], it["category"], cfg["ranking"])
@@ -523,6 +555,7 @@ def score_all(items: list) -> None:
         cap_p = rk["early_prototype_cap"]
         if "early prototype" in it["tags"] and sc["total"] is not None and sc["total"] > cap_p:
             sc["uncapped_total"], sc["total"] = sc["total"], cap_p
+            sc["total_ma"] = min(sc.get("total_ma") or cap_p, cap_p)
             sc["cap_note"] = f"Early prototype: score capped at {cap_p} (was {sc['uncapped_total']})."
         it["lever_rule_violation"] = lever_violation(it, rk)
         if is_real_money(it, rk["real_money_gaming"]):
@@ -537,7 +570,7 @@ def score_all(items: list) -> None:
         if it.get("publisher_data") and o.get("status") == "unresolved":
             it["tags"].append("owner unresolved")
         for d in o.get("foreign_contact_domains") or []:
-            it["tags"].append(f"contact on another company's domain ({d})")
+            it["tags"].append(contact_domain_tag(d, o))
         sr = strategic_round(it, orules["strategic_round"]) if orules else None
         it["strategic_round"] = {**sr, "date": str(sr["date"])} if sr else None
         if sr:
@@ -552,6 +585,9 @@ def score_all(items: list) -> None:
         if g and re.search(r"\b(no|without (a|any)) (real )?hit|no hit yet|not yet a hit", it.get("why_voodoo") or "", re.I):
             it["lever_rule_violation"] = it.get("lever_rule_violation") or \
                 f"why_voodoo says 'no hit' but the game is #{g['best_rank']} top-grossing {g['country']}"
+        if it.get("why_voodoo"):              # v1.3: candidate label, nothing said about what Voodoo would do
+            from enrich import why_wording_ok
+            it["why_wording_ok"] = why_wording_ok(it["why_voodoo"])
         bad = unverified_rating_numbers(it)
         it["why_unverified_numbers"] = bad or None
         if bad:

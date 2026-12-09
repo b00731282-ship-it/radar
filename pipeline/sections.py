@@ -1,6 +1,6 @@
 """Three sections, each with its own logic, instead of a single ranking (7 Dec 2026).
 
-  publishing  — pépites: small studios (indie/small, < 5M$ raised or none) and solo developers / self-publishing
+  publishing  — hidden gems: small studios (indie/small, < 5M$ raised or none) and solo developers / self-publishing
                 makers, games released < 180 days ago. Ranked on recent velocity and chart climb (no penalty for a
                 low total of ratings).
   ma          — established studios: identified company (not a person) with a real hit (top-grossing chart, or
@@ -22,7 +22,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-from common import load_config, parse_iso
+from common import load_config, parse_iso, utcnow
 
 GAME_CATS = ("hybrid-casual game", "casual/puzzle game", "midcore game")
 SOCIAL_CATS = ("social app", "dating/friendship")
@@ -39,9 +39,9 @@ def age_days(it: dict) -> Optional[int]:
         return v["days_since_release"]
     rel = (it.get("_extra") or {}).get("release_date")
     if it["source"] == "googleplay" and rel:                        # Play-only item: release date of the listing
-        return (datetime.now(timezone.utc).date() - datetime.fromisoformat(rel[:10]).date()).days
+        return (utcnow().date() - datetime.fromisoformat(rel[:10]).date()).days
     if it["source"] in MAKER_SOURCES and it.get("seen_at"):      # launch post date
-        return (datetime.now(timezone.utc) - parse_iso(it["seen_at"])).days
+        return (utcnow() - parse_iso(it["seen_at"])).days
     return None
 
 
@@ -154,8 +154,16 @@ def analyst_exclusions() -> Dict[str, str]:
     if not p.exists():
         return {}
     rv = yaml.safe_load(p.read_text()) or {}
-    return {str(k): f"analyst verdict {v.get('verdict')}: {v.get('justification')}"
-            for k, v in (rv.get("items") or {}).items() if v.get("exclude_from_section")}
+    out = {}
+    for k, v in (rv.get("items") or {}).items():
+        if not v.get("exclude_from_section"):
+            continue
+        reason = f"analyst verdict {v.get('verdict')}: {v.get('justification')}"
+        # 9 Dec 2026 (audit B3): a KO applies to every linked version of the same game. `linked_ids` lists the
+        # other store ids of that game (e.g. its Google Play package for an App Store KO), set by hand.
+        for key in [k] + list(v.get("linked_ids") or []):
+            out[str(key)] = reason
+    return out
 
 
 def analyst_moves() -> Dict[str, dict]:
@@ -179,6 +187,40 @@ def analyst_entries() -> Dict[str, dict]:
 
 def review_key(it: dict) -> str:
     return str((it.get("_extra") or {}).get("app_id") or it["id"])
+
+
+def linked_keys(it: dict) -> List[str]:
+    """Every store id of the same game known from the item itself (audit B3, 9 Dec 2026): its review key, its item
+    id (with and without the source prefix), its App Store id, the package of its MATCHED Google Play listing and
+    the packages of the Google Play chart entries merged into it. Pure (tested)."""
+    keys = [review_key(it), it["id"], it["id"].split(":", 1)[-1]]
+    ex, pl = it.get("_extra") or {}, it.get("play") or {}
+    keys += [ex.get("app_id"), ex.get("play_app_id")]
+    if pl.get("status") == "matched":
+        keys.append(pl.get("app_id"))
+    keys += [v.get("app_id") for v in ((it.get("metrics") or {}).get("play_charts") or {}).values() if isinstance(v, dict)]
+    return list(dict.fromkeys(str(k) for k in keys if k))
+
+
+def analyst_ko_key(it: dict, ko: Dict[str, str]) -> Optional[str]:
+    """The key of the hand-made KO that applies to this item (any linked version of the game), else None."""
+    return next((k for k in linked_keys(it) if k in ko), None)
+
+
+def ma_score(S: dict) -> Optional[int]:
+    """v1.3: M&A / Relationships section score = Voodoo Fit with the best rank of the last 7 days, no rank trend."""
+    v = S.get("total_ma")
+    return v if v is not None else S.get("total")
+
+
+def _funding_tag_for_section(it: dict, section: Optional[str], ft: dict) -> None:
+    """v1.3: "pre-funding — sign before VCs arrive" only in Publishing; the same finding reads "no outside funding
+    found" anywhere else (M&A, Studios to watch, ...). Informative tag only."""
+    pre, neutral = ft.get("pre_funding"), ft.get("no_outside_funding")
+    if not pre or not neutral or not it.get("tags"):
+        return
+    want, other = (pre, neutral) if section == "publishing" else (neutral, pre)
+    it["tags"] = [want if t == other else t for t in it["tags"]]
 
 
 def _tag(it: dict, t: str) -> None:
@@ -214,8 +256,8 @@ def candidate(it: dict, cfg: dict, entries: Optional[Dict[str, dict]] = None) ->
         if is_person(it):
             return {"section": None, "reason": "solo developer: never M&A"}
         if it.get("ma_block"):
-            return {"section": "relationships", "score": S["total"], "why": it["ma_block"]}
-        return {"section": "ma", "score": S["total"], "why": "Voodoo Fit score"}
+            return {"section": "relationships", "score": ma_score(S), "why": it["ma_block"]}
+        return {"section": "ma", "score": ma_score(S), "why": "Voodoo Fit score (best rank of the last 7 days, no rank trend)"}
     if lever == "Publishing":
         c = sc["publishing"]
         if cat not in GAME_CATS:
@@ -247,11 +289,11 @@ def candidate(it: dict, cfg: dict, entries: Optional[Dict[str, dict]] = None) ->
         if exp:
             _tag(it, "experienced self-publisher")
             ma = sc["ma"]
-            if not is_person(it) and (S.get("total") or 0) >= ma["min_score"] and not it.get("ma_block"):
-                return {"section": "ma", "score": S["total"], "why": f"{exp}: a studio to buy, not a game to sign"}
+            if not is_person(it) and (ma_score(S) or 0) >= ma["min_score"] and not it.get("ma_block"):
+                return {"section": "ma", "score": ma_score(S), "why": f"{exp}: an established studio, not a young game"}
             return {"section": "studios_to_watch", "score": publishing_score(it, c, cfg)["value"],
                     "why": f"{exp}: not a Publishing target"
-                           + (f" (Voodoo Fit {S.get('total')} < {ma['min_score']} for M&A)" if not is_person(it) else "")}
+                           + (f" (Voodoo Fit {ma_score(S)} < {ma['min_score']} for M&A)" if not is_person(it) else "")}
         pl = it.get("play") or {}
         size = (pl.get("real_installs") or pl.get("min_installs") or 0) if pl.get("status") == "matched" else 0
         if c.get("max_play_installs") and size >= c["max_play_installs"]:
@@ -291,14 +333,16 @@ def build(items: List[dict], cfg: Optional[dict] = None, analyst: Optional[Dict[
         m = mv.get(review_key(it))
         if c and c.get("section") in ("publishing", "studios_to_watch") and m and m["section"] != c["section"]:
             c = {**c, "section": m["section"], "why": m["why"], "moved_by_analyst_from": c["section"]}
-        if c and c.get("section") and review_key(it) in ko:
-            c = {"section": None, "reason": ko[review_key(it)], "would_be": c["section"], "score": c.get("score")}
+        kk = analyst_ko_key(it, ko) if c and c.get("section") else None
+        if kk:
+            c = {"section": None, "reason": ko[kk], "would_be": c["section"], "score": c.get("score")}
         ar = it.get("auto_review") or {}
         if c and c.get("section") and ar.get("verdict") == "KO" and ar.get("section_reviewed") == c["section"] \
                 and review_key(it) not in entries:          # a hand-made review takes precedence
             c = {"section": None, "reason": f"auto review KO ({ar.get('model')}): {ar.get('justification')}",
                  "would_be": c["section"], "score": c.get("score")}
         it["section"] = c
+        _funding_tag_for_section(it, (c or {}).get("section"), cfg.get("funding_tags") or {})
         if c and c.get("section") and c.get("score") is not None:
             pools[c["section"]].append(it)
     out = {}

@@ -64,6 +64,16 @@ class TestLevers(unittest.TestCase):
         self.assertIn(s["scale"], ("indie", "small"))
         self.assertEqual(self.lever(s), "Publishing")
 
+    def test_publishing_lever_text_follows_funding_status(self):
+        # 9 Dec 2026: "no funding round found" only for no_rounds; any other missing amount is "funding unknown"
+        s = pdata(apps=6, total=40000, best=LEVERS["ma"]["min_hit_ratings"])
+        why = lambda f: (lambda it: (it.update(funding=f), chart_lever(it, s, LEVERS, TCFG))[1])(item())["why"]
+        for f in (None, {"status": "not_checked", "total_usd": None}, {"status": "unknown", "total_usd": None}):
+            self.assertIn("funding unknown", why(f))
+            self.assertNotIn("no funding", why(f))
+        self.assertIn("no funding round found", why({"status": "no_rounds", "total_usd": None}))
+        self.assertIn("$1.00M raised", why({"status": "verified", "total_usd": 1e6}))
+
     def test_ma_real_hit_small_catalogue(self):
         s = pdata(apps=LEVERS["ma"]["max_apps"], total=200000, best=LEVERS["ma"]["min_hit_ratings"] + 1)
         self.assertEqual(self.lever(s), "M&A")
@@ -144,16 +154,17 @@ class TestTags(unittest.TestCase):
 
     def test_pre_funding_and_bootstrapped(self):
         c = CFG["funding_tags"]
-        searched = {"status": "searched_none", "total_usd": None, "ticket": "unknown"}
+        searched = {"status": "no_rounds", "total_usd": None, "ticket": "unknown"}
         self.assertEqual(funding_tag({"publisher_data": {"scale": "small"}, "funding": searched}, c), c["pre_funding"])
         self.assertEqual(funding_tag({"publisher_data": {"scale": "mid"}, "funding": searched}, c), c["bootstrapped"])
         self.assertIsNone(funding_tag({"publisher_data": {"scale": "small"}, "funding": {"status": "not_checked"}}, c))
+        self.assertIsNone(funding_tag({"publisher_data": {"scale": "small"}, "funding": {"status": "not_in_specter"}}, c))
         self.assertIsNone(funding_tag({"publisher_data": {"scale": "small"}, "funding": {"status": "verified"}}, c))
 
     def test_funding_tag_changes_neither_score_nor_eligibility(self):
         base = dict(pd=pdata(apps=3, total=5000, best=4000), llm_=llm(lever="Publishing", owner="small"))
         a = self.scored(funding={"status": "not_checked", "total_usd": None, "ticket": "unknown"}, **copy.deepcopy(base))
-        b = self.scored(funding={"status": "searched_none", "total_usd": None, "ticket": "unknown"}, **copy.deepcopy(base))
+        b = self.scored(funding={"status": "no_rounds", "total_usd": None, "ticket": "unknown"}, **copy.deepcopy(base))
         self.assertIn(CFG["funding_tags"]["pre_funding"], b["tags"])
         self.assertEqual((a["score"]["total"], a["top_eligible"]), (b["score"]["total"], b["top_eligible"]))
 
@@ -344,7 +355,10 @@ class TestOwnerRules(unittest.TestCase):
         ev["pages"]["privacy_policy"]["emails"] = ["[email removed]"]
         self.assertEqual(foreign_contact_domains("Combo Yazilim Anonim Sirketi", ev, ocfg), [])
         it = self.scored(dict(self.RES, foreign_contact_domains=["spykegames.com"]))
-        self.assertIn("contact on another company's domain (spykegames.com)", it["tags"])
+        self.assertIn("Contact email on another company's domain (spykegames.com)", it["tags"])
+        from score import contact_domain_tag
+        self.assertEqual(contact_domain_tag("spykegames.com", {"owner": "Spyke Games", "type": "label"}),
+                         "Contact email on parent company domain (spykegames.com)")
 
     def test_top_grossing_is_a_hit_and_monetization_data(self):
         s = pdata(apps=1, total=900, best=900)
@@ -415,7 +429,7 @@ class TestOwnerRules(unittest.TestCase):
                       velocity={"days_since_release": age, "ratings_per_day": 300, "app_ratings": 9000})
             it["owner"] = {"status": "resolved", "owner": owner + name, "type": typ}
             score_all([it])
-            it["score"]["total"] = total
+            it["score"]["total"] = it["score"]["total_ma"] = total
             return it
         items = [mk("A", "M&A", "casual/puzzle game", 80), mk("B", "M&A", "casual/puzzle game", 65),
                  mk("C", "M&A", "casual/puzzle game", 90, rounds=[{"date": recent, "lead": ["Tencent"], "amount_usd": 9e6}]),
@@ -630,7 +644,7 @@ class TestOwnerRules(unittest.TestCase):
         secs = build([it], CFG, analyst={})
         self.assertEqual(secs["publishing"], [])
         self.assertIn("auto review KO", it["section"]["reason"])
-        it["auto_review"]["verdict"] = "à reformuler"
+        it["auto_review"]["verdict"] = "rewrite"
         self.assertEqual(len(build([it], CFG, analyst={})["publishing"]), 1)   # kept, rewrite shown
 
     def test_reviewed_rewrite_replaces_displayed_why(self):
@@ -638,8 +652,8 @@ class TestOwnerRules(unittest.TestCase):
         it = self._pub("Racer", "yes")
         build([it], CFG, analyst={})
         orig = it["llm"]["why_voodoo"]
-        it["auto_review"] = {"verdict": "à reformuler", "rewrite": "draft", "section_reviewed": "publishing",
-                             "rewrite_chain": [{"why": "draft", "verdict": "à reformuler"}]}
+        it["auto_review"] = {"verdict": "rewrite", "rewrite": "draft", "section_reviewed": "publishing",
+                             "rewrite_chain": [{"why": "draft", "verdict": "rewrite"}]}
         score_all([it])
         self.assertEqual(it["why_voodoo"], orig)          # rewrite not validated: never displayed
         it["auto_review"]["why_final"] = "Reviewed rewrite."
@@ -686,7 +700,7 @@ class TestV11(unittest.TestCase):
         self.assertEqual(it["score"]["acquirability"]["basis"], "data (Google Play)")
         self.assertGreaterEqual(it["score"]["coverage"], 0.6)
         self.assertIn("source: Google Play", it["tags"])
-        self.assertIn("inconnue", it["traction_scope"]["tag"])
+        self.assertIn("unknown (Google Play", it["traction_scope"]["tag"])
         from sections import build
         secs = build([it], CFG, analyst={})
         self.assertEqual(len(secs["publishing"]), 1)
@@ -724,14 +738,14 @@ class TestV11(unittest.TestCase):
                                       "velocity": {"ratings_by_storefront": by,
                                                    "local": {k: {"ratings": n} for k, n in loc.items()}}}
         tr = {"tr-pub-games": {"rank": 1}}
-        self.assertEqual(traction_scope(mk({"us": 5, "gb": 1, "fr": 0}, {"tr": 900}, tr), c)["tag"], "hit local (TR)")
+        self.assertEqual(traction_scope(mk({"us": 5, "gb": 1, "fr": 0}, {"tr": 900}, tr), c)["tag"], "local hit (TR)")
         self.assertEqual(traction_scope(mk({"us": 600, "gb": 100, "fr": 0}, {"tr": 300}, tr), c)["tag"], "international")
         self.assertEqual(traction_scope(mk({"us": 300, "gb": 0, "fr": 0}, {"tr": 700}, tr), c)["tag"],
-                         "en train de s'exporter")
+                         "spreading abroad")
         us = {"us-games": {"rank": 1}}
         self.assertEqual(traction_scope(mk({"us": 900, "gb": 50, "fr": 50}, {}, us), c)["tag"], "international")
         fr = {"fr-pub-games": {"rank": 1}}
-        self.assertEqual(traction_scope(mk({"us": 0, "gb": 0, "fr": 2000}, {}, fr), c)["tag"], "hit local (FR)")
+        self.assertEqual(traction_scope(mk({"us": 0, "gb": 0, "fr": 2000}, {}, fr), c)["tag"], "local hit (FR)")
         self.assertIsNone(traction_scope(mk({}, {}, tr), c))
 
     def test_local_velocity_beats_base_in_publishing(self):
@@ -790,3 +804,238 @@ class TestV12(unittest.TestCase):
         secs = build(games, CFG, analyst={})
         self.assertEqual(len(secs["publishing"]), 2)
         self.assertTrue(any("cap" in (g["section"].get("capped") or "") for g in games))
+
+
+class TestV13(unittest.TestCase):
+    """v1.3: candidate wording, pre-funding tag only in Publishing, M&A score without the rank trend."""
+
+    def test_why_wording(self):
+        from enrich import why_wording_ok
+        self.assertTrue(why_wording_ok("Publishing candidate: 19-day-old game, 95 TR ratings (5.0/day), indie studio."))
+        self.assertTrue(why_wording_ok("M&A candidate: #12 top-grossing US, 4 apps, no outside funding found."))
+        self.assertFalse(why_wording_ok("Publishing: a local hit Voodoo would sign."))
+        self.assertFalse(why_wording_ok("Publishing candidate: a local hit Voodoo could scale."))
+        self.assertFalse(why_wording_ok("Publishing candidate: a game worth signing."))
+        self.assertTrue(why_wording_ok("Publishing candidate: the theme can be re-skinned, 40 ratings/day."))
+
+    def test_funding_tag_by_section(self):
+        from sections import _funding_tag_for_section
+        ft = CFG["funding_tags"]
+        it = {"tags": [ft["pre_funding"], "fast riser"]}
+        _funding_tag_for_section(it, "ma", ft)
+        self.assertEqual(it["tags"], ["no outside funding found", "fast riser"])
+        _funding_tag_for_section(it, "publishing", ft)
+        self.assertEqual(it["tags"], [ft["pre_funding"], "fast riser"])
+
+    def test_ma_score_best_rank_7d_no_trend(self):
+        it = item(name="M", charts={"us-games": {"rank": 20}})
+        it["rank_trend"] = {"best_gain": 3, "best_chart": "gb-games", "countries_up": ["GB"], "interval_days": 5}
+        it["best_rank_7d"] = {"rank": 18, "chart": "us-games", "at": "2026-12-05"}
+        score_all([it])
+        sc = it["score"]
+        self.assertIn("#18", sc["momentum_ma"]["why"])                                 # M&A: best rank of 7 days
+        self.assertIn("best rank of the last 7 days", sc["momentum_ma"]["why"])
+        it["best_rank_7d"] = None
+        it["rank_trend"] = None
+        score_all([it])
+        base = it["score"]["momentum"]["value"]
+        it["rank_trend"] = {"best_gain": 3, "best_chart": "gb-games", "countries_up": ["GB"], "interval_days": 5}
+        score_all([it])
+        self.assertGreater(it["score"]["momentum"]["value"], base)                 # trend counts in total
+        self.assertEqual(it["score"]["momentum_ma"]["value"], base)                # but never in the M&A score
+        from sections import ma_score
+        self.assertEqual(ma_score(it["score"]), it["score"]["total_ma"])
+
+    def test_best_rank_7d(self):
+        from datetime import datetime, timedelta, timezone
+        from rank_trend import best_rank
+        now = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
+        snaps = [(now - timedelta(days=9), {"us-games": ["x", "a"]}),               # too old
+                 (now - timedelta(days=3), {"us-games": ["b"] * 17 + ["a"]}),       # #18 three days ago
+                 (now - timedelta(days=1), {"us-overall": ["a"]})]                  # not a scored chart
+        b = best_rank("a", {"us-games": 20}, {"us-games"}, snaps, now, 7)
+        self.assertEqual((b["rank"], b["chart"]), (18, "us-games"))
+        self.assertEqual(best_rank("a", {"us-games": 5}, {"us-games"}, snaps, now, 7)["at"], "today")
+
+
+class TestSpecter(unittest.TestCase):
+    """v1.3: Specter funding (pure parts only; no API call in tests)."""
+
+    def test_names_and_domains(self):
+        from specter import norm_name, own_domain
+        self.assertEqual(norm_name("Thrive Games, LLC"), "thrive games")
+        self.assertEqual(norm_name("Grand Games Oyun ve Yazilim Anonim Sirketi"), "grand games oyun ve yazilim")
+        self.assertEqual(own_domain("Circle Games https://circle.gs"), "circle.gs")
+        self.assertEqual(own_domain("https://www.beekgamestudio.com"), "beekgamestudio.com")
+        self.assertIsNone(own_domain("https://partygamestu.netlify.app/"))            # hosting
+        self.assertIsNone(own_domain("http://ocean-joy.yalegame.com/"))               # sub-domain: not proof
+        self.assertIsNone(own_domain("https://apps.apple.com/us/app/id1"))           # store
+        self.assertEqual(own_domain("https://studio.co.uk"), "studio.co.uk")
+
+    def test_to_funding(self):
+        from specter import to_funding
+        t = CFG["tickets"]
+        none = to_funding(None, [], t, "2026-12-08T12:00:00+00:00", ["Party Games (x.com.br, 1)"])
+        self.assertEqual(none["status"], "not_in_specter")
+        self.assertIn("homonym", none["note"])
+        comp = {"id": "c1", "name": "Studio", "matched_on": "domain studio.com"}
+        self.assertEqual(to_funding(comp, [], t, "d")["status"], "no_rounds")
+        rds = [{"announced_on": "2026-09-24", "investment_type": "Series A", "raised_amount_usd": 25e6,
+                "investors": [{"investor_name": "Tencent", "is_lead_investor": True},
+                              {"investor_name": "BITKRAFT", "is_lead_investor": False}]},
+               {"announced_on": "2025-07-09", "investment_type": "Seed", "raised_amount_usd": None, "investors": []}]
+        f = to_funding(comp, rds, t, "d")
+        self.assertEqual((f["status"], f["total_usd"], f["last_round_date"]), ("verified", 25e6, "2026-09-24"))
+        self.assertEqual(f["rounds"][0]["lead"], ["Tencent"])
+        self.assertIn("without a disclosed amount", f["note"])
+        self.assertIn("Specter API", f["source"])
+
+
+
+class TestPressFunding(unittest.TestCase):
+    """8 Dec 2026: owners not in Specter → trade press + own site; three final statuses (pure parts, no network)."""
+    PAGE = ('<html><head><title>Beek Game Studio raises $1.5M seed round | Mobilegamer.biz</title>'
+            '<meta property="article:published_time" content="2026-10-02T09:00:00+00:00"></head><body>'
+            '<p>Turkish developer Beek Game Studio has raised “$1.5 million” in a seed round led by Example VC.</p>'
+            '<script>var x = "$99 million";</script></body></html>')
+    ALLOWED = ["pocketgamer.biz", "mobilegamer.biz", "gamesindustry.biz", "beekgamestudio.com"]
+
+    def test_parse_amount(self):
+        from press_funding import parse_amount
+        v = lambda s: [(a["value"], a["currency"]) for a in parse_amount(s)]
+        self.assertEqual(v("raised $5.2M in seed"), [(5.2e6, "USD")])
+        self.assertEqual(v("a €3 million round"), [(3e6, "EUR")])
+        self.assertEqual(v("USD 1.5m"), [(1.5e6, "USD")])
+        self.assertEqual(v("2 million dollars"), [(2e6, "USD")])
+        self.assertEqual(v("£750k"), [(750e3, "GBP")])
+        self.assertEqual(v("$1,500,000"), [(1.5e6, "USD")])
+        self.assertEqual(v("costs $5"), [])                          # not a round
+        self.assertEqual(v("raised 3 million"), [])                  # no currency: not taken
+
+    def test_verify_round(self):
+        from press_funding import verify_round
+        q = "Turkish developer Beek Game Studio has raised \"$1.5 million\" in a seed round led by Example VC."
+        r, why = verify_round({"url": "https://mobilegamer.biz/a", "quote": q, "round_type": "seed"},
+                              "Beek Game Studio", self.ALLOWED, self.PAGE)
+        self.assertEqual(why, "ok")
+        self.assertEqual((r["amount_usd"], r["date"], r["date_basis"], r["type"]),
+                         (1.5e6, "2026-10-02", "article publication date", "seed"))
+        bad = lambda c, name="Beek Game Studio", page=self.PAGE: verify_round(c, name, self.ALLOWED, page)[1]
+        self.assertEqual(bad({"url": "https://techcrunch.com/a", "quote": q}), "domain not allowed")
+        self.assertEqual(bad({"url": "https://mobilegamer.biz/a", "quote": "Beek Game Studio raised $9 million."}),
+                         "sentence not on the page")                 # the model's sentence must be on the page
+        self.assertEqual(bad({"url": "https://mobilegamer.biz/a", "quote": q}, name="Other Studio"),
+                         "studio not named in the sentence or the title")
+        self.assertEqual(bad({"url": "https://mobilegamer.biz/a", "quote": q}, page=None), "page not readable")
+
+    def test_named_and_gamesindustry_archive(self):
+        from press_funding import named, gi_candidates
+        self.assertTrue(named("amo", "French startup amo raised $20M"))
+        self.assertFalse(named("amo", "the amount raised was $20M"))
+        entries = [{"url": "https://www.gamesindustry.biz/beek-raises", "title": "Beek Game Studio raises seed",
+                    "strap": "", "date": "2026-10-02"},
+                   {"url": "https://www.gamesindustry.biz/other", "title": "Other news", "strap": "", "date": None}]
+        got = []
+        c, pages = gi_candidates("Beek Game Studio", entries, get=lambda u: got.append(u) or self.PAGE)
+        self.assertEqual(got, ["https://www.gamesindustry.biz/beek-raises"])   # only the article naming the studio
+        self.assertEqual(pages, ["https://www.gamesindustry.biz/beek-raises"])
+        self.assertEqual(len(c), 1)
+        self.assertIn("$1.5 million", c[0]["quote"])
+
+    def test_classification_kept_when_the_entry_is_replaced(self):
+        # 9 Dec 2026: classified on input A (seller as owner), then written up by Opus on input B (owner from its
+        # Google Play listing): the classification of A must survive, so a replay classifies A from the cache
+        from enrich import kept_classes, class_for, MAX_KEPT_CLASSES
+        a = {"relevant": True, "voodoo_lever": "Publishing", "tier": "classification"}
+        entry_a = {"class_key": "ckA", "class": a, "data": a, "key": None}
+        replaced = {"key": "kB", "data": {"relevant": True, "why_voodoo": "x"}, "class_key": "ckB",
+                    "classes": kept_classes(entry_a)}
+        self.assertEqual(class_for(replaced, "ckA"), a)
+        self.assertIsNone(class_for(replaced, "ckC"))                   # another input: never reused
+        self.assertIsNone(class_for(None, "ckA"))
+        again = kept_classes({**replaced, "class": {"relevant": False}, "class_key": "ckB"})
+        self.assertEqual(set(again), {"ckA", "ckB"})                    # earlier ones kept across replacements
+        many = {"classes": {f"k{i}": {"i": i} for i in range(5)}}
+        self.assertEqual(len(kept_classes(many)), MAX_KEPT_CLASSES)    # bounded
+
+    def test_finalize_and_final_status(self):
+        from press_funding import finalize, final_status
+        t = CFG["tickets"]
+        sp = {"status": "not_in_specter", "source": "Specter API", "checked_at": "d", "note": "no match"}
+        press = {"checked_at": "d", "name": "Beek Game Studio", "domains": ["beekgamestudio.com"], "rounds": [],
+                 "found": [], "search_errors": []}
+        self.assertEqual(finalize(sp, None, t)["status"], "unknown")                       # press not searched
+        self.assertEqual(finalize(sp, press, t)["status"], "unknown")                      # nothing found anywhere
+        site = {**press, "found": [{"where": "own site", "url": "https://beekgamestudio.com/"}]}
+        f = finalize(sp, site, t)
+        self.assertEqual(f["status"], "no_rounds")
+        self.assertIn("own site", f["note"])
+        self.assertEqual(finalize(sp, {**site, "search_errors": ["max_uses_exceeded"]}, t)["status"], "unknown")
+        rd = {"date": "2026-10-02", "date_basis": "article publication date", "amount_usd": 1.5e6, "amount": 1.5e6,
+              "currency": "USD", "amount_text": "$1.5 million", "source_url": "https://mobilegamer.biz/a"}
+        v = finalize(sp, {**site, "rounds": [rd, dict(rd)]}, t)                             # same round twice
+        self.assertEqual((v["status"], v["total_usd"], len(v["rounds"]), v["matched_via"]),
+                         ("verified", 1.5e6, 1, "press"))
+        self.assertEqual(v["rounds"][0]["date"], "2026-10-02")
+        self.assertIn("mobilegamer.biz", v["source"])
+        eur = finalize(sp, {**site, "rounds": [{**rd, "amount_usd": None, "currency": "EUR"}]}, t)
+        self.assertEqual((eur["status"], eur["total_usd"]), ("verified", None))
+        # every item ends in one of the three statuses
+        self.assertEqual(final_status({"status": "not_in_specter", "note": "x"})["status"], "unknown")
+        ns = final_status({"status": "not_checked", "note": "quota"})
+        self.assertEqual((ns["status"], ns["searched"]), ("unknown", False))
+        self.assertEqual(final_status({"status": "no_rounds"})["status"], "no_rounds")
+
+    def test_tags_only_for_no_rounds(self):
+        from score import funding_tag
+        c = CFG["funding_tags"]
+        for st in ("unknown", "verified", "not_in_specter"):
+            self.assertIsNone(funding_tag({"publisher_data": {"scale": "small"}, "funding": {"status": st}}, c))
+        self.assertEqual(funding_tag({"publisher_data": {"scale": "small"}, "funding": {"status": "no_rounds"}}, c),
+                         c["pre_funding"])
+        self.assertEqual(funding_tag({"publisher_data": {"scale": "mid"}, "funding": {"status": "no_rounds"}}, c),
+                         c["bootstrapped"])
+
+
+class TestAuditFixes(unittest.TestCase):
+    """AUDIT.md, 9 Dec 2026: hand funding wins, hand KO on linked versions, lever rule after the owner, no backstage."""
+
+    def test_hand_funding_without_amount_is_verified(self):
+        f = funding_for("New Chat Inc.", load_config("funding.yaml"), TCFG, owner="New Chat Inc. (Devin Doty)")
+        self.assertEqual(f["status"], "verified")
+        self.assertIsNone(f["total_usd"])
+        self.assertEqual(f["rounds"][0]["date"], "2026-10-28")
+        self.assertIn("Z Venture Capital", f["key_investors"])
+
+    def test_ko_applies_to_linked_versions(self):
+        from sections import analyst_ko_key, linked_keys
+        ko = {"111": "analyst verdict KO: x", "com.linked.game": "analyst verdict KO: x"}
+        play_only = {"id": "googleplay:com.linked.game", "_extra": {}, "metrics": {}}
+        self.assertEqual(analyst_ko_key(play_only, ko), "com.linked.game")
+        app = {"id": "appstore:222", "_extra": {"app_id": "222"}, "metrics": {},
+               "play": {"status": "matched", "app_id": "com.linked.game"}}
+        self.assertIn("com.linked.game", linked_keys(app))
+        self.assertEqual(analyst_ko_key(app, ko), "com.linked.game")
+        app["play"]["status"] = "developer_match_title_differs"      # an unmatched listing is not the same game
+        self.assertIsNone(analyst_ko_key(app, ko))
+
+    def test_lever_rule_follows_owner_company(self):
+        from publishers import individual_override, refresh_lever_rule
+        s = pdata(apps=3, total=20, best=15, seller="JANE DOE")
+        s["grossing_apps"] = [{"app_id": "1", "name": "G", "best_rank": 69, "country": "TR"}]
+        it = item(name="G", publisher="JANE DOE", pd=s)
+        it["funding"] = None
+        it["owner"] = {"status": "resolved", "owner": "JANE DOE (self-publishing developer)", "type": "individual"}
+        s["lever_rule"] = individual_override(it, chart_lever(it, s, LEVERS, TCFG), it["owner"], s)
+        self.assertEqual(s["lever_rule"]["lever"], "Publishing")          # solo developer: never M&A
+        self.assertFalse(refresh_lever_rule(it, CFG))                     # still a person: unchanged
+        it["owner"] = {"status": "resolved", "owner": "Doe Games (seller account: JANE DOE)", "type": "studio"}
+        self.assertTrue(refresh_lever_rule(it, CFG))
+        self.assertEqual(s["lever_rule"]["lever"], "M&A")                 # top-grossing app = real hit
+
+    def test_no_backstage_sentence(self):
+        from enrich import why_wording_ok
+        self.assertFalse(why_wording_ok("Social candidate: friends-camera app in the charts; input is thin beyond a tagline."))
+        self.assertFalse(why_wording_ok("Publishing candidate: no traction data provided for this puzzle game."))
+        self.assertTrue(why_wording_ok("Publishing candidate: small studio, traction is thin (2 ratings US+GB+FR)."))
+        self.assertTrue(why_wording_ok("Social candidate: dating app with prompt-based icebreakers, 5,000+ installs."))

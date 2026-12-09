@@ -186,17 +186,23 @@ for i in top:
         out.append(" · ".join(f"[{src}]({url})" for src, url in i["source_urls"].items()))
     out += ["", "**Funding**", ""]
     if f.get("status") == "verified":
-        out.append(f"${f['total_usd'] / 1e6:.2f}M raised — key investors: {', '.join(f['key_investors'])}")
+        tot = f"${f['total_usd'] / 1e6:.2f}M raised" if f.get("total_usd") is not None else "amount not in USD"
+        out.append(f"{tot}" + (f" — key investors: {', '.join(f['key_investors'])}" if f.get("key_investors") else ""))
         for r in f.get("rounds", []):
             kind = r["type"] if r.get("type") and r.get("type") != "None" else r.get("label", "round")
             lead = ("backed by " if r.get("lead_disputed") else "led by ") + ", ".join(r["lead"]) if r.get("lead") else ""
-            out.append(f"- {r['date']}: {kind}, ${r['amount_usd'] / 1e6:g}M{', ' + lead if lead else ''}")
+            amt = (f"${r['amount_usd'] / 1e6:g}M" if r.get("amount_usd") is not None
+                   else f"{r.get('amount_text') or 'amount undisclosed'}")
+            src = f" ([source]({r['source_url']}), {r.get('date_basis')})" if r.get("source_url") else ""
+            out.append(f"- {r['date']}: {kind}, {amt}{', ' + lead if lead else ''}{src}")
         out.append("")
         out += [f"- Source: {md_source(s)}" for s in f.get("sources", [])]
-    elif f.get("status") == "searched_none":
-        out.append(f"Funding: unknown — searched, nothing found. {f.get('note', '')}")
+    elif f.get("status") == "no_rounds":
+        out.append(f"Funding: no round found (company found). {f.get('note', '')} {f.get('source', '')}")
+    elif f.get("searched", True):
+        out.append(f"Funding: unknown — nothing found. {f.get('note', '')}")
     else:
-        out.append("Funding: unknown — not checked yet.")
+        out.append(f"Funding: unknown — not searched. {f.get('note', '')}")
     r = reviews.get(rkey(i))
     if r:
         out += ["", "### Analyst review", ""]

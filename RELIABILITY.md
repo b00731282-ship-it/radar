@@ -1,6 +1,6 @@
 # Voodoo Radar — reliability of the data sources and checks
 
-Last updated: 8 Dec 2026. One line per source: what it measures, how far it can be trusted, what we do about it.
+Last updated: 8 Dec 2026 (evening: funding from the trade press, --no-fetch replay). One line per source: what it measures, how far it can be trusted, what we do about it.
 Numbers below come from the runs of 7–8 Dec 2026 (data/status.json, data/recall.json, data/stability.json).
 Discovery sources (what the radar reads) and reference lists (what it is measured against) never overlap: the radar
 reads only store charts, Product Hunt, Show HN and BetaList; no press, no analytics blog.
@@ -17,7 +17,9 @@ reads only store charts, Product Hunt, Show HN and BetaList; no press, no analyt
 | the LLM, two tiers (8 Dec) | Sonnet 5.5: bulk classification (relevant, category, lever, levels); Opus 5.5: the "why" sentences of section entrants only | classification only, never a number; Sonnet = Opus on 20/20 sampled items (Haiku 17/20 on category) | every number in a "why" is checked against the exact input sent (`input_sent`, `why_unverified_numbers`) |
 | App Store customer reviews RSS (`studio.py`, 8 Dec) | most recent reviews, US then GB, ≤ 50 per page | **weak**: throttled when called in parallel (the 10:12 run read 0 reviews for every candidate); on 8 Dec only page 1 of US answered; local games have no US/GB reviews | one call at a time, 1 s apart, one retry; an empty read is never cached (unknown, not "0 reviews"); the rules fire only on what was read (Wealth Roll: 28/50 cash-out) |
 | Product Hunt / Show HN / BetaList | launch posts | good for what they are (makers' own posts) | — |
-| Funding (`config/funding.yaml`) | rounds, investors | manual, sourced (Specter + press) | unknown stays unknown |
+| Funding (`config/funding.yaml`) | rounds, investors | manual, sourced (Specter + press) | stays the reference where it exists |
+| Specter API (`pipeline/specter.py`, v1.3) | rounds of the section entrants' owners | good when matched; the match (domain, or exact name for hand-researched owners) is the weak point | an owner not matched goes to the trade-press search |
+| Trade press + studio site (`pipeline/press_funding.py`, 8 Dec) | rounds of entrants not in Specter | PocketGamer.biz and Mobilegamer.biz through the LLM web search (domain-restricted), GamesIndustry.biz through its investment archive (since 2019), the studio's own site; **every amount verified in code on the page** | three final statuses: verified / no_rounds / unknown |
 
 ## Google Play (`pipeline/play.py`) — test of 8 Dec 2026
 
@@ -104,11 +106,71 @@ How:
   (`-u`) under `caffeinate -i`, so a killed run still leaves its log and the Mac does not idle-sleep mid-run (this
   morning's 08:00 run was killed silently: block-buffered output, no error line).
 
+## Funding: trade press and studio site (8 Dec 2026)
+
+Asked: for every entrant "not_in_specter", also search PocketGamer.biz, Mobilegamer.biz, GamesIndustry.biz and the
+studio's site; keep the source and the date of every amount; three final statuses.
+
+How each source is read (tested 8 Dec):
+- **PocketGamer.biz**: its own search is rendered in JavaScript (the HTML has no results) → the LLM web search
+  (`web_search`, Opus 5.5, effort low, ≤ 4 searches) restricted to pocketgamer.biz, mobilegamer.biz and the owner's
+  own domains.
+- **Mobilegamer.biz**: same web search (its WordPress search answers, but its RSS search returned nothing for
+  "Agave Games" while articles exist).
+- **GamesIndustry.biz**: **the API refuses the domain** ("not accessible to our user agent": the site blocks
+  Anthropic's crawler) and its search is Google CSE (JavaScript). Its "investment" topic archive is plain HTML:
+  10 pages, ~227 articles, Nov 2026 back to Sept 2019, read by the module (cached 20 h). Titles and straplines are
+  matched on the studio's name (whole words); a matching article is read and every sentence naming the studio with
+  an amount and a funding word is a candidate. Limit: a round reported only outside that topic, or before 2019, is
+  missed.
+- **Studio site**: the home page of each own domain (stores, hosting and press domains excluded, as for Specter) is
+  read by the module: the company is "found" when the page names it; rounds on the site come through the web search.
+
+Verification, in code (`verify_round`): the model never decides. A candidate is (page URL, sentence). The page is
+fetched by the module; the sentence must be on it, name the studio (or the page title must), contain a funding word
+and an amount, parsed in code (`parse_amount`: $ € £, M / million / k, "1,500,000"; a number without currency is
+never taken). Date = the page's publication date (`article:published_time` / `datePublished`), else a date in the
+sentence, else "no date on the page"; the basis is stored with it. Round type only when written in the sentence.
+Amounts in € or £ are kept as written and not converted (total_usd counts USD only, the note says so).
+
+Statuses (`press_funding.finalize`, `final_status`), the same three for every item:
+
+| Status | Meaning | Funding tag |
+|---|---|---|
+| verified | at least one amount with its source (Specter company id, funding.yaml sources, or the page URL + sentence + date) | none |
+| no_rounds | the company was found (in Specter with no round, in a trade-press page or on its own site) and no round anywhere, every search having completed | "pre-funding — sign before VCs arrive" (Publishing), "no outside funding found" (elsewhere), "bootstrapped" (mid+ publisher) |
+| unknown | nothing found anywhere, a search failed (never read as no round), or not searched (`searched: false`: owner unidentified, quota; or not a section entrant) | none |
+
+Limits: "found on its own site, no round mentioned" is weaker evidence than Specter's "no recorded round" (a small
+studio rarely publishes its cap table): `found_in` says where the company was found, for the UI to show.
+Homonyms: the model is told to check games and country; the code requires the studio's whole name in the sentence or
+the title, which does not exclude a same-name company (e.g. "Party Games"). Cost: ~$0.14 per studio (4 searches +
+tokens), cached 7 days per owner; a failed search is not cached.
+Test of 8 Dec: Agave Games (known $25.4M, funding.yaml) → PocketGamer.biz "Agave Games has raised $18 million in
+Series A funding" (article of 2024-12-18), verified on the page; Beek Game Studio → no round, found on its own site.
+
+## --no-fetch replays the last fetch run (bug fixed 8 Dec 2026)
+
+Seen: a `--no-fetch` run after a fetch run lost the velocity of 40 App Store games and the Google Play calibration
+fell from 143 to 104 pairs. Cause: `--no-fetch` reloaded `data/items.json` and stripped a list of keys; `prefilter`
+(set after the publisher lookups by the rules "known group" and "cached Market signal") was not stripped, so those
+items were skipped by the publisher lookup of the replay: no velocity, hence fewer calibration pairs (other
+leftovers too: `play`, `play_velocity`, `studio`, `section`, ...). Two more sources of drift: every lookup still went
+to the network (local storefront counts of young games are re-read every run), and ages, snapshot gaps and cache
+freshness used the wall clock.
+Fix: (1) a fetch run writes the post-ingestion items, source status and merges to `data/ingested.json`
+(gitignored) and `--no-fetch` replays that file; (2) the run clock (`common.utcnow`) is pinned at the end of
+ingestion in the fetch run and to the same moment in the replay; (3) `--no-fetch` makes every lookup cache-only
+(iTunes, local storefronts, owner pages, Google Play, reviews, Specter, press) and writes no snapshot. Local
+storefront snapshots now hold only counts measured in that run. `tests/test_no_fetch.py` runs the replay
+(`--no-fetch --offline`: no network, no LLM call) and compares 19 fields of every item and the calibration pairs.
+
 ## Checks
 
 | Check | Command | Last result |
 |---|---|---|
-| Rule tests (no network) | `.venv/bin/python -m unittest tests/test_scoring.py` | 50/50 OK (8 Dec) |
+| Rule tests (no network) | `.venv/bin/python -m unittest tests/test_scoring.py` | 75/75 OK (8 Dec, evening) |
+| Replay = fetch run | `.venv/bin/python -m unittest tests.test_no_fetch` | RESULT_PLACEHOLDER |
 | Live accuracy (10 items vs iTunes) | `tests/check_accuracy.py` | 8/10: both KO are Apple count jumps (Tidy House 1,014 → 814; Tidy Room +7.5% in hours); tolerance not widened |
 | Grounding of the "why" sentences | `tests/check_grounding.py` | 8 Dec: 0 unsourced number on 3 seeds × 10 sentences; one false positive (the word "Niche" read as a name); 8–9/10 inputs proven (the others were written before `input_sent` was stored) |
 | Recall, two reference lists | `tests/check_recall.py [--strict-window]` | 8 Dec: **55%** of the items on a store (36/65): press 14/29 = 48%, analytics blogs 22/36 = 61% (7 Dec: 35% on press) |
@@ -188,6 +250,16 @@ rewrites a why only for a new entrant or after 7 days: **< $0.50 and ~6 min on a
 - realInstalls: undocumented field of the Play listing page; checked against the public bucket for 3,085 listings (always inside it). If Google drops it, the bucket floor is used again automatically.
 - Genre factor: computed on this run's young App Store items, so it moves a little from day to day; genres with < 8 apps keep factor 1.
 
+## Limits
+
+- **LLM judgements are not deterministic.** On a re-classification with identical data (first v1.3 run, 8 Dec 2026:
+  414 items whose stable input had not changed), 108 of the 414 judgements changed (lever, category, relevance or
+  global-ready). The new judgements came from the classification tier (Sonnet 5.5) while most of the earlier ones were
+  Opus 5.5 results carried over, so the figure mixes model drift and run-to-run variance. The cache stabilises it: a
+  judgement is reused as long as the item's stable input is unchanged, and a section why is reused for 7 days when
+  only the daily counts move (TRACTION_REFRESH_DAYS). A prompt-version bump must carry the previous version over, or
+  every item is judged again.
+
 ## v1.0 (8 Dec 2026): recall and what it misses
 
 Engine frozen at tag `v1.0` (then `v1.1`, approved by the user): no scoring, threshold or section-rule change without the user's approval.
@@ -249,4 +321,31 @@ new review prompt (r3, every section item re-reviewed, 10 rewrites re-reviewed):
   traction scope.
 - Agave Plus → Agave Games is inferred from app identifiers, not from a public source: revert in owners.yaml if a
   source says otherwise.
+
+## v1.3 (8 Dec 2026): wording and M&A stability
+
+- M&A / Relationships score: momentum uses the best rank of the last 7 days on the scored charts (App Store
+  snapshots of each run) and no rank-trend bonus. Before snapshots cover 7 days, the window is shorter (oldest
+  snapshot). A studio that left the charts more than 7 days ago loses its chart momentum.
+- Recent velocity needs ≥ 2 days between snapshots (it was 1: a one-day gap gave 0/day or doubled values, e.g.
+  Contractor Online TR 0.0 then 57.2/day); otherwise the average since release is used.
+  The ratings snapshots start on 7 Dec 2026, so on 8 Dec no app has a 2-day gap: every recent velocity falls back to
+  the average since release (Publishing scores drop for young TR games: Build Mogul 80 → 74, Spicy or Not? 66 → 55).
+  Recent velocities come back from the 9 Dec runs.
+- Wording is enforced by the review (Opus) and checked in code (`why_wording_ok`: a candidate label first, no
+  "Voodoo would / could / should / will / can / might / may", no "worth signing"). A why outside the sections may keep
+  the old wording until it enters a section (only entrants are rewritten).
+- Prompt-version bumps must add the previous version to the carry-over lists, or every unchanged item is
+  re-classified (first v1.3 run: 414 items, $0.95, 108 judgements changed; restored).
+- Specter funding (v1.3): the match is the weak point. A domain match is exact; a name match is accepted only for
+  hand-researched owners or when domains agree, so small studios with no site of their own (Play hosting pages,
+  person-named developers) end as "not_in_specter" even if a homonym exists in Specter (e.g. "Party Games!" vs the
+  Brazilian Party Games, playpartygames.com.br). Two statuses, never merged: "no_rounds" = the company is in Specter
+  with no recorded round (evidence of no outside funding as far as Specter knows); "not_in_specter" = no matching
+  company (funding unknown, says nothing about rounds). Superseded the same evening: "not_in_specter" is no longer a
+  final status, it triggers the trade-press / studio-site search (see "Funding: trade press and studio site").
+  Only "no_rounds" gets a funding tag ("pre-funding — sign
+  before VCs arrive" in Publishing, "no outside funding found" elsewhere, "bootstrapped" for a mid+ publisher).
+  The hand-checked list (funding.yaml `checked_not_found`) carries the same two statuses. Specter rounds carry no
+  press link: the source is the Specter company id. Totals are the sum of disclosed round amounts.
 

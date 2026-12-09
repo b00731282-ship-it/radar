@@ -5,3 +5,8 @@ __pycache__/
 .DS_Store
 node_modules/
 data/logs/
+data/ingested.json
+
+# Audit 9 Dec 2026: run data, caches and snapshots stay local (never committed)
+data/
+/index.html

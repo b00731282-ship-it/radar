@@ -8,7 +8,8 @@ Two parts, kept apart on purpose:
      pages, and mentions of Singapore / Hong Kong. Cached in data/cache/owner_evidence.json.
 
 Flags:
-  - "contact on another company's domain (<domain>)": an e-mail on the developer site or privacy policy whose
+  - "Contact email on parent company domain (<domain>)" when the domain is the owner's (label / group), else
+    "Contact email on another company's domain (<domain>)" (v1.3 labels): an e-mail on the developer site or privacy policy whose
     domain is neither the seller's own site, nor a mail provider, nor a known third party (SDK, ad network,
     policy host), and does not contain a word of the seller's name. E.g. Combo Yazılım → [email removed].
   - entity_country: from the legal form (config/legal_forms.yaml), else the curated country, else a Singapore /
@@ -22,7 +23,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
-from common import DATA, domain_of, http_get, load_config, now_iso, parse_iso
+from common import DATA, domain_of, http_get, load_config, now_iso, parse_iso, utcnow
 
 EV_CACHE = DATA / "cache" / "owner_evidence.json"
 APP_PAGE = "https://apps.apple.com/us/app/id{id}"
@@ -175,7 +176,7 @@ def collect_evidence(items: List[dict], days: int = 30, pause_s: float = 0.6, wo
     `workers` threads (each pausing `pause_s` between apps; different hosts per app), timeouts 15-20 s."""
     from concurrent.futures import ThreadPoolExecutor
     cache = json.loads(EV_CACHE.read_text()) if EV_CACHE.exists() else {}
-    limit = datetime.now(timezone.utc) - timedelta(days=days)
+    limit = utcnow() - timedelta(days=days)
     stats = {"fetched": 0, "cached": 0, "errors": 0}
     todo = []
     for it in items:

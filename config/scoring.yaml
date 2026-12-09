@@ -78,6 +78,7 @@ momentum:
   # Rank trend between daily snapshots (8 Dec 2026, pipeline/rank_trend.py), every chart read (App Store and Google
   # Play): reference = snapshot closest to 7 days ago, at least 3 days old. Bonus added to momentum (never a malus):
   # 2 points per place gained in the best chart + 3 per extra country where the app climbs, capped at 20.
+  ma_best_rank_days: 7   # v1.3: M&A / Relationships score uses the best scored-chart rank of the last 7 days
   rank_trend:
     target_days: 7
     min_interval_days: 3
@@ -103,7 +104,7 @@ momentum:
   # RECENT velocity (ratings gained between them, per day) replaces the lifetime one for every discovery app.
   discovery_lifetime_velocity_max_days: 180
   discovery_old_app_momentum_cap: 70
-  recent_velocity_min_interval_days: 1
+  recent_velocity_min_interval_days: 2   # v1.3: never a recent velocity over < 2 days; else since release
   # Hacker News: 20 + 30*log10(points), capped at 100 (5 pts ≈ 41, 50 ≈ 71, 300 ≈ 94)
   hn_base: 20
   hn_log_mult: 30
@@ -179,7 +180,8 @@ tickets:
 # Applied when the publisher was searched (Specter + trade press) and no round was found.
 funding_tags:
   bootstrapped_min_scale: mid    # publisher scale ≥ this (indie < small < mid < giant) → "bootstrapped", else "pre-funding"
-  pre_funding: "pre-funding — sign before VCs arrive"
+  pre_funding: "pre-funding — sign before VCs arrive"   # Publishing section only (v1.3)
+  no_outside_funding: "no outside funding found"        # v1.3: the same finding anywhere else (M&A, ...)
   bootstrapped: "bootstrapped — founder-owned, no VC preferences"
 
 # Weighted App Store rating (sum of rating × ratings count per storefront / total count, US+GB+FR).
@@ -218,7 +220,7 @@ top_grossing:
 # ever filled with a weak candidate: a section shows only the items above its min_score.
 sections:
   publishing:
-    title: "Publishing — pépites"
+    title: "Publishing — hidden gems"
     max: 5
     max_age_days: 180            # games released less than 180 days ago (Show HN / Product Hunt: days since the post)
     max_funding_usd: 5000000     # total raised < 5M$, or none / unknown
@@ -253,14 +255,14 @@ sections:
     rank_points_per_place: 3     # chart_climb = 100 - 3 × (best rank - 1) + 2 × places climbed (prev run / 7 days)
     climb_points_per_place: 2
   ma:
-    title: "M&A — studios établis"
+    title: "M&A — established studios"
     max: 5
     min_score: 70                # Voodoo Fit score
     realism:                     # → "Relationships to build" instead of M&A
       max_round_usd: 50000000    # any round above this in the window, whatever the investor
       window_days: 365           # or a round LED by a strategic investor (owner_rules.strategic_round) in the window
   social:
-    title: "Social — jeunes apps sociales"
+    title: "Social — young social apps"
     max: 3
     max_age_days: 1095           # less than 3 years old
     min_score: 50
@@ -283,7 +285,7 @@ prefilter:
 # v1.1 (8 Dec 2026): traction scope, an informative tag on every game (never in a score). Shares of the ratings
 # measured on the App Store storefronts US, GB, FR and the countries of the charts where the game was found.
 traction_scope:
-  local_share: 0.80            # > 80% from one discovery country → "hit local (XX)"
-  base: [us, gb, fr]           # majority from these → "international"; otherwise "en train de s'exporter"
-  not_local: [us]              # the US is the reference market of "international", never a "hit local"
+  local_share: 0.80            # > 80% from one discovery country → "local hit (XX)"
+  base: [us, gb, fr]           # majority from these → "international"; otherwise "spreading abroad"
+  not_local: [us]              # the US is the reference market of "international", never a "local hit"
 

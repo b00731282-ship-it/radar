@@ -383,6 +383,7 @@ items:
     - Industry.co.id https://www.industry.co.id/read/158635/drag-bike-201m-sunmori-5-motor-cara-modifikasi-dan-info-versi-59
     - App Store VN https://apps.apple.com/vn/app/id6834298648
     exclude_from_section: true
+    linked_ids: [com.MariBerkembang.DragBike201mSunmori]   # same game on Google Play (cited above): the KO applies to it too (9 Dec 2026)
   '6840003543':
     studio: Arctical Intelligence Ltd (App Store artist ARCINTL), UK company, Turkish-language products.
     country: United Kingdom / Türkiye
@@ -402,6 +403,7 @@ items:
     - Google Play https://play.google.com/store/apps/details?id=com.arcticalintelligence.cayocagi&hl=en&gl=TR
     - Catalogue TR https://itunes.apple.com/lookup?id=1890700511&entity=software&country=tr
     exclude_from_section: true
+    linked_ids: [com.arcticalintelligence.cayocagi]   # same game on Google Play (cited above): the KO applies to it too (9 Dec 2026)
   '6837317440':
     studio: İbrahim Özcan (individual seller), brand Blaze Games.
     country: Türkiye (assumed from product; no address found)
@@ -538,6 +540,7 @@ items:
     verdict: KO
     justification: 'Established studio with a proven local franchise and tens of millions of installs: outside the Publishing target.'
     exclude_from_section: true
+    linked_ids: [com.InsanityGroup.ProjetoGrau2]   # same game on Google Play (cited above): the KO applies to it too (9 Dec 2026)
     sources:
     - App Store BR https://apps.apple.com/br/app/id6816267506
     - Google Play https://play.google.com/store/apps/details?id=com.InsanityGroup.ProjetoGrau2

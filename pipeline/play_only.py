@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from typing import List, Optional
 
-from common import DATA, now_iso, parse_iso
+from common import DATA, now_iso, parse_iso, utcnow
 
 DETAILS_CACHE = DATA / "cache" / "play_details.json"
 SNAP_DIR = DATA / "snapshots" / "play"
@@ -73,7 +73,7 @@ def refresh(items: List[dict], offline: bool = False, refresh_days: float = 1.0)
     """Re-read installs and ratings of the Play-only games on the Publishing path (once a day), snapshot them and
     set it["play_velocity"]. Returns stats."""
     cache = json.loads(DETAILS_CACHE.read_text()) if DETAILS_CACHE.exists() else {}
-    now = datetime.now(timezone.utc)
+    now = utcnow()
     todo = []
     for it in items:
         e = cache.get(it["_extra"]["play_app_id"]) or {}
@@ -103,7 +103,7 @@ def refresh(items: List[dict], offline: bool = False, refresh_days: float = 1.0)
             it["play_velocity"] = pv
             if e.get("stats_at") and (now - parse_iso(e["stats_at"])).total_seconds() < 3600:
                 cur[pkg] = {"real_installs": e.get("real_installs"), "ratings": e.get("ratings")}
-    if cur:
+    if cur and not offline:
         SNAP_DIR.mkdir(parents=True, exist_ok=True)
         (SNAP_DIR / f"{now:%Y-%m-%dT%H%M}.json").write_text(json.dumps(cur, indent=0))
     return stats

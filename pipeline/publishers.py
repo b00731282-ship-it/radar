@@ -18,7 +18,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
-from common import DATA, http_json, load_config, now_iso, parse_iso
+from common import DATA, http_json, load_config, now_iso, parse_iso, utcnow
 from grossing import index as grossing_index
 from owners import resolve as resolve_owner
 
@@ -49,7 +49,7 @@ def _fresh(entry: Optional[dict], days: int) -> bool:
         return False
     if entry is not None and "apps_count" in entry and "max_app_ratings" not in entry:
         return False  # older cache format, without the per-app hit measure
-    return bool(entry) and parse_iso(entry["fetched_at"]) > datetime.now(timezone.utc) - timedelta(days=days)
+    return bool(entry) and parse_iso(entry["fetched_at"]) > utcnow() - timedelta(days=days)
 
 
 def _lookup_apps(ids: List[str], ccs: List[str]) -> Dict[str, dict]:
@@ -176,9 +176,9 @@ def funding_for(seller: Optional[str], fcfg: dict, tcfg: dict, owner: Optional[s
                     "rounds": [{**r, "date": str(r.get("date"))} for r in e.get("rounds", [])],
                     "sources": e.get("sources", []), "checked_at": str(e.get("checked_at"))}
     n = _norm(seller)
-    note = next((c["note"] for c in fcfg.get("checked_not_found", []) if _norm(c["seller"]) == n), None)
-    if note:  # searched (Specter + trade press) and no round found
-        return {"status": "searched_none", "total_usd": None, "ticket": "unknown", "note": note}
+    hit = next((c for c in fcfg.get("checked_not_found", []) if _norm(c["seller"]) == n), None)
+    if hit:   # searched by hand (Specter + trade press): no_rounds (in Specter, no round) or not_in_specter
+        return {"status": hit["status"], "total_usd": None, "ticket": "unknown", "note": hit["note"]}
     return {"status": "not_checked", "total_usd": None, "ticket": "unknown",
             "note": "Not checked yet (Specter integration: phase 4)."}
 
@@ -214,10 +214,29 @@ def individual_override(item: dict, rule: Optional[dict], owner: dict, s: dict) 
     if not rule or rule["lever"] != "M&A" or owner.get("status") != "resolved" or owner.get("type") != "individual":
         return rule
     game = is_game(item)
-    return {"lever": "Publishing" if game else "No clear Voodoo lever",
+    return {"lever": "Publishing" if game else "No clear Voodoo lever", "override": "individual",
             "why": f"Solo developer ({owner['owner']}: a person, not a company): never M&A; "
                    + ("Voodoo would sign the game." if game else "not a game, so no clear lever.")
                    + f" Measured: {s['apps_count']} apps, {s['ratings_total']:,} ratings (US+GB+FR)."}
+
+
+def refresh_lever_rule(item: dict, scoring: dict) -> bool:
+    """Audit fix (9 Dec 2026): the lever rule is computed with the owner known at the publisher lookup. When a
+    person-named seller is later found to publish under a company (copyright line, matched Google Play developer),
+    the solo-developer override no longer applies: the written rule is applied again with the current owner (a
+    top-grossing app is then a real hit, as for any studio). Returns True when the rule changed."""
+    s, o = item.get("publisher_data"), item.get("owner") or {}
+    rule = (s or {}).get("lever_rule")
+    if not rule or rule.get("override") != "individual" or o.get("type") == "individual":
+        return False
+    v = item.get("velocity") or {}
+    new = chart_lever(item, s, scoring["chart_levers"])
+    new = established_app_override(item, new, v.get("days_since_release"), v.get("app_ratings") or 0,
+                                   scoring["chart_levers"]["established_app"])
+    new = individual_override(item, new, o, s)
+    s["lever_rule"] = new
+    s["lever_rule_refreshed"] = f"owner is now {o.get('owner')} ({o.get('type')}): solo-developer rule dropped"
+    return new != rule
 
 
 def _chart_lever(item: dict, s: dict, cfg: dict) -> Optional[dict]:
@@ -244,7 +263,11 @@ def _chart_lever(item: dict, s: dict, cfg: dict) -> Optional[dict]:
     no_hit = (f"no real hit yet (best app {s['max_app_ratings']:,} ratings ≤ {ma['min_hit_ratings']:,} on US+GB+FR, "
               f"no app in a top-grossing chart)")
     if not hit and scale in ("indie", "small") and (raised is None or raised < pub["max_funding_usd"]):
-        money = "no funding found" if raised is None else f"${raised/1e6:.2f}M raised < ${pub['max_funding_usd']/1e6:.0f}M"
+        # 9 Dec 2026 (asked by the user): "no funding round found" only when the studio was searched and has no
+        # round (no_rounds); no amount for any other reason is "funding unknown", never read as unfunded
+        money = (f"${raised/1e6:.2f}M raised < ${pub['max_funding_usd']/1e6:.0f}M" if raised is not None
+                 else "no funding round found" if (item.get("funding") or {}).get("status") == "no_rounds"
+                 else "funding unknown")
         return {"lever": "Publishing",
                 "why": (f"Small studio ({scale}: {s['apps_count']} apps, {s['ratings_total']:,} ratings in total), "
                         f"{no_hit}, {money}: Voodoo would sign the game, not the studio.")}
@@ -282,7 +305,8 @@ def is_game_app(app: Optional[dict]) -> bool:
     return bool(app) and "6014" in [str(g) for g in (app.get("genre_ids") or [])]
 
 
-def local_velocity(store: List[dict], cache: dict, stats: dict, prev_snaps: list, now_dt, min_gap: float) -> None:
+def local_velocity(store: List[dict], cache: dict, stats: dict, prev_snaps: list, now_dt, min_gap: float,
+                   offline: bool = False) -> None:
     """Ratings in the storefront(s) of the charts where an app was found, outside the US+GB+FR base (in the base,
     the summed count already includes them). Sets velocity["local"] and velocity["local_best"]. The Publishing /
     Studios to watch velocity reads local_best; M&A, Social and the Voodoo Fit score never do. Young apps are
@@ -307,9 +331,16 @@ def local_velocity(store: List[dict], cache: dict, stats: dict, prev_snaps: list
         if not young and not is_game_app(cache["apps"].get(aid)):
             continue
         for cc in chart_countries(it):
-            if cc not in base and (young or not fresh(f"{cc}:{aid}")):
+            if cc not in base and (young or offline or not fresh(f"{cc}:{aid}")):
                 want.setdefault(cc, []).append(aid)
     snap = {}
+    if offline:   # replay (--no-fetch / --offline): no lookup; "measured this run" = stamped at the run clock
+        for cc, ids in want.items():
+            for a in set(ids):
+                e = loc.get(f"{cc}:{a}")
+                if e and parse_iso(e["fetched_at"]) >= now_dt:
+                    snap[f"{cc}:{a}"] = e["ratings"]
+        want = {}
     for cc, ids in want.items():
         ids = sorted(set(ids))
         try:
@@ -323,10 +354,11 @@ def local_velocity(store: List[dict], cache: dict, stats: dict, prev_snaps: list
             stats["local_looked_up"] = stats.get("local_looked_up", 0) + len(ids)
         except Exception as exc:
             stats["errors"].append(f"local {cc}: {exc}")
-        for a in ids:
-            if f"{cc}:{a}" in loc:
-                snap[f"{cc}:{a}"] = loc[f"{cc}:{a}"]["ratings"]
-    if snap:      # same per-run snapshot file as the US+GB+FR counts, keys "cc:app_id"
+        for a in ids:     # only counts measured now (a failed batch keeps its older value out of the snapshot)
+            e = loc.get(f"{cc}:{a}")
+            if e and parse_iso(e["fetched_at"]) >= now_dt:
+                snap[f"{cc}:{a}"] = e["ratings"]
+    if snap and not offline:      # same per-run snapshot file as the US+GB+FR counts, keys "cc:app_id"
         f = RATINGS_SNAP_DIR / f"{now_dt:%Y-%m-%dT%H%M}.json"
         cur = json.loads(f.read_text()) if f.exists() else {}
         cur.update(snap)
@@ -368,7 +400,8 @@ def local_velocity(store: List[dict], cache: dict, stats: dict, prev_snaps: list
                                          else f"since release ({b['ratings']:,} {best_cc.upper()} ratings in {age} days)")}
 
 
-def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dict:
+def enrich_publishers(items: List[dict], grossing: Optional[dict] = None, offline: bool = False) -> dict:
+    """offline (--no-fetch / --offline): no iTunes call, cached entries whatever their age, no snapshot written."""
     scoring = load_config("scoring.yaml")
     ocfg = load_config("owners.yaml")
     _, gross_by_artist = grossing_index(grossing)
@@ -396,6 +429,8 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
     prev_snaps = sorted(RATINGS_SNAP_DIR.glob("*.json")) if RATINGS_SNAP_DIR.exists() else []
     ids = sorted({str(i["_extra"]["app_id"]) for i in store if not ok_app(cache["apps"].get(str(i["_extra"]["app_id"])),
                                                                          cfg.get("app_cache_days", 0))})
+    if offline:
+        ids = []
     if ids:
         try:
             cache["apps"].update(_lookup_apps(ids, ccs))
@@ -405,7 +440,7 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
 
     # Pre-filter rules 1-2 (store genre, age of non-game apps): out-of-scope apps get no publisher lookup
     from prefilter import store_scope
-    today = datetime.now(timezone.utc).date()
+    today = utcnow().date()
     for it in store:
         app = cache["apps"].get(str(it["_extra"]["app_id"]))
         if not app:
@@ -423,7 +458,7 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
         app = cache["apps"].get(str(it["_extra"]["app_id"]))
         if app and not ok_artist(app["artist_id"], cache["artists"].get(app["artist_id"])) and app["artist_id"] not in need:
             need.append(app["artist_id"])
-    if need:
+    if need and not offline:
         try:
             cache["artists"].update(_lookup_artists(need, ccs))
             stats["artists_looked_up"] += len(need)
@@ -431,7 +466,7 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
             stats["errors"].append(f"artists: {exc}")
     _save(cache)
     # Ratings snapshot of this run (only apps refreshed now), for recent velocity in later runs
-    now_dt = datetime.now(timezone.utc)
+    now_dt = utcnow()
     if ids:
         RATINGS_SNAP_DIR.mkdir(parents=True, exist_ok=True)
         (RATINGS_SNAP_DIR / f"{now_dt:%Y-%m-%dT%H%M}.json").write_text(json.dumps(
@@ -476,7 +511,7 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
         if f["total_usd"] is not None:
             it["metrics"]["total_funding_usd"] = f["total_usd"]
         rel = app.get("release_date")
-        days_out = (datetime.now(timezone.utc).date() - datetime.fromisoformat(rel).date()).days if rel else None
+        days_out = (utcnow().date() - datetime.fromisoformat(rel).date()).days if rel else None
         s["lever_rule"] = chart_lever(it, s, scoring["chart_levers"], tcfg)
         s["lever_rule"] = established_app_override(it, s["lever_rule"], days_out, app["app_ratings"],
                                                     scoring["chart_levers"]["established_app"])
@@ -493,7 +528,7 @@ def enrich_publishers(items: List[dict], grossing: Optional[dict] = None) -> dic
         it["publisher_data"] = s
     import genre_norm                                 # 8 Dec 2026: genre factor of the ratings velocity
     stats["genre_norm"] = genre_norm.annotate(store, scoring["momentum"]["genre_norm"])
-    local_velocity(store, cache, stats, prev_snaps, now_dt, min_gap)
+    local_velocity(store, cache, stats, prev_snaps, now_dt, min_gap, offline=offline)
     _save(cache)
     # Weighted rating (US+GB+FR), informative only. Set for every App Store app found in those storefronts.
     for it in store:

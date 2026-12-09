@@ -123,16 +123,32 @@ publishers:
       - tech.eu https://tech.eu/brief/capitalising-on-the-smaller-internet-and-nostalgia-photo-app-lapse-raises-1-4-million/
     checked_at: 2026-12-07
 
+  # 9 Dec 2026 (audit B1, asked by the user): a round verified by hand always wins over the automatic search.
+  # Specter matched "New Chat Inc." on its name and recorded no round; the seed below is documented (PR Times).
+  # Amount and lead not disclosed: total_usd null (never estimated), the round is shown without an amount.
+  - name: New Chat Inc.
+    aliases: [new chat inc., "New Chat Inc. (Devin Doty)"]
+    total_usd: null
+    rounds:
+      - {date: 2026-10-28, type: Seed, type_source: PR Times, amount_usd: null, amount_text: "undisclosed amount", lead: [], others: [Z Venture Capital]}
+    key_investors: [Z Venture Capital]
+    sources:
+      - PR Times (Z Venture Capital seed) https://prtimes.jp/main/html/rd/p/000000135.000041941.html
+      - "User, verified by hand (9 Dec 2026): seed from Z Venture Capital (LY Corp's CVC), amount and lead undisclosed"
+    checked_at: 2026-12-09
+
 # Checked in Specter (by App Store seller domain) and trade press on 2026-12-03, nothing found → funding unknown.
+# v1.3: `status` keeps the two cases apart: no_rounds = the company is in Specter with no recorded round;
+# not_in_specter = no Specter company matches (never read as "no round").
 checked_not_found:
-  - {seller: Faith Mobile Limited, note: "faithmobile.online not in Specter; no trade-press article"}
-  - {seller: "Fanatee, Inc.", note: "fanatee.com in Specter (5fae621ab4cdd835549f7525): founded 2013, São Paulo, 145 employees, no funding round, no acquisition. Only a 250k$ debt line (Braavo Capital, Sep 2017) on Caplight, not equity: privately held (checked 7 Dec 2026)"}
-  - {seller: HAPPENY TECHNOLOGY PTE. LTD., note: "widgetable.net and 'Widgetable' not in Specter; no trade-press article (7 Dec 2026)"}
-  - {seller: VoyagerOne Distribution Limited, note: "no seller domain on the App Store; not in Specter; press only lists its games (7 Dec 2026)"}
-  - {seller: GAME SPARK PTE. LTD., note: "no seller domain; Specter name search returns a homonym (Iconic Spark Game Studio), not used; no article (7 Dec 2026)"}
-  - {seller: Variko Inc, note: "golazoapp.io not in Specter; no article"}
-  - {seller: MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI, note: "Specter profile with no recorded round"}
-  - {seller: PICKCEL GAMES OYUN VE YAZILIM ANONIM SIRKETI, note: "Specter profile with no recorded round"}
-  - {seller: HURELAX PTE. LTD., note: "hurelax.com not in Specter"}
-  - {seller: SUPLIFE PTE. LTD., note: "shycheese.com not in Specter"}
-  - {seller: "Guangzhou SmallStep Information Technology Co., Ltd.", note: "smallstepinfo.com not in Specter"}
+  - {status: not_in_specter, seller: Faith Mobile Limited, note: "faithmobile.online not in Specter; no trade-press article"}
+  - {status: no_rounds, seller: "Fanatee, Inc.", note: "fanatee.com in Specter (5fae621ab4cdd835549f7525): founded 2013, São Paulo, 145 employees, no funding round, no acquisition. Only a 250k$ debt line (Braavo Capital, Sep 2017) on Caplight, not equity: privately held (checked 7 Dec 2026)"}
+  - {status: not_in_specter, seller: HAPPENY TECHNOLOGY PTE. LTD., note: "widgetable.net and 'Widgetable' not in Specter; no trade-press article (7 Dec 2026)"}
+  - {status: not_in_specter, seller: VoyagerOne Distribution Limited, note: "no seller domain on the App Store; not in Specter; press only lists its games (7 Dec 2026)"}
+  - {status: not_in_specter, seller: GAME SPARK PTE. LTD., note: "no seller domain; Specter name search returns a homonym (Iconic Spark Game Studio), not used; no article (7 Dec 2026)"}
+  - {status: not_in_specter, seller: Variko Inc, note: "golazoapp.io not in Specter; no article"}
+  - {status: no_rounds, seller: MOBSMILE GAMES BILISIM TEKNOLOJILERI ANONIM SIRKETI, note: "Specter profile with no recorded round"}
+  - {status: no_rounds, seller: PICKCEL GAMES OYUN VE YAZILIM ANONIM SIRKETI, note: "Specter profile with no recorded round"}
+  - {status: not_in_specter, seller: HURELAX PTE. LTD., note: "hurelax.com not in Specter"}
+  - {status: not_in_specter, seller: SUPLIFE PTE. LTD., note: "shycheese.com not in Specter"}
+  - {status: not_in_specter, seller: "Guangzhou SmallStep Information Technology Co., Ltd.", note: "smallstepinfo.com not in Specter"}

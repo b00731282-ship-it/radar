@@ -118,7 +118,9 @@ for i in sample:
                                                          hit.get("traction_key") in {_key(enrich._without_traction(p), v) for v in (enrich.PROMPT_VERSION, "v13")}))
     sent_p = (i.get("llm") or {}).get("input_sent")      # 8 Dec 2026: the exact payload is stored with the why
     if sent_p is not None:
-        p, is_sent = sent_p, bool(hit) and hit.get("key") == _key(sent_p)
+        # proven with the prompt version that produced the cached result (v16 bump, 9 Dec 2026: v15 carried over)
+        p, is_sent = sent_p, bool(hit) and hit.get("key") in {_key(sent_p, v) for v in
+                                                              (enrich.PROMPT_VERSION, (hit.get("data") or {}).get("prompt_version")) if v}
     proven += is_sent
     if sent_t is not None and sent_p is None:
         p = {**p, "traction_measured": sent_t}

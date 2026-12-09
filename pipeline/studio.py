@@ -22,7 +22,7 @@ from urllib.parse import unquote_plus
 
 import requests
 
-from common import DATA, now_iso
+from common import DATA, now_iso, utcnow, today
 
 REVIEWS_RSS = "https://itunes.apple.com/{cc}/rss/customerreviews/page={page}/id={id}/sortby=mostrecent/json"
 DEV_PAGE = "https://play.google.com/store/apps/{kind}"
@@ -139,7 +139,7 @@ def play_catalogue(developer_id: str, own_pkg: str, details_cache: dict) -> dict
     first = min(rels) if rels else None
     return {"source": "Google Play developer page", "url": f"{DEV_PAGE.format(kind=kind)}?id={did.replace(' ', '+')}",
             "apps": len(apps), "first_release": first,
-            "years_active": round((date.today() - date.fromisoformat(first)).days / 365.25, 1) if first else None,
+            "years_active": round((today() - date.fromisoformat(first)).days / 365.25, 1) if first else None,
             "best_other_app": best, "checked_at": now_iso()}
 
 
@@ -149,7 +149,7 @@ def experienced_self_publisher(it: dict, cfg: dict, analyst: Optional[dict] = No
     tr = (analyst or {}).get("track_record")
     since = date.fromisoformat(str(tr["self_publishing_since"])) if tr and tr.get("self_publishing_since") else None
     if tr and since and (tr.get("hit_installs_min") or 0) >= c["min_hit_installs"] \
-            and (date.today() - since).days / 365.25 >= c["min_years"]:
+            and (today() - since).days / 365.25 >= c["min_years"]:
         return (f"experienced self-publisher (analyst, sourced): {tr['hit']} ≥ {tr['hit_installs_min']:,} installs, "
                 f"self-publishing since {tr['self_publishing_since']}")
     cat = (it.get("studio") or {}).get("catalogue") or {}
@@ -165,7 +165,7 @@ def annotate(items: List[dict], cfg: dict, offline: bool = False) -> dict:
     cache = json.loads(SIGNALS_CACHE.read_text()) if SIGNALS_CACHE.exists() else {}
     details = json.loads(DETAILS_CACHE.read_text()) if DETAILS_CACHE.exists() else {}
     stats = {"looked_up": 0, "cached": 0, "paid_traction": 0, "cash_out_complaints": 0, "errors": []}
-    now = datetime.now(timezone.utc)
+    now = utcnow()
     from concurrent.futures import ThreadPoolExecutor
     todo = [it for it in items if not offline and not (cache.get(it["id"]) and
             (now - datetime.fromisoformat(cache[it["id"]]["checked_at"])).days < CACHE_DAYS)]

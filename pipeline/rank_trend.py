@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from common import DATA
+from common import DATA, utcnow
 
 DIRS = {"appstore": DATA / "snapshots" / "appstore", "googleplay": DATA / "snapshots" / "googleplay"}
 
@@ -78,9 +78,30 @@ def trend(chart_ranks: Dict[str, Tuple[str, int]], snaps: Dict[str, list], now: 
             "charts_compared": compared}
 
 
-def annotate(items: List[dict], cfg: dict) -> dict:
-    now = datetime.now(timezone.utc)
+def best_rank(app_id: str, charts_today: Dict[str, int], scored: set, snaps: List[Tuple[datetime, dict]],
+              now: datetime, days: float) -> Optional[dict]:
+    """v1.3: best rank of an App Store app over the last `days` days on the SCORED charts (today's ranks and every
+    snapshot at most `days` old). Pure given the snapshots (tested)."""
+    best = None
+    for k, r in charts_today.items():
+        if best is None or r < best["rank"]:
+            best = {"rank": r, "chart": k, "at": "today"}
+    for t, s in snaps:
+        age = (now - t).total_seconds() / 86400
+        if age > days:
+            continue
+        for k, ids in s.items():
+            if k in scored and app_id in ids:
+                r = ids.index(app_id) + 1
+                if best is None or r < best["rank"]:
+                    best = {"rank": r, "chart": k, "at": t.strftime("%Y-%m-%d")}
+    return best
+
+
+def annotate(items: List[dict], cfg: dict, best_days: Optional[float] = None) -> dict:
+    now = utcnow()
     snaps = {k: _load(k) for k in DIRS}
+    scored = {k for it in items for k in ((it.get("metrics") or {}).get("charts") or {})}
     n = 0
     for it in items:
         m, aid = it["metrics"], str((it.get("_extra") or {}).get("app_id") or "")
@@ -94,5 +115,8 @@ def annotate(items: List[dict], cfg: dict) -> dict:
         t = trend(cr, snaps, now, cfg) if cr else None
         it["rank_trend"] = t
         n += bool(t)
+        if best_days and aid:              # M&A score: best rank of the last `best_days` days (scored charts)
+            it["best_rank_7d"] = best_rank(aid, {k: v["rank"] for k, v in (m.get("charts") or {}).items()}, scored,
+                                           snaps["appstore"], now, best_days)
     oldest = {k: (round((now - v[0][0]).total_seconds() / 86400, 1) if v else None) for k, v in snaps.items()}
     return {"items_with_trend": n, "oldest_snapshot_days": oldest}
