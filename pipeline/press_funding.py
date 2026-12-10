@@ -1,7 +1,7 @@
 """Funding of the section entrants that Specter does not know (8 Dec 2026): trade press + the studio's own site.
 
 For every entrant whose owner is "not_in_specter" (pipeline/specter.py), cached 7 days per owner:
-  1a. PocketGamer.biz, Mobilegamer.biz and the owner's own website domain(s): the LLM web search restricted to those
+  1a. PocketGamer.biz, Mobilegamer.biz and the owner's own website domain(s): LLM web search restricted to those
      domains (PocketGamer.biz renders its own search in JavaScript, so a script cannot read it). The model only
      proposes candidates: page URL + the exact sentence that states the round.
   1b. GamesIndustry.biz blocks Anthropic's crawler (the API refuses the domain) and its search is Google CSE
@@ -229,7 +229,7 @@ def _parse_json(text: str) -> Optional[dict]:
 
 
 def search(name: str, games: List[str], domains: List[str], country: Optional[str]) -> dict:
-    """One the LLM call with web search restricted to the press domains + own domains. Raises on API failure."""
+    """One LLM call with web search restricted to the press domains + own domains. Raises on API failure."""
     import anthropic
     from enrich import PRICES
     allowed = list(SEARCHED) + [d for d in domains if d not in PRESS]

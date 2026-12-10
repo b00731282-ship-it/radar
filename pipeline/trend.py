@@ -3,7 +3,7 @@
     python pipeline/trend.py
 
 Facts are computed in code from data/items.json (publisher countries by legal form, categories of the chart
-games, recent releases and fast risers, funding tickets of the top targets). the LLM then writes 2-3 sentences
+games, recent releases and fast risers, funding tickets of the top targets). The LLM then writes 2-3 sentences
 from those facts only. Every number in the text must appear in the facts, otherwise the text is rejected.
 Also "Rising this week": the 3-5 games released in the last 60 days with the highest velocity (ratings per day since
 release, US+GB+FR), whatever their place in the top 10. Computed in code, no LLM.

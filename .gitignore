@@ -11,3 +11,7 @@ data/ingested.json
 data/
 /index.html
 digest/
+
+# 10 Dec 2026: internal notes kept on the Mac only, never published
+docs/SPEC_Voodoo_Radar.md
+docs/PROGRESS.md

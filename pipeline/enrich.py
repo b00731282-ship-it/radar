@@ -1,4 +1,4 @@
-"""LLM enrichment with the LLM: taxonomy, judgements and one-line justifications.
+"""LLM enrichment: taxonomy, judgements and one-line justifications.
 
 Two tiers (8 Dec 2026):
   1. classify(): bulk classification (relevant, category, lever, levels, global-ready level, one-liner) of every
@@ -68,7 +68,7 @@ def why_wording_ok(why: Optional[str]) -> bool:
 # re-classified rather than carried over.
 NO_CARRY_CATEGORIES = ("social app", "dating/friendship", "casual/puzzle game", "hybrid-casual game")
 USAGE_LOG = DATA / "cache" / "usage.jsonl"
-# USD per million tokens (the LLM API list prices, Dec 2026). Unknown models are logged without a cost.
+# USD per million tokens (LLM API list prices, Dec 2026). Unknown models are logged without a cost.
 # Haiku 5.5: prompts ≤ 100,000 tokens (ours are ~15k); above, $0.50 / $2.50 (docs, 8 Dec 2026).
 PRICES = {"claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20},
           "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_write": 2.50, "cache_read": 0.10},

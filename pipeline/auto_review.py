@@ -1,4 +1,4 @@
-"""Automatic analyst review of the section entrants (8 Dec 2026), with claude-opus-5-5.
+"""Automatic analyst review of the section entrants (8 Dec 2026), by the LLM (model: MODEL below).
 
 Every item a section selects gets a verdict, from its own data only (no web, no outside facts):
   OK            placement and "why" are consistent with the data and the section rules;

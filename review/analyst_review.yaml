@@ -717,6 +717,25 @@ items:
     - https://wikicards.app/presse
     - https://play.google.com/store/apps/details?id=com.wikicards.app
     - https://next.ink/258293/wikimasters-le-jeu-qui-voulait-changer-wikipedia-en-cartes-a-collectionner/
+  '6842427947':
+    studio: Arctical Intelligence Ltd (App Store artist ARCINTL, Google Play developer ArcIntl.), same studio as Bi Çay?.
+    verdict: KO
+    justification: 'Same studio as Bi Çay? (KO 7 Dec): culturally local, Turkish-only simulator, 25 ratings all in Türkiye, 4 days old.'
+    reviewed_by: 'Analyst review (Ghita Targhi), 10 Dec 2026 (pre-publication review; KO decided by the user)'
+    sources:
+    - App Store TR https://apps.apple.com/tr/app/id6842427947
+    - Google Play https://play.google.com/store/apps/details?id=com.arcticalintelligence.tinyheist&hl=tr&gl=TR
+    exclude_from_section: true
+    linked_ids: [com.arcticalintelligence.tinyheist]   # same game on Google Play ("Bi Dürüm? Dürümcü Simülatörü", same developer and description), 10 Dec 2026
+  googleplay:com.greatplay.whamzeecash:
+    studio: GreatPlay App (greatplay.gg).
+    verdict: KO
+    justification: 'Cash-reward game: the Play listing says "Earn real cash playing Word Yatzy!" and "Once you reach the minimum, cash
+      out" (cash rewards for eligible US players 18+, no purchase necessary).'
+    reviewed_by: 'Analyst review (Ghita Targhi), 10 Dec 2026 (pre-publication review; KO decided by the user)'
+    sources:
+    - Google Play https://play.google.com/store/apps/details?id=com.greatplay.whamzeecash&hl=en&gl=us
+    exclude_from_section: true
 fifth_pass: '7 Dec 2026 (night): review of the Publishing entrants after local velocity in the LLM input, the global-ready judgement
   and Google Play installs. 1 OK (Fresh Today), 2 à reformuler (Coin Bounce, Hangi Kapı), 2 KO (Wealth Roll: fake cash-out ad-arbitrage,
   excluded; Contractor Online: not global-ready, moved to Studios to watch). Re-run entrants: Rising Racer à reformuler (Sidewrks, Ankara,

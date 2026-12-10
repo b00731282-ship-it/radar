@@ -2,7 +2,7 @@
 
     python pipeline/run.py
 
-fetch -> normalize -> dedupe -> enrich (the LLM) -> score -> write data/items.json + data/status.json.
+fetch -> normalize -> dedupe -> enrich (LLM) -> score -> write data/items.json + data/status.json.
 
 Flags:
   --no-fetch    replay the last fetch run: same ingested items (data/ingested.json), same clock, no network

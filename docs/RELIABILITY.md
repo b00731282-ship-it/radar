@@ -14,12 +14,12 @@ reads only store charts, Product Hunt, Show HN and BetaList; no press, no analyt
 | App Store product page (HTML) | developer site, privacy policy, **copyright line** | good: the copyright line is a structured field (`"title":"Copyright","summary":…`) | evidence only; a company in it is "inferred", with the page as source |
 | Google Play top charts (`pipeline/sources/googleplay.py`, 8 Dec) | rank in top free (GAME + 6 sub-genres, SOCIAL, DATING) and top grossing GAME, 9 countries; installs bucket | good (see below); **no "new releases" collection**, novelty from the listing's release date | young-only items (games ≤ 180 d, social ≤ 3 y); ranks never scored |
 | Google Play via `google-play-scraper` 1.2.7 | installs bucket (`installs`, `minInstalls`), `realInstalls`, developer name / e-mail / website | **kept, with conditions** (see below) | used only for a listing matched to the App Store app by its developer |
-| the LLM, two tiers (8 Dec) | Sonnet 5.5: bulk classification (relevant, category, lever, levels); Opus 5.5: the "why" sentences of section entrants only | classification only, never a number; Sonnet = Opus on 20/20 sampled items (Haiku 17/20 on category) | every number in a "why" is checked against the exact input sent (`input_sent`, `why_unverified_numbers`) |
+| LLM, two tiers (8 Dec) | Sonnet 5.5: bulk classification (relevant, category, lever, levels); Opus 5.5: the "why" sentences of section entrants only | classification only, never a number; Sonnet = Opus on 20/20 sampled items (Haiku 17/20 on category) | every number in a "why" is checked against the exact input sent (`input_sent`, `why_unverified_numbers`) |
 | App Store customer reviews RSS (`studio.py`, 8 Dec) | most recent reviews, US then GB, ≤ 50 per page | **weak**: throttled when called in parallel (the 10:12 run read 0 reviews for every candidate); on 8 Dec only page 1 of US answered; local games have no US/GB reviews | one call at a time, 1 s apart, one retry; an empty read is never cached (unknown, not "0 reviews"); the rules fire only on what was read (Wealth Roll: 28/50 cash-out) |
 | Product Hunt / Show HN / BetaList | launch posts | good for what they are (makers' own posts) | — |
 | Funding (`config/funding.yaml`) | rounds, investors | manual, sourced (Specter + press) | stays the reference where it exists |
 | Specter API (`pipeline/specter.py`, v1.3) | rounds of the section entrants' owners | good when matched; the match (domain, or exact name for hand-researched owners) is the weak point | an owner not matched goes to the trade-press search |
-| Trade press + studio site (`pipeline/press_funding.py`, 8 Dec) | rounds of entrants not in Specter | PocketGamer.biz and Mobilegamer.biz through the LLM web search (domain-restricted), GamesIndustry.biz through its investment archive (since 2019), the studio's own site; **every amount verified in code on the page** | three final statuses: verified / no_rounds / unknown |
+| Trade press + studio site (`pipeline/press_funding.py`, 8 Dec) | rounds of entrants not in Specter | PocketGamer.biz and Mobilegamer.biz through LLM web search (domain-restricted), GamesIndustry.biz through its investment archive (since 2019), the studio's own site; **every amount verified in code on the page** | three final statuses: verified / no_rounds / unknown |
 
 ## Google Play (`pipeline/play.py`) — test of 8 Dec 2026
 
@@ -112,7 +112,7 @@ Asked: for every entrant "not_in_specter", also search PocketGamer.biz, Mobilega
 studio's site; keep the source and the date of every amount; three final statuses.
 
 How each source is read (tested 8 Dec):
-- **PocketGamer.biz**: its own search is rendered in JavaScript (the HTML has no results) → the LLM web search
+- **PocketGamer.biz**: its own search is rendered in JavaScript (the HTML has no results) → LLM web search
   (`web_search`, Opus 5.5, effort low, ≤ 4 searches) restricted to pocketgamer.biz, mobilegamer.biz and the owner's
   own domains.
 - **Mobilegamer.biz**: same web search (its WordPress search answers, but its RSS search returned nothing for

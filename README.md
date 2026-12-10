@@ -19,7 +19,7 @@ A section is never padded: it shows only candidates above its minimum score.
 - **Google Play:** top charts (games, social, dating) in the same countries, via `google-play-scraper`.
 - **Launch sites:** Product Hunt, Show HN (Hacker News, via Algolia) and BetaList.
 - **Funding of section entrants:** hand-verified rounds in `config/funding.yaml` (these always win), then the Specter API, then the trade press and the studio's own site.
-- **the LLM:** Sonnet 5.5 classifies items and Opus 5.5 writes and reviews the one-sentence "why".
+- **LLM:** one model classifies items and a stronger one writes and reviews the one-sentence "why" (model ids in `pipeline/enrich.py`).
 
 ## How the score is computed
 
@@ -71,7 +71,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 | `tests/` | rule tests, recall reference lists, accuracy, grounding and stability checks |
 | `review/` | hand analyst review and the generated review sheet |
 | `ui/` | the static site (`ui/app/`), its build script and the weekly picks |
-| `docs/` | spec, decision log (`PROGRESS.md`), reliability report, audit |
+| `docs/` | reliability report (`RELIABILITY.md`) and independent audit (`AUDIT.md`) |
 | `scripts/`, `launchd/` | the daily run |
 
 ## Next steps

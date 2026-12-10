@@ -131,7 +131,7 @@ def funding_view(src):
 
 
 def last_run(status):
-    """Duration and the LLM cost of the run that wrote status.json, read from its own fields.
+    """Duration and LLM cost of the run that wrote status.json, read from its own fields.
 
     Start = earliest source fetch (fetched_at minus its seconds); end = generated_at.
     Cost = sum of usage.cost_usd of the LLM steps. A run that did not fetch (--no-fetch)

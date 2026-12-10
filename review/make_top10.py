@@ -56,7 +56,7 @@ out = [f"# Voodoo Radar — {n_t} targets this week, in 3 sections, + {len(secs[
        "Each section has its own logic (config/scoring.yaml → sections); an item is in one section only and no "
        "section is padded: it shows only the candidates above its threshold. "
        f"Data from the run of {data['generated_at']}. Scores are computed in code; every sentence marked "
-       f"*(AI summary)* was written by the LLM from the item's measured data only.",
+       f"*(AI summary)* was written by an LLM from the item's measured data only.",
        ""]
 if rv:
     out += [f"## Analyst review of the previous top 10 ({rv.get('reviewed_at')}, {rv.get('reviewer')})", "",
